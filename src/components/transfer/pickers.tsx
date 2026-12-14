@@ -1,0 +1,299 @@
+// Pickers of the transfer form: the From/To place field (airport or golf list, or an address search),
+// the date grid, the time grid (15-min steps) and the phone country list (as book.atlaswings.ma v4, no EH).
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { HAS_GOOGLE, resolvePlace, searchPlaces, type Suggestion } from '../../lib/maps';
+import { countries, countryOf } from '../../lib/phone';
+import { Ic, type IconName } from './Icon';
+
+// ---------------- small parts ----------------
+export function usePopover<T extends HTMLElement>() {
+	const [open, setOpen] = useState(false);
+	const [wrap, setWrap] = useState<HTMLDivElement | null>(null);
+	const [trigger, setTrigger] = useState<T | null>(null);
+	useEffect(() => {
+		if (!open) return;
+		const down = (e: MouseEvent) => { if (wrap && !wrap.contains(e.target as Node)) setOpen(false); };
+		const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); trigger?.focus(); } };
+		document.addEventListener('mousedown', down);
+		document.addEventListener('keydown', key);
+		return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
+	}, [open, wrap, trigger]);
+	const close = () => { setOpen(false); trigger?.focus(); };
+	return { open, setOpen, close, wrapRef: setWrap, triggerRef: setTrigger };
+}
+
+/** A country flag (SVG from country-flag-icons, served from /flags; Windows has no emoji flags). */
+export function Flag({ iso }: { iso: string }) {
+	return <img className="flag" src={`/flags/${iso.toUpperCase()}.svg`} alt="" width={20} height={14} loading="lazy" decoding="async" />;
+}
+
+// ---------------- dates ----------------
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MON = MONTHS.map((m) => m.slice(0, 3));
+export const parseDay = (iso: string) => new Date(`${iso}T12:00:00Z`);
+export const isoOf = (d: Date) => d.toISOString().slice(0, 10);
+export const addDays = (iso: string, n: number) => isoOf(new Date(parseDay(iso).getTime() + n * 864e5));
+/** "Sat 19 Dec" (+ " 2026" when `year`). */
+export const dayText = (iso: string, year = false) => { const d = parseDay(iso); return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}${year ? ` ${d.getUTCFullYear()}` : ''}`; };
+
+/** The month grid. Days before `min` or after `max` can't be picked. */
+export function DatePop({ value, min, max, note, onPick }: { value: string | null; min: string; max: string; note: ReactNode; onPick: (iso: string) => void }) {
+	const start = value ?? min;
+	const [ym, setYm] = useState(() => start.slice(0, 7));
+	const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)) - 1;
+	const first = new Date(Date.UTC(y, m, 1));
+	const lead = (first.getUTCDay() + 6) % 7; // Monday first
+	const len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+	const move = (n: number) => { const d = new Date(Date.UTC(y, m + n, 1)); setYm(isoOf(d).slice(0, 7)); };
+	const canBack = ym > min.slice(0, 7), canNext = ym < max.slice(0, 7);
+	return (
+		<div className="pop date-pop" role="dialog" aria-label="Choose a date">
+			<div className="dp-h">
+				<button type="button" className="rb" disabled={!canBack} onClick={() => move(-1)} aria-label="Previous month"><Ic n="ArrowLeft2" v="Linear" size={15} /></button>
+				<b>{MONTHS[m]} {y}</b>
+				<button type="button" className="rb" disabled={!canNext} onClick={() => move(1)} aria-label="Next month"><Ic n="ArrowRight2" v="Linear" size={15} /></button>
+			</div>
+			<div className="dp-g">
+				{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <small key={i}>{d}</small>)}
+				{Array.from({ length: lead }, (_, i) => <span key={`e${i}`} />)}
+				{Array.from({ length: len }, (_, i) => {
+					const iso = `${ym}-${String(i + 1).padStart(2, '0')}`;
+					const off = iso < min || iso > max;
+					return (
+						<button type="button" key={iso} disabled={off} className={`dp-d${off ? ' past' : ''}${iso === value ? ' on' : ''}`} onClick={() => onPick(iso)} aria-label={dayText(iso, true)} aria-pressed={iso === value}>
+							{i + 1}
+						</button>
+					);
+				})}
+			</div>
+			<p className="tp-n"><Ic n="InfoCircle" size={14} />{note}</p>
+		</div>
+	);
+}
+
+/** Hours inside the service hours, then 00 / 15 / 30 / 45. */
+export function TimePop({ value, from, to, note, onDone }: { value: string | null; from: string; to: string; note: ReactNode; onDone: (hhmm: string) => void }) {
+	const hours = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')).filter((h) => h >= from.slice(0, 2) && h <= to.slice(0, 2));
+	const [h, setH] = useState(value?.slice(0, 2) ?? (hours.includes('12') ? '12' : hours[0]));
+	const [mm, setMm] = useState(value?.slice(3, 5) ?? '00');
+	const ok = (hh: string, m: string) => `${hh}:${m}` >= from && `${hh}:${m}` <= to;
+	const hourRef = useRef<HTMLDivElement>(null);
+	useEffect(() => { hourRef.current?.querySelector('.on')?.scrollIntoView({ block: 'center' }); }, []);
+	return (
+		<div className="pop time-pop" role="dialog" aria-label="Choose a time">
+			<div className="tp-cols">
+				<div ref={hourRef} className="tp-h">
+					<small>Hour</small>
+					{hours.map((x) => <button type="button" key={x} className={`tp-c${x === h ? ' on' : ''}`} onClick={() => setH(x)} aria-pressed={x === h}>{x}</button>)}
+				</div>
+				<div>
+					<small>Minutes</small>
+					{['00', '15', '30', '45'].map((x) => <button type="button" key={x} disabled={!ok(h, x)} className={`tp-c${x === mm ? ' on' : ''}`} onClick={() => setMm(x)} aria-pressed={x === mm}>{x}</button>)}
+				</div>
+			</div>
+			<p className="tp-n"><Ic n="InfoCircle" size={14} />{note}</p>
+			<button type="button" className="btn-main sm" disabled={!ok(h, mm)} onClick={() => onDone(`${h}:${mm}`)}>Done · {h}:{mm}</button>
+		</div>
+	);
+}
+
+// ---------------- places ----------------
+export type PlaceValue = { kind: 'airport' | 'golf' | 'address'; id?: string; label: string; sub: string; lat?: number; lng?: number; placeId?: string; icon?: IconName };
+export type ListItem = { id: string; label: string; sub: string; lat: number; lng: number; icon: IconName };
+const KIND_ICON: Record<Suggestion['kind'], IconName> = { hotel: 'Building4', house: 'House2', street: 'Location', place: 'Location' };
+
+/** One end of the trip. `list` = pick from the airports / golf courses; else an address (Google search, or text + pin). */
+export function PlaceField({ side, value, list, listLabel, near, invalid, error, onChange, onDropPin, dropping }: {
+	side: 'from' | 'to';
+	value: PlaceValue | null;
+	list: ListItem[] | null;
+	listLabel?: string;
+	near: { lat: number; lng: number; radiusKm: number } | null;
+	invalid?: boolean;
+	error?: ReactNode;
+	onChange: (v: PlaceValue | null) => void;
+	onDropPin: () => void;
+	dropping: boolean;
+}) {
+	const p = usePopover<HTMLButtonElement>();
+	const uid = useId();
+	const [q, setQ] = useState('');
+	const [found, setFound] = useState<Suggestion[]>([]);
+	const [active, setActive] = useState(0);
+	const [editing, setEditing] = useState(false);
+	const input = useRef<HTMLInputElement>(null);
+	const isList = !!list;
+
+	useEffect(() => {
+		if (isList || !editing || !HAS_GOOGLE) return;
+		const t = setTimeout(() => { searchPlaces(q, near).then(setFound).catch(() => setFound([])); }, 250);
+		return () => clearTimeout(t);
+	}, [q, editing, isList]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	const label = side === 'from' ? 'From' : 'To';
+	const dot = <span className={`pl-dot ${side === 'from' ? 'a' : 'b'}`} />;
+
+	if (isList) {
+		const pickItem = (x: ListItem) => { onChange({ kind: listLabel === 'golf' ? 'golf' : 'airport', id: x.id, label: x.label, sub: x.sub, lat: x.lat, lng: x.lng, icon: x.icon }); p.close(); };
+		return (
+			<div className="rel" ref={p.wrapRef}>
+				<button type="button" ref={p.triggerRef} className={`pl${p.open ? ' focus' : ''}${invalid ? ' bad' : ''}`} aria-haspopup="listbox" aria-expanded={p.open} onClick={() => p.setOpen(!p.open)}>
+					{dot}
+					<span className="two grow">
+						<small className="pl-l">{label}</small>
+						{value ? <b className="ell" title={value.label}>{value.label}</b> : <b className="ph">{listLabel === 'golf' ? 'Choose a golf course' : 'Choose an airport'}</b>}
+						{value && <small className="ell muted">{value.sub}</small>}
+					</span>
+					<span className="pl-ic"><Ic n="ArrowDown2" size={16} /></span>
+				</button>
+				{p.open && (
+					<div className="pop place-pop" role="listbox" aria-label={label}>
+						{list!.map((x) => (
+							<button type="button" key={x.id} role="option" aria-selected={value?.id === x.id} className={`pp-r${value?.id === x.id ? ' on' : ''}`} onClick={() => pickItem(x)}>
+								<span className="pp-ic"><Ic n={x.icon} size={18} /></span>
+								<span className="two"><b>{x.label}</b><small className="muted">{x.sub}</small></span>
+							</button>
+						))}
+					</div>
+				)}
+				{error}
+			</div>
+		);
+	}
+
+	// An address. Google: type → suggestions. No key: the text is the address, then a pin on the map.
+	const startEdit = () => { setEditing(true); setQ(value?.kind === 'address' ? value.label : ''); setActive(0); p.setOpen(true); setTimeout(() => input.current?.focus(), 0); };
+	const finishText = () => {
+		const t = q.trim();
+		if (!HAS_GOOGLE) onChange(t ? { kind: 'address', label: t, sub: value?.kind === 'address' && value.label === t ? value.sub : 'Address', lat: value?.kind === 'address' ? value.lat : undefined, lng: value?.kind === 'address' ? value.lng : undefined, icon: 'Location' } : null);
+		setEditing(false);
+		p.setOpen(false);
+	};
+	const choose = async (s: Suggestion) => {
+		setEditing(false);
+		p.setOpen(false);
+		const r = await resolvePlace(s).catch(() => null);
+		if (r) onChange({ kind: 'address', label: r.label, sub: r.sub, lat: r.lat, lng: r.lng, placeId: r.placeId, icon: KIND_ICON[s.kind] });
+	};
+	const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+		if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(found.length - 1, a + 1)); }
+		else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+		else if (e.key === 'Enter') { e.preventDefault(); if (found[active]) void choose(found[active]); else finishText(); }
+		else if (e.key === 'Escape') { e.preventDefault(); setEditing(false); p.setOpen(false); }
+	};
+	const needsPin = value?.kind === 'address' && (value.lat == null || value.lng == null);
+	return (
+		<div className="rel" ref={p.wrapRef}>
+			<div className={`pl${editing ? ' focus' : ''}${invalid ? ' bad' : ''}`} onClick={() => !editing && startEdit()}>
+				{dot}
+				<span className="two grow">
+					<small className="pl-l">{label}</small>
+					{editing ? (
+						<input
+							ref={input}
+							className="pl-input"
+							value={q}
+							onChange={(e) => { setQ(e.target.value); setActive(0); }}
+							onKeyDown={onKey}
+							onBlur={() => { if (!HAS_GOOGLE) finishText(); }}
+							placeholder={HAS_GOOGLE ? 'Hotel, riad or address' : 'Type the address'}
+							aria-label={`${label}: hotel, riad or address`}
+							role="combobox"
+							aria-expanded={found.length > 0}
+							aria-controls={`${uid}-l`}
+							aria-activedescendant={found.length ? `${uid}-o${active}` : undefined}
+							autoComplete="off"
+						/>
+					) : value ? (
+						<b className="ell" title={value.label}>{value.label}</b>
+					) : (
+						<b className="ph">Hotel, riad or address</b>
+					)}
+					{!editing && value && <small className={`ell ${needsPin ? 'warn' : 'muted'}`}>{needsPin ? 'Drop a pin on the map' : value.sub}</small>}
+				</span>
+				<span className="pl-ic"><Ic n={value?.icon ?? 'Location'} size={18} /></span>
+			</div>
+			{editing && (HAS_GOOGLE || q.length > 0) && (
+				<div className="pop place-pop" role="listbox" id={`${uid}-l`} aria-label={label} onMouseDown={(e) => e.preventDefault()}>
+					{found.map((s, i) => (
+						<button type="button" id={`${uid}-o${i}`} key={s.id} role="option" aria-selected={i === active} className={`pp-r${i === active ? ' on' : ''}`} onMouseMove={() => setActive(i)} onClick={() => void choose(s)}>
+							<span className="pp-ic"><Ic n={KIND_ICON[s.kind]} size={18} /></span>
+							<span className="two"><b>{s.name}</b><small className="muted">{s.sub}</small></span>
+						</button>
+					))}
+					{!HAS_GOOGLE && <div className="pp-note"><Ic n="InfoCircle" size={14} />Type the address, then drop a pin on the map.</div>}
+					<div className="pp-f">
+						<Ic n="Map1" size={15} />
+						{HAS_GOOGLE ? "Can't find it?" : 'Then'}{' '}
+						<button type="button" className="lnk" onClick={() => { if (!HAS_GOOGLE) finishText(); else { setEditing(false); p.setOpen(false); if (!value && q.trim()) onChange({ kind: 'address', label: q.trim(), sub: 'Address', icon: 'Location' }); } onDropPin(); }}>
+							Drop a pin on the map
+						</button>
+					</div>
+				</div>
+			)}
+			{dropping && <span className="pl-pinning"><Ic n="Location" size={14} />Click the map</span>}
+			{error}
+		</div>
+	);
+}
+
+// ---------------- phone country ----------------
+const POPULAR = ['GB', 'FR', 'MA', 'ES', 'DE'];
+/** Flag + dial code; a list with search, Popular, then all countries (no EH). ↑ ↓ Enter Esc. */
+export function CountrySelect({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+	const p = usePopover<HTMLButtonElement>();
+	const uid = useId();
+	const [q, setQ] = useState('');
+	const [active, setActive] = useState(0);
+	const c = countryOf(value);
+	const all = countries();
+	const s = q.trim().toLowerCase();
+	const rank = (x: (typeof all)[number]) => {
+		const n = x.name.toLowerCase();
+		if (x.iso.toLowerCase() === s || n.startsWith(s)) return 0;
+		if (n.split(/[\s,()-]+/).some((w) => w.startsWith(s))) return 1;
+		if (n.includes(s)) return 2;
+		return x.dial.startsWith(s.replace(/^\+?/, '+')) ? 3 : 9;
+	};
+	const found = s ? all.map((x) => [x, rank(x)] as const).filter(([, r]) => r < 9).sort((a, b) => a[1] - b[1]).map(([x]) => x) : all.filter((x) => !POPULAR.includes(x.iso));
+	const top = s ? [] : POPULAR.map(countryOf);
+	const rows = [...top, ...found];
+	useEffect(() => { if (p.open) setActive(s ? 0 : Math.max(0, rows.findIndex((x) => x.iso === value))); }, [p.open, s]); // eslint-disable-line react-hooks/exhaustive-deps
+	useEffect(() => { if (p.open) document.getElementById(`${uid}-c${active}`)?.scrollIntoView({ block: 'nearest' }); }, [active, uid, p.open]);
+	const choose = (i: number) => { const x = rows[i]; if (!x) return; onChange(x.iso); setQ(''); p.close(); };
+	const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+		if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(rows.length - 1, a + 1)); }
+		else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+		else if (e.key === 'Enter') { e.preventDefault(); choose(active); }
+		else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setQ(''); p.close(); }
+	};
+	const Row = ({ x, i }: { x: (typeof all)[number]; i: number }) => (
+		<div id={`${uid}-c${i}`} role="option" aria-selected={x.iso === value} className={`ccl-r${x.iso === value ? ' on' : ''}${i === active ? ' act' : ''}`} onMouseMove={() => i !== active && setActive(i)} onClick={() => choose(i)}>
+			<Flag iso={x.iso} /><span className="ell">{x.name}</span><span className="num muted">{x.dial}</span>
+			{x.iso === value && <Ic n="TickCircle" v="Bold" size={16} />}
+		</div>
+	);
+	return (
+		<div className="cc-w" ref={p.wrapRef}>
+			<button type="button" ref={p.triggerRef} className={`cc${p.open ? ' on' : ''}`} aria-haspopup="listbox" aria-expanded={p.open} aria-label={`Country: ${c.name} ${c.dial}`} onClick={() => p.setOpen(!p.open)}>
+				<Flag iso={c.iso} /><span className="num">{c.dial}</span><Ic n="ArrowDown2" size={13} />
+			</button>
+			{p.open && (
+				<div className="pop ccl">
+					<label className="ccl-s">
+						<Ic n="SearchNormal1" v="Linear" size={16} />
+						<input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder="Search a country" aria-label="Search a country" role="combobox" aria-expanded="true" aria-controls={`${uid}-cl`} aria-activedescendant={rows.length ? `${uid}-c${active}` : undefined} />
+					</label>
+					<div className="ccl-list" role="listbox" id={`${uid}-cl`} aria-label="Country">
+						{top.length > 0 && <small className="ccl-h">Popular</small>}
+						{top.map((x, i) => <Row key={`p${x.iso}`} x={x} i={i} />)}
+						{top.length > 0 && <small className="ccl-h">All countries</small>}
+						{found.map((x, n) => <Row key={x.iso} x={x} i={n + top.length} />)}
+						{found.length === 0 && <small className="ccl-h">No country found</small>}
+					</div>
+				</div>
+			)}
+		</div>
+	);
+}

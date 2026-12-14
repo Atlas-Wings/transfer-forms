@@ -1,0 +1,725 @@
+// Atlas Wings public TRANSFER form (transfer.atlaswings.ma). Ported from the approved design
+// (design/transfer-form/public, owner 14 Dec 2026). 3 steps: Trip · Car · Details → "Send request" (no payment in v1).
+// Prices in EUR, by distance, always from the server's quote (design/transfer-form/api-contract.md).
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
+import { captureArrival, type Arrival } from '../../lib/arrival';
+import { detectCountry, toE164 } from '../../lib/phone';
+import type { End, Quote, QuoteBody, QuoteVehicle, Reasons, RequestBody, TransferSettings, TransferType } from '../../lib/types';
+import { Ic, type IconName } from './Icon';
+import { CountrySelect, DatePop, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
+import { RouteMap } from './RouteMap';
+
+type Step = 1 | 2 | 3 | 'done';
+const TYPES: [TransferType, string, IconName][] = [['airport', 'Airport', 'Airplane'], ['cityToCity', 'City to city', 'Routing2'], ['inCity', 'In the city', 'Building'], ['golf', 'Golf', 'Flag']];
+const LANGS: [string, string][] = [['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['de', 'Deutsch'], ['it', 'Italiano'], ['ar', 'العربية']];
+const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
+const waLink = WHATSAPP ? `https://wa.me/${WHATSAPP}` : null;
+const eur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
+/** "AT 805": 2 letters/digits + 1..4 digits (contract §d). */
+const FLIGHT = /^[A-Z0-9]{2}\s?\d{1,4}$/;
+const cleanFlight = (s: string) => s.toUpperCase().replace(/[^A-Z0-9 ]/g, '').replace(/^([A-Z0-9]{2})\s*(\d)/, '$1 $2').slice(0, 8);
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function useIsPhone() {
+	const [phone, setPhone] = useState(false);
+	useEffect(() => {
+		const m = window.matchMedia('(max-width: 767px)');
+		const on = () => setPhone(m.matches);
+		on();
+		m.addEventListener('change', on);
+		return () => m.removeEventListener('change', on);
+	}, []);
+	return phone;
+}
+
+// ---------------- state ----------------
+interface Trip {
+	type: TransferType;
+	round: boolean;
+	from: PlaceValue | null;
+	to: PlaceValue | null;
+	date: string | null;
+	time: string | null;
+	retDate: string | null;
+	retTime: string | null;
+	flight: string;
+	retFlight: string;
+	adults: number;
+	children: number;
+	bags: number;
+	golfBags: number;
+}
+const airportItems = (s: TransferSettings): ListItem[] => s.airports.map((a) => ({ id: a.id, label: a.name, sub: `${a.code} · Airport`, lat: a.lat, lng: a.lng, icon: 'Airplane' }));
+const golfItems = (s: TransferSettings): ListItem[] => s.golfCourses.map((g) => ({ id: g.id, label: g.name, sub: 'Golf course', lat: g.lat, lng: g.lng, icon: 'Flag' }));
+const asPlace = (x: ListItem, kind: 'airport' | 'golf'): PlaceValue => ({ kind, id: x.id, label: x.label, sub: x.sub, lat: x.lat, lng: x.lng, icon: x.icon });
+
+/** The ends a type starts with: Airport = the first airport → an address; Golf = an address → the first course. */
+function endsFor(type: TransferType, s: TransferSettings): Pick<Trip, 'from' | 'to'> {
+	if (type === 'airport' && s.airports[0]) return { from: asPlace(airportItems(s)[0], 'airport'), to: null };
+	if (type === 'golf' && s.golfCourses[0]) return { from: null, to: asPlace(golfItems(s)[0], 'golf') };
+	return { from: null, to: null };
+}
+const endOf = (p: PlaceValue): End =>
+	p.kind === 'airport' ? { kind: 'airport', airportId: p.id! } : p.kind === 'golf' ? { kind: 'golf', golfCourseId: p.id! } : { kind: 'address', label: p.label, lat: p.lat!, lng: p.lng!, ...(p.placeId ? { placeId: p.placeId } : {}) };
+const pinned = (p: PlaceValue | null) => !!p && p.lat != null && p.lng != null;
+
+/** Words for the server's reason codes. */
+function reasonText(field: string, code: string, s: TransferSettings | null): string {
+	const n = s?.window.minNoticeHours ?? 6;
+	const map: Record<string, string> = {
+		outside_area: "We don't serve this place online yet. Ask us on WhatsApp.",
+		too_far_for_in_city: 'Too far for "In the city". Choose City to city.',
+		airport_required: 'One end must be an airport.',
+		golf_required: 'One end must be a golf course.',
+		too_soon: `Book at least ${n} hours before pickup.`,
+		too_far: 'This date is too far ahead.',
+		outside_hours: 'This time is outside our service hours.',
+		before_arrival: 'The return must start after you arrive.',
+		required: field === 'flight' || field === 'returnFlight' ? 'Enter the flight number.' : 'This is required.',
+		invalid: 'Check this.',
+		too_small: 'This car is too small for your group.',
+		not_offered: 'This car is not offered for this trip.',
+		off: 'This type of transfer is not available.',
+	};
+	return map[code] ?? 'Check this.';
+}
+
+// ---------------- page parts ----------------
+function Steps({ s, onGo }: { s: Step; onGo?: (n: 1 | 2 | 3) => void }) {
+	return (
+		<nav className="steps" aria-label="Steps">
+			{(['Trip', 'Car', 'Details'] as const).map((t, i) => {
+				const n = (i + 1) as 1 | 2 | 3, on = n === s, past = s === 'done' || (typeof s === 'number' && n < s);
+				return (
+					<span key={t} className="st-w">
+						{i > 0 && <span className={`st-line${past || on ? ' past' : ''}`} />}
+						<button type="button" className={`st${on ? ' on' : past ? ' past' : ''}`} disabled={!past || s === 'done'} onClick={() => onGo?.(n)} aria-current={on ? 'step' : undefined}>
+							<i>{past ? <Ic n="TickCircle" v="Bold" size={18} /> : n}</i>{t}
+						</button>
+					</span>
+				);
+			})}
+		</nav>
+	);
+}
+
+function Top({ step, phone, brand, onGo }: { step: Step | null; phone: boolean; brand: string; onGo?: (n: 1 | 2 | 3) => void }) {
+	return (
+		<header className="top">
+			<div className="top-in">
+				<span className="brand"><span className="logo">{brand.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'AW'}</span><span className="two"><b>{brand}</b><small>Private transfers in Morocco</small></span></span>
+				{!phone && step && <Steps s={step} onGo={onGo} />}
+				<span className="top-r">
+					{!phone && <span className="sec"><Ic n="Lock1" size={15} />Secure</span>}
+					{waLink && <a className="help" href={waLink} target="_blank" rel="noreferrer" aria-label="Help on WhatsApp"><Ic n="Whatsapp" size={17} />{!phone && 'Help'}</a>}
+				</span>
+			</div>
+			{phone && step && step !== 'done' && <div className="top-steps"><Steps s={step} onGo={onGo} /></div>}
+		</header>
+	);
+}
+
+function Stepper({ t, s, n, min = 0, max = 60, ic, onChange }: { t: string; s: string; n: number; min?: number; max?: number; ic: IconName; onChange: (n: number) => void }) {
+	return (
+		<div className="stp">
+			<span className="stp-ic"><Ic n={ic} size={20} /></span>
+			<span className="two grow"><b>{t}</b><small>{s}</small></span>
+			<button type="button" className="rb" disabled={n <= min} aria-label={`Less ${t.toLowerCase()}`} onClick={() => onChange(n - 1)}><Ic n="Minus" v="Linear" size={16} /></button>
+			<b className="stp-n num" aria-live="polite">{n}</b>
+			<button type="button" className="rb on" disabled={n >= max} aria-label={`More ${t.toLowerCase()}`} onClick={() => onChange(n + 1)}><Ic n="Add" v="Linear" size={16} /></button>
+		</div>
+	);
+}
+
+const Err = ({ children }: { children: ReactNode }) => <p className="err" role="alert"><Ic n="Danger" size={14} />{children}</p>;
+
+/** Car picture: the class's cover photo, else a drawing by size. */
+function CarArt({ v }: { v: Pick<QuoteVehicle, 'capacity' | 'imageUrl' | 'name'> }) {
+	if (v.imageUrl) return <img className="car-img" src={v.imageUrl} alt="" loading="lazy" />;
+	const k = v.capacity <= 4 ? 'sedan' : v.capacity <= 8 ? 'van' : 'bus';
+	const body = {
+		sedan: 'M14 52 L26 38 Q31 32 40 32 L92 32 Q100 32 107 38 L120 48 Q134 50 136 56 L136 62 L14 62 Z',
+		van: 'M10 62 L10 28 Q10 22 18 22 L104 22 Q112 22 118 30 L134 46 Q140 49 140 56 L140 62 Z',
+		bus: 'M6 62 L6 24 Q6 18 14 18 L128 18 Q136 18 140 26 L146 44 Q148 48 148 54 L148 62 Z',
+	}[k];
+	const win = {
+		sedan: 'M34 38 L42 36 L66 36 L66 47 L30 47 Z M70 36 L92 36 Q98 36 104 42 L108 47 L70 47 Z',
+		van: 'M18 28 L50 28 L50 42 L18 42 Z M54 28 L86 28 L86 42 L54 42 Z M90 28 L106 28 Q110 28 114 33 L122 42 L90 42 Z',
+		bus: 'M14 24 L40 24 L40 38 L14 38 Z M44 24 L70 24 L70 38 L44 38 Z M74 24 L100 24 L100 38 L74 38 Z M104 24 L128 24 Q132 24 135 30 L138 38 L104 38 Z',
+	}[k];
+	return (
+		<svg className="car-art" viewBox="0 0 156 76" aria-hidden>
+			<ellipse cx="78" cy="68" rx="70" ry="4" fill="rgba(0,0,0,.08)" />
+			<path d={body} fill="#2b2b30" /><path d={win} fill="#c9d6e2" opacity=".9" />
+			<circle cx={k === 'bus' ? 32 : 38} cy="62" r="9" fill="#1d1d1f" stroke="#e9e9ec" strokeWidth="4" />
+			<circle cx={k === 'bus' ? 124 : 112} cy="62" r="9" fill="#1d1d1f" stroke="#e9e9ec" strokeWidth="4" />
+		</svg>
+	);
+}
+
+// ---------------- the app ----------------
+export default function TransferApp() {
+	const phone = useIsPhone();
+	const arrival = useRef<Arrival>({ brand: null, channel: {} });
+	const [load, setLoad] = useState<{ status: 'loading' } | Awaited<ReturnType<typeof getSettings>>>({ status: 'loading' });
+	const s = load.status === 'ok' ? load.settings : null;
+	const [step, setStep] = useState<Step>(1);
+	const [trip, setTrip] = useState<Trip>({ type: 'airport', round: false, from: null, to: null, date: null, time: null, retDate: null, retTime: null, flight: '', retFlight: '', adults: 2, children: 0, bags: 2, golfBags: 0 });
+	const [pop, setPop] = useState<'' | 'pd' | 'pt' | 'rd' | 'rt'>('');
+	const [pin, setPin] = useState<'from' | 'to' | null>(null);
+	const [tried, setTried] = useState(false);
+	const [quote, setQuote] = useState<{ q: Quote; key: string; trip: string } | null>(null);
+	const [quoteBusy, setQuoteBusy] = useState(false);
+	const [quoteFailed, setQuoteFailed] = useState(false);
+	const [reasons, setReasons] = useState<Reasons>({});
+	const [carId, setCarId] = useState<string | null>(null);
+	const [extras, setExtras] = useState<Record<string, number>>({});
+	const [who, setWho] = useState({ name: '', country: 'MA', number: '', email: '', lang: 'en', note: '', website: '' });
+	const [sending, setSending] = useState(false);
+	const [sendErr, setSendErr] = useState<string | null>(null);
+	const [sent, setSent] = useState<{ reference: string; returnReference: string | null } | null>(null);
+	const startedAt = useRef(new Date().toISOString());
+
+	// Load the settings (brand + channel from the link).
+	useEffect(() => {
+		arrival.current = captureArrival();
+		setWho((w) => ({ ...w, country: detectCountry(), lang: (navigator.language ?? 'en').slice(0, 2) in Object.fromEntries(LANGS) ? navigator.language.slice(0, 2) : 'en' }));
+		getSettings(arrival.current.brand).then((r) => {
+			setLoad(r);
+			if (r.status === 'ok') {
+				const t = r.settings.types[0] ?? 'airport';
+				setTrip((x) => ({ ...x, type: t, ...endsFor(t, r.settings) }));
+			}
+		});
+	}, []);
+
+	const set = (c: Partial<Trip>) => setTrip((t) => ({ ...t, ...c }));
+	const today = s?.window.today ?? new Date().toISOString().slice(0, 10);
+	const maxDay = s ? addDays(today, Math.round(s.window.maxMonthsAhead * 30.4)) : today;
+	const hours = s?.window.serviceHours ?? { from: '00:00', to: '23:59' };
+	const atAirport = trip.type === 'airport' && trip.from?.kind === 'airport'; // pickup AT the airport (arrival)
+	const retAtAirport = trip.type === 'airport' && trip.round && trip.to?.kind === 'airport';
+	const flightNeeded = !!s?.rules.flightRequiredForAirportPickup;
+
+	// ---- the quote body, when step 1 is complete ----
+	const body = useMemo<QuoteBody | null>(() => {
+		if (!s || !pinned(trip.from) || !pinned(trip.to) || !trip.date || !trip.time) return null;
+		if (trip.round && (!trip.retDate || !trip.retTime)) return null;
+		return {
+			type: trip.type,
+			tripType: trip.round ? 'roundTrip' : 'oneWay',
+			from: endOf(trip.from!),
+			to: endOf(trip.to!),
+			pickup: { date: trip.date, time: trip.time },
+			...(trip.round ? { return: { date: trip.retDate!, time: trip.retTime! } } : {}),
+			adults: trip.adults,
+			children: trip.children,
+			bags: trip.bags,
+			golfBags: trip.type === 'golf' ? trip.golfBags : 0,
+			extras: Object.entries(extras).filter(([, q]) => q > 0).map(([id, quantity]) => ({ id, quantity })),
+		};
+	}, [s, trip, extras]);
+	const bodyKey = body ? JSON.stringify(body) : '';
+	// The trip without the extras: changing an extra keeps the cars on screen while the new total loads.
+	const tripKey = body ? JSON.stringify({ ...body, extras: [] }) : '';
+
+	// Ask the server for prices (debounced). The answer is for the trip as it was when asked.
+	useEffect(() => {
+		if (!body || load.status !== 'ok') return;
+		let live = true;
+		setQuoteBusy(true);
+		const t = setTimeout(() => {
+			getQuote(arrival.current.brand, body)
+				.then((r) => {
+					if (!live) return;
+					setQuoteFailed(false);
+					if (r.ok) { setQuote({ q: r.quote, key: bodyKey, trip: tripKey }); setReasons({}); } else { setQuote(null); setReasons(r.reasons); }
+				})
+				.catch(() => live && setQuoteFailed(true))
+				.finally(() => live && setQuoteBusy(false));
+		}, 350);
+		return () => { live = false; clearTimeout(t); };
+	}, [bodyKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	const q = quote && quote.trip === tripKey ? quote.q : null;
+	const qFresh = quote?.key === bodyKey; // false while a new total (extras) is loading
+	const fitting = q?.vehicles.filter((v) => v.fits) ?? [];
+	// "Best for you" = the smallest car that fits (then the cheapest).
+	const best = [...fitting].sort((a, b) => a.capacity - b.capacity || a.price.total - b.price.total)[0] ?? null;
+	const car = q?.vehicles.find((v) => v.vehicleClassId === carId && v.fits) ?? null;
+	useEffect(() => { if (q && !car && best) setCarId(best.vehicleClassId); }, [q, car, best]);
+	const fromPrice = fitting.length ? Math.min(...fitting.map((v) => v.price.total - v.price.extras)) : null;
+
+	// ---- step 1 checks ----
+	const flightOk = (f: string) => FLIGHT.test(f.trim());
+	const errs1: Partial<Record<'from' | 'to' | 'date' | 'time' | 'retDate' | 'retTime' | 'flight' | 'retFlight', string>> = {};
+	if (!trip.from) errs1.from = 'Choose where you start.';
+	else if (!pinned(trip.from)) errs1.from = 'Drop a pin on the map for this address.';
+	if (!trip.to) errs1.to = 'Choose where you go.';
+	else if (!pinned(trip.to)) errs1.to = 'Drop a pin on the map for this address.';
+	if (!trip.date) errs1.date = 'Choose a date.';
+	if (!trip.time) errs1.time = 'Choose a time.';
+	if (trip.round && !trip.retDate) errs1.retDate = 'Choose the return date.';
+	if (trip.round && !trip.retTime) errs1.retTime = 'Choose the return time.';
+	if (atAirport && (trip.flight.trim() ? !flightOk(trip.flight) : flightNeeded)) errs1.flight = trip.flight.trim() ? 'Use the format AT 805.' : 'Enter your flight number.';
+	if (!atAirport && trip.flight.trim() && !flightOk(trip.flight)) errs1.flight = 'Use the format AT 805.';
+	if (retAtAirport && trip.retFlight.trim() && !flightOk(trip.retFlight)) errs1.retFlight = 'Use the format AT 806.';
+	const serverErr = (k: string) => (reasons[k] ? reasonText(k, reasons[k]!, s) : null);
+	const step1Ok = Object.keys(errs1).length === 0 && !!q && qFresh && !Object.keys(reasons).length;
+
+	// ---- step 3 checks ----
+	const e164 = who.number.trim() ? toE164(who.country, who.number) : null;
+	const errs3: Partial<Record<'name' | 'phone' | 'email' | 'note', string>> = {};
+	if (who.name.trim().length < 2) errs3.name = 'Enter your full name.';
+	if (!who.number.trim()) errs3.phone = 'Enter your phone number.';
+	else if (!e164) errs3.phone = 'This number does not look right for this country.';
+	if (!EMAIL.test(who.email.trim())) errs3.email = 'Enter a valid email.';
+	if (who.note.length > 500) errs3.note = '500 characters at most.';
+	const [tried3, setTried3] = useState(false);
+
+	const go = useCallback((n: 1 | 2 | 3) => { setStep(n); setPop(''); setPin(null); window.scrollTo({ top: 0 }); }, []);
+	const next = () => {
+		if (step === 1) { setTried(true); if (step1Ok) go(2); else document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+		else if (step === 2) { if (car && qFresh) go(3); }
+		else if (step === 3) void send();
+	};
+
+	async function send() {
+		setTried3(true);
+		setSendErr(null);
+		if (!qFresh) return; // the new total is still loading
+		if (Object.keys(errs3).length || !body || !car) { document.querySelector('.det .bad, .det .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+		const req: RequestBody = {
+			...body,
+			vehicleClassId: car.vehicleClassId,
+			...(trip.type === 'airport' && trip.flight.trim() ? { flight: trip.flight.trim() } : {}),
+			...(retAtAirport && trip.retFlight.trim() ? { returnFlight: trip.retFlight.trim() } : {}),
+			fullName: who.name.trim(),
+			phone: { country: who.country, e164: e164! },
+			email: who.email.trim(),
+			messaging: null,
+			language: who.lang,
+			note: who.note.trim(),
+			website: who.website,
+			startedAt: startedAt.current,
+			channel: arrival.current.channel,
+		};
+		setSending(true);
+		try {
+			setSent(await sendRequest(arrival.current.brand, req));
+			setStep('done');
+			window.scrollTo({ top: 0 });
+		} catch (e) {
+			if (!isSendError(e)) setSendErr('We could not send your request. Try again.');
+			else if (e.kind === 'validation') {
+				const k = Object.keys(e.reasons)[0];
+				setReasons(e.reasons);
+				setSendErr(k ? `${reasonText(k, e.reasons[k]!, s)}` : 'Check your trip and try again.');
+			} else if (e.kind === 'rateLimited') setSendErr(`Too many tries. Wait ${e.retryAfterSeconds ? `${Math.ceil(e.retryAfterSeconds / 60)} min` : 'a moment'} and try again.`);
+			else if (e.kind === 'off') setLoad({ status: 'off', message: e.message });
+			else setSendErr('We could not send your request. Check your connection and try again.');
+		}
+		setSending(false);
+	}
+
+	// ---------------- screens ----------------
+	const brand = s?.brand.name ?? 'Atlas Wings';
+	if (load.status === 'loading') return <div className="tf"><Top step={null} phone={phone} brand={brand} /><main className="done"><span className="spin" aria-label="Loading" /></main></div>;
+	if (load.status !== 'ok') {
+		const off = load.status === 'off';
+		return (
+			<div className="tf">
+				<Top step={null} phone={phone} brand={brand} />
+				<main className="done">
+					<span className="done-ic off"><Ic n={off ? 'PauseCircle' : 'Danger'} size={44} /></span>
+					<h1>{off ? 'Transfers are paused' : load.status === 'inactive' ? 'This page is not available' : 'We could not load the form'}</h1>
+					<p>{off ? load.message || 'We are not taking new transfer requests online right now. Write to us on WhatsApp and we will help you.' : load.status === 'inactive' ? 'Check the link, or write to us on WhatsApp.' : 'Check your connection and try again.'}</p>
+					{load.status === 'error' ? <button type="button" className="btn-main" onClick={() => location.reload()}>Try again</button> : waLink && <a className="btn-main" href={waLink} target="_blank" rel="noreferrer"><Ic n="Whatsapp" size={18} />Write on WhatsApp</a>}
+				</main>
+			</div>
+		);
+	}
+	const S = s!;
+	const typeMeta = TYPES.find((t) => t[0] === trip.type)!;
+	const legKm = q?.route.outbound.km ?? null;
+	const people = trip.adults + trip.children;
+	const bagsAll = trip.bags + (trip.type === 'golf' ? trip.golfBags : 0);
+	const peopleText = `${trip.adults} ${trip.adults === 1 ? 'adult' : 'adults'}${trip.children ? `, ${trip.children} ${trip.children === 1 ? 'child' : 'children'}` : ''} · ${bagsAll} ${bagsAll === 1 ? 'bag' : 'bags'}`;
+	const total = car && qFresh ? car.price.total : null;
+	const freeUntil = q?.freeCancellationUntil ? new Date(q.freeCancellationUntil) : null;
+	const freeText = freeUntil ? `until ${freeUntil.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Casablanca' })}, ${freeUntil.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Casablanca' })}` : null;
+	const near = S.serviceArea[0] ? { lat: S.serviceArea[0].lat, lng: S.serviceArea[0].lng, radiusKm: S.serviceArea[0].radiusKm } : null;
+	const pt = (p: PlaceValue | null) => (pinned(p) ? { lat: p!.lat!, lng: p!.lng! } : null);
+
+	const Route = ({ big }: { big?: boolean }) => (
+		<div className="sum-route">
+			{(['from', 'to'] as const).map((k, i) => {
+				const p = trip[k];
+				return (
+					<span key={k} className="sr">
+						{i === 1 && <span className="sr-line" />}
+						<i className={k === 'from' ? 'a' : 'b'} />
+						<span className="two"><b className={big ? '' : 'ell'} title={p?.label}>{p?.label ?? (k === 'from' ? 'Pickup' : 'Drop-off')}</b><small className={big ? '' : 'ell'}>{p?.sub ?? '—'}</small></span>
+					</span>
+				);
+			})}
+		</div>
+	);
+	const whenText = trip.date ? `${dayText(trip.date)}${trip.time ? ' · ' : ''}` : '';
+
+	// ---- step 1: trip ----
+	const placeErr = (k: 'from' | 'to') => {
+		const t = (tried && errs1[k]) || serverErr(k);
+		return t ? <Err>{t}{reasons[k] === 'outside_area' && waLink && <> <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a></>}</Err> : null;
+	};
+	const placeField = (k: 'from' | 'to') => {
+		const v = trip[k];
+		const listKind = trip.type === 'airport' && (v?.kind === 'airport' || (v === null && trip[k === 'from' ? 'to' : 'from']?.kind !== 'airport')) ? 'airport' : trip.type === 'golf' && (v?.kind === 'golf' || (v === null && trip[k === 'from' ? 'to' : 'from']?.kind !== 'golf')) ? 'golf' : null;
+		return (
+			<PlaceField
+				side={k}
+				value={v}
+				list={listKind === 'airport' ? airportItems(S) : listKind === 'golf' ? golfItems(S) : null}
+				listLabel={listKind ?? undefined}
+				near={near}
+				invalid={!!((tried && errs1[k]) || reasons[k])}
+				error={placeErr(k)}
+				onChange={(nv) => { set({ [k]: nv } as Partial<Trip>); setReasons({}); }}
+				onDropPin={() => setPin(k)}
+				dropping={pin === k}
+			/>
+		);
+	};
+	const map = (small?: boolean) => (
+		<RouteMap
+			a={pt(trip.from)}
+			b={pt(trip.to)}
+			info={q ? q.route.outbound : null}
+			pick={pin}
+			small={small}
+			center={near ?? undefined}
+			onPick={(side, lat, lng) => {
+				const cur = trip[side];
+				set({ [side]: { kind: 'address', label: cur?.kind === 'address' ? cur.label : 'Pinned place', sub: `Pin · ${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng, icon: 'Location' } } as Partial<Trip>);
+				setPin(null);
+				setReasons({});
+			}}
+		/>
+	);
+	const dateTime = (ret: boolean) => {
+		const d = ret ? trip.retDate : trip.date, t = ret ? trip.retTime : trip.time;
+		const pd = ret ? 'rd' : 'pd', ptk = ret ? 'rt' : 'pt';
+		const timeLabel = !ret && atAirport ? 'Landing time' : 'Pickup time';
+		const dErr = (tried && (ret ? errs1.retDate : errs1.date)) || serverErr(ret ? 'return' : 'pickup');
+		const tErr = tried && (ret ? errs1.retTime : errs1.time);
+		return (
+			<div className="dt">
+				<div className="dt-h">{ret ? <><Ic n="ArrowSwapHorizontal" size={16} />Return</> : <><Ic n="Calendar" size={16} />{trip.round ? 'Outbound' : 'Pickup'}</>}</div>
+				<div className="dt-row">
+					<button type="button" className={`fld${pop === pd ? ' focus' : ''}${dErr ? ' bad' : ''}`} onClick={() => setPop(pop === pd ? '' : pd)} aria-expanded={pop === pd}>
+						<small>Date</small><b>{d ? dayText(d, !trip.round && !ret) : <span className="ph">Choose</span>}</b><Ic n="Calendar" size={17} />
+					</button>
+					<button type="button" className={`fld${pop === ptk ? ' focus' : ''}${tErr ? ' bad' : ''}`} onClick={() => setPop(pop === ptk ? '' : ptk)} aria-expanded={pop === ptk}>
+						<small>{timeLabel}</small><b className="num">{t ?? <span className="ph">--:--</span>}</b><Ic n="Clock" size={17} />
+					</button>
+				</div>
+				{pop === pd && (
+					<div className="pop-anchor" onMouseDown={(e) => e.stopPropagation()}>
+						<DatePop value={d} min={ret ? trip.date ?? today : today} max={maxDay} note={`Book at least ${S.window.minNoticeHours} hours before pickup.`} onPick={(iso) => { set(ret ? { retDate: iso } : { date: iso, ...(trip.retDate && trip.retDate < iso ? { retDate: null } : {}) }); setPop(t ? '' : ptk); }} />
+					</div>
+				)}
+				{pop === ptk && (
+					<div className="pop-anchor r">
+						<TimePop value={t} from={hours.from} to={hours.to} note={!ret && atAirport ? 'Pick the time your flight lands. Your driver is there when you come out.' : 'The time your driver picks you up.'} onDone={(hhmm) => { set(ret ? { retTime: hhmm } : { time: hhmm }); setPop(''); }} />
+					</div>
+				)}
+				{(dErr || tErr) && <Err>{dErr || tErr}</Err>}
+			</div>
+		);
+	};
+	const flightBox = (ret: boolean) => {
+		const v = ret ? trip.retFlight : trip.flight;
+		const err = tried && (ret ? errs1.retFlight : errs1.flight);
+		const ok = v.trim() && flightOk(v);
+		const optional = ret || !atAirport || !flightNeeded;
+		return (
+			<div className="flight">
+				<label className={`fld wide in-fld${ok ? ' ok' : ''}${err ? ' bad' : ''}`}>
+					<small>{ret ? 'Return flight' : 'Flight number'}{optional && <em> · optional</em>}</small>
+					<input value={v} onChange={(e) => set(ret ? { retFlight: cleanFlight(e.target.value) } : { flight: cleanFlight(e.target.value) })} placeholder="e.g. AT 805" maxLength={8} autoComplete="off" spellCheck={false} aria-invalid={!!err} />
+					{ok ? <Ic n="TickCircle" v="Bold" size={18} /> : <Ic n="Airplane" size={18} />}
+				</label>
+				{err ? <Err>{err}</Err> : <p className="hint"><Ic n={ok ? 'TickCircle' : 'Airplane'} size={14} />{ok ? 'Format looks right. It helps your driver know when you land.' : ret ? 'Your flight home, so we plan the pickup.' : 'It helps your driver know when you land.'}</p>}
+			</div>
+		);
+	};
+	// The trust line: the owner's text (Settings › Texts › trustLine), items split on "·". Empty = only what the data
+	// proves. A known item gets its icon and a short line under it (from the settings when it depends on them).
+	const trustSub = (t: string): [IconName, string] => {
+		const k = t.toLowerCase();
+		if (k.includes('price')) return ['TagRight', 'Set before you go'];
+		if (k.includes('cancel')) return ['ShieldTick', S.rules.freeCancellationHours ? `Up to ${S.rules.freeCancellationHours} h before` : ''];
+		if (k.includes('meet') || k.includes('greet') || k.includes('sign')) return ['Profile2User', 'Your name on a sign'];
+		if (k.includes('driver')) return ['Star1', 'Clean, air-conditioned cars'];
+		return ['TickCircle', ''];
+	};
+	const trustItems = (S.texts.trustLine ?? '').split('·').map((x) => x.trim()).filter(Boolean).slice(0, 6);
+	const trust: [IconName, string, string][] = (trustItems.length ? trustItems : ['Fixed price', ...(S.rules.freeCancellationHours ? ['Free cancellation'] : [])]).map((t) => {
+		const [ic, sub] = trustSub(t);
+		return [ic, t, sub];
+	});
+	const tripStep = (
+		<>
+			<div className="hero">
+				<h1>Book a private transfer</h1>
+				<p>{S.texts.intro || 'A fixed price for your trip, not a meter. Your driver meets you and helps with your bags.'}</p>
+				<div className="trust">{trust.map(([ic, t, sub]) => <span key={t} className="tr"><span className="tr-i"><Ic n={ic} size={18} /></span><span className="two"><b>{t}</b>{sub && <small>{sub}</small>}</span></span>)}</div>
+			</div>
+			{S.texts.infoBox && <p className="info-box"><Ic n="InfoCircle" size={16} />{S.texts.infoBox}</p>}
+			<section className="card trip">
+				<div className="types" role="radiogroup" aria-label="Type of transfer">
+					{TYPES.filter(([k]) => S.types.includes(k)).map(([k, t, ic]) => (
+						<button type="button" key={k} role="radio" aria-checked={k === trip.type} className={`type${k === trip.type ? ' on' : ''}`} onClick={() => { if (k !== trip.type) { set({ type: k, ...endsFor(k, S), flight: '', retFlight: '' }); setReasons({}); setPin(null); } }}>
+							<Ic n={ic} size={18} v={k === trip.type ? 'Bold' : 'Bulk'} />{t}
+						</button>
+					))}
+				</div>
+				{S.roundTrip && (
+					<div className="seg" role="radiogroup" aria-label="One way or round trip">
+						<button type="button" role="radio" aria-checked={!trip.round} className={!trip.round ? 'on' : ''} onClick={() => set({ round: false })}><Ic n="ArrowRight" v="Linear" size={15} />One way</button>
+						<button type="button" role="radio" aria-checked={trip.round} className={trip.round ? 'on' : ''} onClick={() => set({ round: true })}><Ic n="ArrowSwapHorizontal" v="Linear" size={15} />Round trip{S.roundTripDiscountPercent > 0 && <em>−{S.roundTripDiscountPercent}%</em>}</button>
+					</div>
+				)}
+				<div className="route">
+					<div className="places">
+						{placeField('from')}
+						<span className="pl-line" />
+						{placeField('to')}
+						<button type="button" className="swap" aria-label="Swap from and to" onClick={() => { set({ from: trip.to, to: trip.from }); setReasons({}); }}><Ic n="ArrowSwapVertical" v="Linear" size={18} /></button>
+					</div>
+					{!phone && map()}
+				</div>
+				{phone && map(true)}
+				<div className={`when${trip.round ? ' two-legs' : ''}`}>{dateTime(false)}{trip.round && dateTime(true)}</div>
+				{trip.type === 'airport' && <div className={trip.round && retAtAirport ? 'when two-legs' : ''}>{flightBox(false)}{retAtAirport && flightBox(true)}</div>}
+				<div className="who">
+					<Stepper t="Adults" s="Age 12+" n={trip.adults} min={1} ic="Profile2User" onChange={(n) => set({ adults: n })} />
+					<Stepper t="Children" s="Age 0–11" n={trip.children} ic="Happyemoji" onChange={(n) => set({ children: n })} />
+					<Stepper t="Bags" s="Suitcases and big bags" n={trip.bags} ic="Bag2" onChange={(n) => set({ bags: n })} />
+					{trip.type === 'golf' && <Stepper t="Golf bags" s="Full-size golf bags" n={trip.golfBags} ic="Flag" onChange={(n) => set({ golfBags: n })} />}
+				</div>
+				{quoteFailed && <Err>We could not get the price. Check your connection; it tries again when you change the trip.</Err>}
+				{reasons.tickets && <Err>{reasonText('tickets', reasons.tickets, S)}</Err>}
+			</section>
+		</>
+	);
+
+	// ---- step 2: car ----
+	const carStep = q && (
+		<>
+			<div className="h2r"><h2>Choose your car</h2><span className="muted">For {people} {people === 1 ? 'person' : 'people'} and {bagsAll} {bagsAll === 1 ? 'bag' : 'bags'} · {legKm} km</span></div>
+			<div className="cars" role="radiogroup" aria-label="Car">
+				{[...q.vehicles].sort((x, y) => Number(!x.fits) - Number(!y.fits)).map((v) => {
+					const on = v.vehicleClassId === car?.vehicleClassId, small = !v.fits;
+					const vc = S.vehicleClasses.find((c) => c.id === v.vehicleClassId);
+					const why = v.tooSmall === 'bags' ? `${bagsAll} bags` : `${people} people`;
+					return (
+						<label key={v.vehicleClassId} className={`carc${on ? ' on' : ''}${small ? ' dis' : ''}`}>
+							<input type="radio" name="car" className="sr-only" checked={on} disabled={small} onChange={() => setCarId(v.vehicleClassId)} />
+							<span className="car-ph"><CarArt v={v} />{best?.vehicleClassId === v.vehicleClassId && <span className="car-tag good">Best for you</span>}</span>
+							<span className="car-b">
+								<span className="car-t"><b>{v.name}</b>{vc?.description && <small className="muted">{vc.description}</small>}</span>
+								<span className="car-cap"><span><Ic n="Profile2User" size={15} />Up to {v.capacity}</span>{v.maxBags != null && <span><Ic n="Bag2" size={15} />{v.maxBags} bags</span>}</span>
+								{small ? <span className="car-no"><Ic n="InfoCircle" size={14} />Too small for {why}</span>
+									: <span className="car-p"><b className="num">{eur(v.price.total - v.price.extras)}</b><small className="muted">{trip.round ? 'both ways' : 'whole car, fixed price'}</small></span>}
+							</span>
+							<span className={`radio${on ? ' on' : ''}`} />
+						</label>
+					);
+				})}
+			</div>
+			{S.extras.length > 0 && (
+				<section className="card extras">
+					<div className="h3r"><h3>Extras</h3><small className="muted">Optional</small></div>
+					{S.extras.map((x) => {
+						const n = extras[x.id] ?? 0;
+						const toggle = x.maxQuantity === 1;
+						return (
+							<div key={x.id} className="ex">
+								<span className="two grow"><b>{x.name}</b></span>
+								<span className="ex-p num">{x.price ? eur(x.price) : 'Free'}{x.price && !toggle ? <small> each</small> : null}</span>
+								{toggle ? (
+									<button type="button" role="switch" aria-checked={n > 0} aria-label={x.name} className={`sw${n ? ' on' : ''}`} onClick={() => setExtras({ ...extras, [x.id]: n ? 0 : 1 })}><i /></button>
+								) : (
+									<span className="mini-stp">
+										<button type="button" className="rb sm" disabled={!n} aria-label={`Less ${x.name}`} onClick={() => setExtras({ ...extras, [x.id]: n - 1 })}><Ic n="Minus" v="Linear" size={14} /></button>
+										<b className="num">{n}</b>
+										<button type="button" className="rb sm on" disabled={n >= x.maxQuantity} aria-label={`More ${x.name}`} onClick={() => setExtras({ ...extras, [x.id]: n + 1 })}><Ic n="Add" v="Linear" size={14} /></button>
+									</span>
+								)}
+							</div>
+						);
+					})}
+				</section>
+			)}
+		</>
+	);
+
+	// ---- step 3: details ----
+	const bad3 = (k: keyof typeof errs3) => (tried3 ? errs3[k] : undefined);
+	const detailsStep = (
+		<>
+			<div className="h2r"><h2>Your details</h2><span className="muted">We send the booking to this email.</span></div>
+			<section className="card det">
+				<div className="grid">
+					<div className={`f${bad3('name') ? ' bad' : ''}`}>
+						<label htmlFor="tf-name">Full name<small>As on your passport</small></label>
+						<input id="tf-name" className="in" value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} autoComplete="name" maxLength={120} aria-invalid={!!bad3('name')} />
+						{bad3('name') && <Err>{bad3('name')}</Err>}
+					</div>
+					<div className={`f${bad3('phone') ? ' bad' : ''}`}>
+						<label htmlFor="tf-phone">Phone<small>For your driver, on the day</small></label>
+						<div className="in pre">
+							<CountrySelect value={who.country} onChange={(c) => setWho({ ...who, country: c })} />
+							<input id="tf-phone" value={who.number} onChange={(e) => setWho({ ...who, number: e.target.value.replace(/[^\d ()-]/g, '').slice(0, 20) })} inputMode="tel" autoComplete="tel-national" aria-invalid={!!bad3('phone')} />
+						</div>
+						{bad3('phone') && <Err>{bad3('phone')}</Err>}
+					</div>
+					<div className={`f${bad3('email') ? ' bad' : ''}`}>
+						<label htmlFor="tf-email">Email<small>We send the confirmation here</small></label>
+						<input id="tf-email" className="in" type="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} autoComplete="email" maxLength={200} aria-invalid={!!bad3('email')} />
+						{bad3('email') && <Err>{bad3('email')}</Err>}
+					</div>
+					<div className="f">
+						<label htmlFor="tf-lang">Language<small>To talk with you</small></label>
+						<span className="in sel">
+							<select id="tf-lang" value={who.lang} onChange={(e) => setWho({ ...who, lang: e.target.value })}>{LANGS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+							<Ic n="ArrowDown2" size={14} />
+						</span>
+					</div>
+				</div>
+				<div className={`f${bad3('note') ? ' bad' : ''}`}>
+					<label htmlFor="tf-note">Note for the driver<small>Optional · e.g. a child seat for a 2-year-old, a wheelchair</small></label>
+					<textarea id="tf-note" className="in area" value={who.note} onChange={(e) => setWho({ ...who, note: e.target.value })} placeholder="Anything your driver should know" maxLength={520} />
+					{bad3('note') && <Err>{bad3('note')}</Err>}
+				</div>
+				{/* Anti-spam: a field people never see (bots fill it). */}
+				<input className="hp" tabIndex={-1} autoComplete="off" aria-hidden value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} name="website" />
+			</section>
+			<section className="card pay-later">
+				<span className="pl-ic2"><Ic n="Wallet2" size={22} /></span>
+				<span className="two"><b>Nothing to pay now</b><small className="muted">Send your request. We confirm by email or WhatsApp, usually within 1 hour, and tell you how to pay.</small></span>
+			</section>
+			{sendErr && <Err>{sendErr}</Err>}
+			{!phone && (
+				<>
+					<button type="button" className="btn-main w" onClick={() => void send()} disabled={sending}>
+						{sending ? <span className="spin sm" /> : <Ic n="Send2" size={18} />}{sending ? 'Sending…' : `Send request · ${total != null ? eur(total) : ''}`}
+					</button>
+					<small className="legal">By sending, you agree to the {S.texts.termsUrl ? <a href={S.texts.termsUrl} target="_blank" rel="noreferrer">terms</a> : 'terms'} of {brand}.</small>
+				</>
+			)}
+		</>
+	);
+
+	// ---- summary (receipt shape) ----
+	const extraLines = S.extras.filter((x) => (extras[x.id] ?? 0) > 0);
+	// The legs before the round-trip discount: the server takes the discount off EACH leg (as built), so the leg
+	// totals are already net; the summary shows them gross and the discount on its own line.
+	const legsTotal = car ? car.price.outbound.total + (car.price.return?.total ?? 0) + car.price.discount : 0;
+	const summary = (
+		<div className="rshape">
+			<aside className="sum" aria-label="Your trip">
+				<div className="sum-top">
+					<span className="sum-k"><Ic n={typeMeta[2]} size={14} />{typeMeta[1]} · {trip.round ? 'Round trip' : 'One way'}</span>
+					<Route />
+				</div>
+				<div className="sum-b">
+					<ul className="ilines">
+						<li><Ic n="Calendar" size={16} /><span>{trip.date ? <>{whenText}<b className="num">{trip.time}</b>{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">Date and time: not chosen</span>}</span></li>
+						{trip.round && <li><Ic n="ArrowSwapHorizontal" size={16} /><span>{trip.retDate ? <>Return {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}</> : <span className="muted">Return: not chosen</span>}</span></li>}
+						<li><Ic n="Profile2User" size={16} /><span>{peopleText}</span></li>
+						<li><Ic n="Car" size={16} /><span>{step !== 1 && car ? `${car.name} · up to ${car.capacity}` : <span className="muted">Car: next step</span>}</span></li>
+					</ul>
+					{freeText && <span className="free"><Ic n="ShieldTick" v="Bold" size={16} />Free cancellation <span>{freeText}</span></span>}
+					{step !== 1 && car ? (
+						<>
+							<div className="lines">
+								<div className="ln"><span>{car.name} · {legKm} km{trip.round && <small> × 2</small>}</span><span className="num">{eur(legsTotal)}</span></div>
+								{extraLines.map((x) => <div key={x.id} className="ln"><span>{x.name}{(extras[x.id] ?? 0) > 1 || x.maxQuantity > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : 'Free'}</span></div>)}
+								{car.price.discount > 0 && <div className="ln"><span>Round trip −{S.roundTripDiscountPercent}%</span><span className="num good">−{eur(car.price.discount)}</span></div>}
+							</div>
+							<div className="tot"><span>Total</span><b className="num">{total != null ? eur(total) : '…'}</b></div>
+							<small className="tot-n">Fixed price for the whole car. Nothing to pay now.</small>
+						</>
+					) : (
+						<div className="tot from"><span>From</span><b className="num">{fromPrice != null ? eur(fromPrice) : quoteBusy ? '…' : '—'}</b>{legKm != null && <small className="muted">for {legKm} km</small>}</div>
+					)}
+					{!phone && step !== 3 && (
+						<button type="button" className="btn-main" onClick={next} disabled={step === 1 ? quoteBusy && !q : !car}>
+							<span>{step === 1 ? 'Next: choose your car' : 'Next: your details'}</span><Ic n="ArrowRight" v="Linear" size={18} />
+						</button>
+					)}
+				</div>
+			</aside>
+		</div>
+	);
+
+	// ---- done ----
+	if (step === 'done' && sent) {
+		const first = who.name.trim().split(/\s+/)[0];
+		return (
+			<div className="tf">
+				<Top step="done" phone={phone} brand={brand} />
+				<main className="done">
+					<span className="done-ic"><Ic n="TickCircle" v="Bold" size={44} /></span>
+					<h1>Request sent</h1>
+					<p>{S.texts.thankYou || `Thank you, ${first}. We check a ${car?.name.toLowerCase() ?? 'car'} for your trip and confirm by email or WhatsApp, usually within 1 hour.`}</p>
+					<div className="ref"><small>Your reference</small><b className="mono">{sent.reference}</b>{sent.returnReference && <><small>Return</small><b className="mono">{sent.returnReference}</b></>}</div>
+					<div className="d-card">
+						<Route big />
+						<ul className="ilines">
+							<li><Ic n="Calendar" size={16} />{trip.date && dayText(trip.date)} · {trip.time}{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
+							{trip.round && trip.retDate && <li><Ic n="ArrowSwapHorizontal" size={16} />Return {dayText(trip.retDate)} · {trip.retTime}</li>}
+							<li><Ic n="Car" size={16} />{car?.name} · {peopleText}</li>
+							<li><Ic n="Wallet2" size={16} />{total != null && eur(total)} · nothing paid yet</li>
+						</ul>
+						<div className="d-next"><b>What happens next</b><ol><li>We confirm your booking by email.</li><li>The day before, you get your driver's name and phone.</li><li>Your driver waits for you{atAirport ? ' with a name sign' : ''}.</li></ol></div>
+					</div>
+					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setStep(1); setCarId(null); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={16} />Book another transfer</button>
+				</main>
+			</div>
+		);
+	}
+
+	const stepBody = step === 1 ? tripStep : step === 2 ? carStep : detailsStep;
+	return (
+		<div className="tf">
+			<Top step={step} phone={phone} brand={brand} onGo={go} />
+			{phone && step !== 1 && (
+				<div className="ph-sum">
+					<span className="two"><b className="ell">{trip.from?.label} → {trip.to?.label}</b><small>{trip.date && dayText(trip.date)} · {trip.time} · {people} {people === 1 ? 'person' : 'people'}</small></span>
+					<button type="button" className="lnk" onClick={() => go(1)}>Edit</button>
+				</div>
+			)}
+			<div className="wrap">
+				<div className="col">
+					{step !== 1 && !phone && <button type="button" className="back" onClick={() => go(step === 2 ? 1 : 2)}><Ic n="ArrowLeft" v="Linear" size={16} />{step === 2 ? 'Trip' : 'Car'}</button>}
+					{stepBody}
+				</div>
+				{!phone && <div className="side">{summary}</div>}
+			</div>
+			{phone && (
+				<div className="pbar">
+					<span className="two"><small>{step === 1 ? 'From' : 'Total'}</small><b className="num">{step === 1 ? (fromPrice != null ? eur(fromPrice) : '—') : total != null ? eur(total) : '—'}</b></span>
+					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 2 && !car)}>
+						{step === 1 ? 'Choose your car' : step === 2 ? 'Next: your details' : sending ? 'Sending…' : 'Send request'}
+						<Ic n={step === 3 ? 'Send2' : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={18} />
+					</button>
+				</div>
+			)}
+			{pop && <div className="pop-bd" onClick={() => setPop('')} />}
+		</div>
+	);
+}

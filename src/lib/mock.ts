@@ -1,0 +1,130 @@
+// Local dev only (PUBLIC_USE_MOCK=true): a fake back office that follows api-contract.md.
+// Distances are the straight line × 1.3 at 60 km/h (the backend's no-key estimate). Example fares, not real ones.
+// ?mock_off=1 shows the "form paused" answer.
+import type { End, LoadResult, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, TransferSettings } from './types';
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
+
+const SETTINGS: TransferSettings = {
+	brand: { name: 'Atlas Wings', websiteUrl: 'https://atlaswings.ma' },
+	currency: 'EUR',
+	types: ['airport', 'cityToCity', 'inCity', 'golf'],
+	roundTrip: true,
+	roundTripDiscountPercent: 10,
+	window: { minNoticeHours: 6, maxMonthsAhead: 12, serviceHours: { from: '00:00', to: '23:59' }, today: todayIso() },
+	airports: [
+		{ id: 'ap-rak', code: 'RAK', name: 'Marrakech Menara Airport', lat: 31.6069, lng: -8.0363 },
+		{ id: 'ap-cmn', code: 'CMN', name: 'Casablanca Mohammed V Airport', lat: 33.3675, lng: -7.5898 },
+	],
+	golfCourses: [
+		{ id: 'gc-royal', name: 'Royal Golf Marrakech', lat: 31.5947, lng: -7.9705 },
+		{ id: 'gc-amelkis', name: 'Amelkis Golf Club', lat: 31.5876, lng: -7.9502 },
+	],
+	serviceArea: [
+		{ name: 'Marrakech', lat: 31.63, lng: -8.0, radiusKm: 40 },
+		{ name: 'Essaouira', lat: 31.51, lng: -9.77, radiusKm: 20 },
+		{ name: 'Casablanca', lat: 33.57, lng: -7.59, radiusKm: 30 },
+	],
+	vehicleClasses: [
+		{ id: 'vc-sedan', name: 'Sedan', description: 'Toyota Corolla or similar', capacity: 3, maxBags: 3, imageUrl: null },
+		{ id: 'vc-premium', name: 'Premium sedan', description: 'Mercedes E-Class or similar', capacity: 3, maxBags: 3, imageUrl: null },
+		{ id: 'vc-van', name: 'Van', description: 'Mercedes Vito or similar', capacity: 7, maxBags: 7, imageUrl: null },
+		{ id: 'vc-minibus', name: 'Minibus', description: 'Mercedes Sprinter or similar', capacity: 16, maxBags: 16, imageUrl: null },
+	],
+	extras: [
+		{ id: 'ex-seat', name: 'Child seat', price: 5, maxQuantity: 3 },
+		{ id: 'ex-sign', name: 'Name sign', price: 0, maxQuantity: 1 },
+		{ id: 'ex-stop', name: 'Extra stop', price: 10, maxQuantity: 2 },
+		{ id: 'ex-wait', name: 'Waiting time (15 min)', price: 5, maxQuantity: 8 },
+	],
+	rules: { flightRequiredForAirportPickup: true, freeCancellationHours: 24 },
+	texts: { intro: '', infoBox: '', thankYou: '', termsUrl: 'https://atlaswings.ma/legal/terms', trustLine: 'Fixed price · Free cancellation · Meet & greet · Licensed drivers' },
+};
+// Fares per class: base + km × perKm, at least the minimum (example values).
+const FARES: Record<string, { base: number; perKm: number; min: number }> = {
+	'vc-sedan': { base: 10, perKm: 1.1, min: 25 },
+	'vc-premium': { base: 20, perKm: 1.6, min: 49 },
+	'vc-van': { base: 15, perKm: 1.4, min: 39 },
+	'vc-minibus': { base: 30, perKm: 2.2, min: 79 },
+};
+
+export async function mockSettings(): Promise<LoadResult> {
+	await wait(350);
+	if (new URLSearchParams(location.search).get('mock_off') === '1') return { status: 'off', message: 'We are not taking new transfer requests online right now. Write to us on WhatsApp and we will help you.' };
+	return { status: 'ok', settings: SETTINGS };
+}
+
+const pinOf = (e: End) =>
+	e.kind === 'airport' ? SETTINGS.airports.find((a) => a.id === e.airportId) ?? null : e.kind === 'golf' ? SETTINGS.golfCourses.find((g) => g.id === e.golfCourseId) ?? null : { lat: e.lat, lng: e.lng };
+function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+	const R = 6371, r = (d: number) => (d * Math.PI) / 180;
+	const x = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+	return 2 * R * Math.asin(Math.sqrt(x));
+}
+const inArea = (p: { lat: number; lng: number }) => SETTINGS.serviceArea.some((s) => km(s, p) <= s.radiusKm);
+const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+function check(b: QuoteBody): Reasons {
+	const r: Reasons = {};
+	const ends = [b.from, b.to];
+	if (b.type === 'airport' && ends.filter((e) => e.kind === 'airport').length !== 1) r.to = 'airport_required';
+	if (b.type === 'golf' && ends.filter((e) => e.kind === 'golf').length !== 1) r.to = 'golf_required';
+	for (const k of ['from', 'to'] as const) {
+		const e = b[k];
+		if (e.kind === 'address' && !inArea(e)) r[k] = 'outside_area';
+	}
+	const a = pinOf(b.from), z = pinOf(b.to);
+	if (b.type === 'inCity' && a && z && km(a, z) * 1.3 > 25) r.to = 'too_far_for_in_city';
+	const now = new Date();
+	const pick = new Date(`${b.pickup.date}T${b.pickup.time}:00`);
+	if (pick.getTime() - now.getTime() < SETTINGS.window.minNoticeHours * 3600e3) r.pickup = 'too_soon';
+	if (b.return && b.tripType === 'roundTrip') {
+		const back = new Date(`${b.return.date}T${b.return.time}:00`);
+		const drive = a && z ? (km(a, z) * 1.3) : 0;
+		if (back.getTime() <= pick.getTime() + drive * 60e3) r.return = 'before_arrival';
+	}
+	if (b.adults < 1) r.tickets = 'invalid';
+	return r;
+}
+
+export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
+	await wait(300);
+	const reasons = check(b);
+	if (Object.keys(reasons).length) return { ok: false, reasons };
+	const a = pinOf(b.from)!, z = pinOf(b.to)!;
+	const k = Math.max(1, Math.round(km(a, z) * 1.3 * 10) / 10);
+	const leg = { km: k, minutes: Math.max(5, Math.round(k)), source: 'estimate' as const };
+	const round = b.tripType === 'roundTrip';
+	const people = b.adults + b.children, bags = b.bags + b.golfBags;
+	const airportLeg = b.from.kind === 'airport' || b.to.kind === 'airport';
+	const night = (t: string) => minutesOf(t) >= 22 * 60 || minutesOf(t) < 6 * 60;
+	const extras = (b.extras ?? []).reduce((s, x) => s + (SETTINGS.extras.find((e) => e.id === x.id)?.price ?? 0) * x.quantity, 0);
+	const vehicles = SETTINGS.vehicleClasses.map((v) => {
+		const f = FARES[v.id];
+		const legPrice = (time: string) => {
+			const base = Math.round(Math.max(f.min, f.base + k * f.perKm));
+			const n = night(time) ? Math.round(base * 0.2) : 0;
+			const fee = airportLeg ? 0 : 0;
+			return { base, night: n, airportFee: fee, total: base + n + fee };
+		};
+		// As built: on a round trip the discount comes off EACH leg (the leg totals are net).
+		const net = (l: ReturnType<typeof legPrice>) => (round ? { ...l, total: l.total - Math.round((l.total * SETTINGS.roundTripDiscountPercent) / 100) } : l);
+		const gross = [legPrice(b.pickup.time), round && b.return ? legPrice(b.return.time) : null];
+		const out = net(gross[0]!);
+		const ret = gross[1] ? net(gross[1]) : null;
+		const legs = out.total + (ret?.total ?? 0);
+		const discount = (gross[0]!.total + (gross[1]?.total ?? 0)) - legs;
+		const tooSmall = people > v.capacity ? 'people' : v.maxBags != null && bags > v.maxBags ? 'bags' : null;
+		return { vehicleClassId: v.id, name: v.name, capacity: v.capacity, maxBags: v.maxBags, imageUrl: v.imageUrl, fits: !tooSmall, tooSmall, price: { outbound: out, return: ret, discount, extras, total: legs + extras } } as Quote['vehicles'][number];
+	}).sort((x, y) => x.price.total - y.price.total);
+	const hours = SETTINGS.rules.freeCancellationHours;
+	const until = hours == null ? null : new Date(new Date(`${b.pickup.date}T${b.pickup.time}:00`).getTime() - hours * 3600e3).toISOString();
+	return { ok: true, quote: { currency: 'EUR', route: { outbound: leg, return: round ? leg : null }, vehicles, freeCancellationUntil: until } };
+}
+
+export async function mockSend(b: RequestBody): Promise<{ reference: string; returnReference: string | null }> {
+	await wait(600);
+	const ref = () => 'AW-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+	return { reference: ref(), returnReference: b.tripType === 'roundTrip' ? ref() : null };
+}

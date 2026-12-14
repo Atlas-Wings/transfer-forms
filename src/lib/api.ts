@@ -1,0 +1,78 @@
+// The back-office calls (design/transfer-form/api-contract.md):
+//   GET  /api/public/transfer/settings?brand=…
+//   POST /api/public/transfer/quote?brand=…
+//   POST /api/public/transfer/requests?brand=…
+// Local dev without a back office: PUBLIC_USE_MOCK=true uses src/lib/mock.ts (a production build never does).
+import { mockQuote, mockSend, mockSettings } from './mock';
+import type { LoadResult, QuoteBody, QuoteResult, Reasons, RequestBody, SendError } from './types';
+
+export const USE_MOCK = import.meta.env.DEV && import.meta.env.PUBLIC_USE_MOCK === 'true';
+// Empty (the default): same-origin /api, which vercel.json rewrites to api.atlaswings.ma (no CORS needed).
+const API = (import.meta.env.PUBLIC_BACKOFFICE_API_URL ?? '').replace(/\/$/, '');
+const TIMEOUT_MS = 15000;
+
+async function call(path: string, init: RequestInit = {}): Promise<Response> {
+	const ctrl = new AbortController();
+	const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+	try {
+		// No cookies: the public API is anonymous (no CSRF token needed).
+		return await fetch(`${API}${path}`, { ...init, credentials: 'omit', signal: ctrl.signal, headers: { Accept: 'application/json', ...init.headers } });
+	} finally {
+		clearTimeout(t);
+	}
+}
+const json = (res: Response) => res.json().catch(() => null) as Promise<Record<string, unknown> | null>;
+const brandQ = (brand: string | null) => (brand ? `?brand=${encodeURIComponent(brand)}` : '');
+const reasonsOf = (b: Record<string, unknown> | null): Reasons => {
+	const r = b?.reasons;
+	return r && typeof r === 'object' && !Array.isArray(r) ? (r as Reasons) : {};
+};
+
+/** The form's settings, or why it can't show (off / unknown brand / error). */
+export async function getSettings(brand: string | null): Promise<LoadResult> {
+	if (USE_MOCK) return mockSettings();
+	try {
+		const res = await call(`/api/public/transfer/settings${brandQ(brand)}`);
+		const b = await json(res);
+		if (res.ok && b) return { status: 'ok', settings: b as never };
+		const code = String(b?.error ?? '');
+		if (code === 'transfer_form_off') return { status: 'off', message: String(b?.message ?? '') };
+		if (code.startsWith('brand')) return { status: 'inactive' };
+		return { status: 'error' };
+	} catch {
+		return { status: 'error' };
+	}
+}
+
+/** Prices for every offered car (saves nothing). 400 → the field reasons. Throws on a network/server failure. */
+export async function getQuote(brand: string | null, body: QuoteBody): Promise<QuoteResult> {
+	if (USE_MOCK) return mockQuote(body);
+	const res = await call(`/api/public/transfer/quote${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+	const b = await json(res);
+	if (res.ok && b) return { ok: true, quote: b as never };
+	if (res.status === 400) return { ok: false, reasons: reasonsOf(b) };
+	throw new Error(`quote ${res.status}`);
+}
+
+/** Send the request. Resolves with the reference(s), or throws a SendError. */
+export async function sendRequest(brand: string | null, body: RequestBody): Promise<{ reference: string; returnReference: string | null }> {
+	if (USE_MOCK) return mockSend(body);
+	let res: Response;
+	try {
+		res = await call(`/api/public/transfer/requests${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+	} catch {
+		throw { kind: 'failed' } satisfies SendError;
+	}
+	const b = await json(res);
+	if (res.ok && typeof b?.reference === 'string') return { reference: b.reference, returnReference: typeof b.returnReference === 'string' ? b.returnReference : null };
+	if (res.status === 429) {
+		const header = Number(res.headers.get('Retry-After'));
+		const extra = Number(b?.retryAfterSeconds);
+		throw { kind: 'rateLimited', retryAfterSeconds: extra > 0 ? extra : header > 0 ? header : null } satisfies SendError;
+	}
+	if (b?.error === 'transfer_form_off') throw { kind: 'off', message: String(b.message ?? '') } satisfies SendError;
+	if (res.status === 400) throw { kind: 'validation', reasons: reasonsOf(b) } satisfies SendError;
+	throw { kind: 'failed' } satisfies SendError;
+}
+
+export const isSendError = (e: unknown): e is SendError => typeof e === 'object' && e !== null && 'kind' in e;

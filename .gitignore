@@ -24,3 +24,6 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
+
+# flags copied from country-flag-icons (scripts/copy-flags.mjs)
+public/flags/

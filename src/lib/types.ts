@@ -1,0 +1,137 @@
+// Shapes of the public transfer API (design/transfer-form/api-contract.md §b–d).
+// Money in EUR. Times are Africa/Casablanca, "HH:mm"; dates "YYYY-MM-DD".
+
+export type TransferType = 'airport' | 'cityToCity' | 'inCity' | 'golf';
+export type TripType = 'oneWay' | 'roundTrip';
+
+export interface PlacePin {
+	id: string;
+	name: string;
+	lat: number;
+	lng: number;
+}
+export interface Airport extends PlacePin {
+	code: string;
+}
+export interface VehicleClass {
+	id: string;
+	name: string;
+	description: string | null;
+	capacity: number;
+	maxBags: number | null;
+	imageUrl: string | null;
+}
+export interface Extra {
+	id: string;
+	name: string;
+	price: number;
+	maxQuantity: number;
+}
+
+/** GET /api/public/transfer/settings */
+export interface TransferSettings {
+	brand: { name: string; websiteUrl: string | null };
+	currency: 'EUR';
+	types: TransferType[];
+	roundTrip: boolean;
+	roundTripDiscountPercent: number;
+	window: { minNoticeHours: number; maxMonthsAhead: number; serviceHours: { from: string; to: string }; today: string };
+	airports: Airport[];
+	golfCourses: PlacePin[];
+	serviceArea: { name: string; lat: number; lng: number; radiusKm: number }[];
+	vehicleClasses: VehicleClass[];
+	extras: Extra[];
+	rules: { flightRequiredForAirportPickup: boolean; freeCancellationHours: number | null };
+	texts: {
+		intro: string;
+		infoBox: string;
+		thankYou: string;
+		termsUrl: string | null;
+		/** The step-1 trust line (Settings › Texts, max 200), items split on "·":
+		 *  "Fixed price · Free cancellation · Meet & greet · Licensed drivers". Empty = only what the data proves. */
+		trustLine?: string;
+	};
+}
+
+/** One end of the trip. */
+export type End =
+	| { kind: 'airport'; airportId: string }
+	| { kind: 'golf'; golfCourseId: string }
+	| { kind: 'address'; label: string; lat: number; lng: number; placeId?: string };
+
+export interface QuoteBody {
+	type: TransferType;
+	tripType: TripType;
+	from: End;
+	to: End;
+	pickup: { date: string; time: string };
+	return?: { date: string; time: string };
+	adults: number;
+	children: number;
+	bags: number;
+	golfBags: number;
+	extras?: { id: string; quantity: number }[];
+}
+
+export interface LegPrice {
+	base: number;
+	night: number;
+	airportFee: number;
+	total: number;
+}
+export interface QuoteVehicle {
+	vehicleClassId: string;
+	name: string;
+	capacity: number;
+	maxBags: number | null;
+	imageUrl: string | null;
+	fits: boolean;
+	tooSmall: 'people' | 'bags' | null;
+	price: { outbound: LegPrice; return: LegPrice | null; discount: number; extras: number; total: number };
+}
+export interface Leg {
+	km: number;
+	minutes: number;
+	source: 'google' | 'estimate';
+}
+export interface Quote {
+	currency: 'EUR';
+	route: { outbound: Leg; return?: Leg | null };
+	vehicles: QuoteVehicle[];
+	freeCancellationUntil: string | null;
+}
+
+export type Channel = Partial<Record<'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_term' | 'utm_content' | 'aw_ch' | 'firstSeenAt', string>>;
+
+/** POST /api/public/transfer/requests = the quote body + these. */
+export interface RequestBody extends QuoteBody {
+	vehicleClassId: string;
+	flight?: string;
+	returnFlight?: string;
+	fullName: string;
+	phone: { country: string; e164: string };
+	email: string;
+	messaging: { app: 'whatsapp' } | null;
+	language: string;
+	note: string;
+	website: string;
+	startedAt: string;
+	channel: Channel;
+}
+
+/** A 400 answer: `reasons{field: code}` (e.g. { to: "outside_area", pickup: "too_soon" }). */
+export type Reasons = Partial<Record<string, string>>;
+
+export type LoadResult =
+	| { status: 'ok'; settings: TransferSettings }
+	| { status: 'off'; message: string }
+	| { status: 'inactive' }
+	| { status: 'error' };
+
+export type QuoteResult = { ok: true; quote: Quote } | { ok: false; reasons: Reasons };
+
+export type SendError =
+	| { kind: 'validation'; reasons: Reasons }
+	| { kind: 'rateLimited'; retryAfterSeconds: number | null }
+	| { kind: 'off'; message: string }
+	| { kind: 'failed' };

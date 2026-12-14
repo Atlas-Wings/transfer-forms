@@ -9,7 +9,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "prebuild": "node scripts/copy-flags.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
@@ -19,9 +20,15 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.4.14",
+    "country-flag-icons": "^1.6.20",
     "iconsax-react": "^0.0.8",
+    "leaflet": "^1.9.4",
+    "libphonenumber-js": "^1.13.18",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23"
   }
 }

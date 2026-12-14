@@ -1,10 +1,9 @@
 ---
-// The transfer form (transfer.atlaswings.ma). Empty for now: the form comes in a later step.
+// The transfer form at the root (transfer.atlaswings.ma). Brand and channel come in the link (aw_brand, utm_*).
 import Layout from '../layouts/Layout.astro';
+import TransferApp from '../components/transfer/TransferApp';
 ---
 
-<Layout>
-	<main class="mx-auto flex min-h-dvh max-w-xl items-center justify-center p-6 text-center">
-		<p class="text-sm text-neutral-500">Atlas Wings transfers: coming soon.</p>
-	</main>
+<Layout title="Private transfers · Atlas Wings">
+	<TransferApp client:load />
 </Layout>
