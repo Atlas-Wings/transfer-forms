@@ -8,7 +8,7 @@ import { HAS_GOOGLE, loadGoogle } from '../../lib/maps';
 import { Ic } from './Icon';
 
 type Pt = { lat: number; lng: number } | null;
-const BRAND = '#b4461f', INK = '#1d1d1f';
+const BRAND = '#008768', INK = '#1d1d1f';
 const CENTER = { lat: 31.63, lng: -8.0 };
 
 export const duration = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`);

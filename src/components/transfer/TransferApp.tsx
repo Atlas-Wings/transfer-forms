@@ -706,7 +706,12 @@ export default function TransferApp() {
 			</section>
 			{pay && payNow ? (
 				<section className="card pay-now" aria-labelledby="tf-pay-h">
-					<div className="h3r"><h3 id="tf-pay-h">Pay now</h3><small className="muted">Secure payment by Stripe · card, Apple Pay, Google Pay</small></div>
+					<div className="h3r"><h3 id="tf-pay-h">How do you want to pay?</h3></div>
+					{/* Batch 12, like Headout's "Select your payment method": the ways to pay (all on Stripe's page). */}
+					<div className="paym">
+						<span className="paym-l"><Ic n="Lock1" size={14} />Secure payment by Stripe</span>
+						<span className="paym-c" aria-label="Pay with">{['Visa', 'Mastercard', 'Amex', 'Apple Pay', 'Google Pay'].map((m) => <i key={m}>{m}</i>)}</span>
+					</div>
 					{fullOk ? (
 						<div className="payopts" role="radiogroup" aria-label="How much to pay now">
 							{(['deposit', 'full'] as const).map((k) => {
@@ -739,10 +744,31 @@ export default function TransferApp() {
 					<span className="two"><b>Nothing to pay now</b><small className="muted">Send your request. We confirm by email or WhatsApp, usually within 1 hour, and tell you how to pay.</small></span>
 				</section>
 			)}
+			{/* Batch 12: Headout's price breakdown and trust lines, above the one big button. */}
+			{car && total != null && (
+				<section className="card pdet" aria-labelledby="tf-pd-h">
+					<h3 id="tf-pd-h">Price details</h3>
+					<div className="ln"><span>{car.name} · {legKm} km{trip.round && <small> × 2</small>}</span><span className="num">{eur(car.price.outbound.total + (car.price.return?.total ?? 0) + car.price.discount)}</span></div>
+					{S.extras.filter((x) => (extras[x.id] ?? 0) > 0).map((x) => <div key={x.id} className="ln"><span>{x.name}{(extras[x.id] ?? 0) > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : 'Free'}</span></div>)}
+					{car.price.discount > 0 && <div className="ln good"><span>Round trip −{S.roundTripDiscountPercent}%</span><span className="num">−{eur(car.price.discount)}</span></div>}
+					<div className="tot"><span>Total price</span><b className="num">{eur(total)}</b></div>
+					{pay && amountNow != null && (
+						<>
+							<div className="ln now"><span>Pay now</span><b className="num">{eur(amountNow)}</b></div>
+							{total - amountNow > 0 && <div className="ln"><span>Pay on the day</span><span className="num">{eur(Math.round((total - amountNow) * 100) / 100)}</span></div>}
+						</>
+					)}
+					<ul className="trustl">
+						{freeText && <li><Ic n="ShieldTick" v="Bold" size={16} className="ok" />Free cancellation {freeText}</li>}
+						{pay ? <li><Ic n="Lock1" size={16} />Secure payment by Stripe</li> : <li><Ic n="Wallet2" size={16} />Nothing to pay now</li>}
+						<li><Ic n="TickCircle" size={16} />{pay ? 'Instant confirmation by email' : 'We confirm by email, usually within 1 hour'}</li>
+					</ul>
+				</section>
+			)}
 			{sendErr && <Err>{sendErr}</Err>}
 			{!phone && (
 				<>
-					<button type="button" className="btn-main w" onClick={() => void send()} disabled={sending}>
+					<button type="button" className="btn-main w big" onClick={() => void send()} disabled={sending}>
 						{sending ? <span className="spin sm" /> : <Ic n={pay ? 'Lock1' : 'Send2'} size={18} />}
 						{sending ? (pay ? 'Opening the payment…' : 'Sending…') : pay && amountNow != null ? `Pay ${eur(amountNow)}` : `Send request · ${total != null ? eur(total) : ''}`}
 					</button>

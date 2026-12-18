@@ -1,8 +1,8 @@
 /* Atlas Wings public TRANSFER form. Ported from the approved design (design/transfer-form/public/src/tf.css, owner 14 Dec 2026):
-   same brand as book.atlaswings.ma (terracotta, Plus Jakarta Sans, light only). The real controls (buttons, inputs, maps) are at the end. */
+   same brand as book.atlaswings.ma (teal-green accent #008768, Plus Jakarta Sans, light only). The real controls (buttons, inputs, maps) are at the end. */
 @import "@fontsource-variable/plus-jakarta-sans";
 :root {
-  --brand: #b4461f; --brand-d: #9a3a18; --brand-soft: #fbefe9; --brand-line: #f0c9b8;
+  --brand: #008768; --brand-d: #006a52; --brand-soft: #e7f4f0; --brand-line: #a8d8ca; /* owner accent (batch 12): teal green; white text on it = 4.5:1 */
   --ink: #1d1d1f; --text: #3d3d42; --muted: #6b6b73; --faint: #a1a1aa;
   --line: #e4e4e7; --line-2: #f4f4f5; --bg: #ffffff; --field-line: #d9d9de; --sand: #faf7f3;
   --good: #15803d; --good-soft: #ecfdf3; --bad: #c62828;
@@ -21,7 +21,7 @@ button { font: inherit; color: inherit; }
 .top { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .top-in { max-width: 1200px; margin: 0 auto; height: 72px; padding: 0 24px; display: flex; align-items: center; gap: 24px; }
 .brand { display: flex; align-items: center; gap: 10px; } .brand b { color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: -.01em; } .brand small { font-size: 12px; color: var(--muted); }
-.logo { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(145deg, #c9572c, #8f3414); color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .03em; box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.logo { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(145deg, #1a9c7c, #00503d); color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .03em; box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
 .steps { display: flex; align-items: center; gap: 10px; margin: 0 auto; font-size: 14px; color: var(--muted); }
 .st { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } .st i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12.5px; font-weight: 700; border: 1.5px solid var(--line); background: #fff; color: var(--muted); }
 .st.on { color: var(--ink); font-weight: 650; } .st.on i { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 0 0 4px var(--brand-soft); }
@@ -150,12 +150,12 @@ button { font: inherit; color: inherit; }
 .sum { background: #fff;
   -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 16px var(--t) repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px var(--t) repeat-x, linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--t)) no-repeat;
   mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 16px var(--t) repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px var(--t) repeat-x, linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--t)) no-repeat; }
-.sum-top { padding: 26px 20px 16px; background: linear-gradient(160deg, #fbefe9, #fff 80%); border-bottom: 1px dashed #e6d6cc; }
+.sum-top { padding: 26px 20px 16px; background: linear-gradient(160deg, var(--brand-soft), #fff 80%); border-bottom: 1px dashed #c5ddd5; }
 .sum-k { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--brand-d); text-transform: uppercase; letter-spacing: .05em; }
 .sum-route { position: relative; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .sr { display: flex; gap: 12px; align-items: flex-start; } .sr i { width: 10px; height: 10px; flex: none; border-radius: 50%; margin-top: 6px; } .sr i.a { background: var(--ink); } .sr i.b { background: var(--brand); }
 .sr b { font-size: 15px; color: var(--ink); } .sr small { font-size: 12.5px; color: var(--muted); }
-.sr-line { position: absolute; left: 4.5px; top: 18px; height: calc(50% - 6px); border-left: 1.5px dashed #cdbfb6; }
+.sr-line { position: absolute; left: 4.5px; top: 18px; height: calc(50% - 6px); border-left: 1.5px dashed #b9cfc8; }
 .sum-b { padding: 16px 20px 30px; display: flex; flex-direction: column; gap: 14px; }
 .ilines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--ink); } .ilines li { display: flex; gap: 9px; align-items: center; min-width: 0; } .ilines svg { color: var(--muted); flex: none; }
 .free { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--good); } .free span { color: var(--muted); font-weight: 400; }
@@ -308,3 +308,17 @@ img.flag { flex: none; width: 22px; height: 15px; border-radius: 3px; object-fit
   .tf .brand small { display: none; }
   .payopts { grid-template-columns: 1fr; }
 }
+
+/* Batch 12: the pay step like Headout's checkout (the ways to pay, the price details, trust lines, one big button). */
+.tf .paym { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 2px 0 14px; }
+.tf .paym-l { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); } .tf .paym-l svg { color: var(--good); }
+.tf .paym-c { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.tf .paym-c i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ink); padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.tf .pdet { display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; color: var(--ink); }
+.tf .pdet h3 { margin: 0 0 4px; } .tf .pdet .ln { display: flex; justify-content: space-between; gap: 12px; } .tf .pdet .ln small { color: var(--muted); }
+.tf .pdet .ln.good { color: var(--good); font-weight: 600; } .tf .pdet .good { color: var(--good); }
+.tf .pdet .tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 18px; font-weight: 700; } .tf .pdet .tot b { font-size: 22px; }
+.tf .pdet .ln.now { font-weight: 700; color: var(--brand-d); font-size: 15.5px; }
+.tf .trustl { list-style: none; margin: 8px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13.5px; color: var(--text); }
+.tf .trustl li { display: inline-flex; align-items: center; gap: 6px; } .tf .trustl svg { color: var(--muted); } .tf .trustl .ok { color: var(--good); }
+.tf .btn-main.big { height: 58px; font-size: 17px; }
