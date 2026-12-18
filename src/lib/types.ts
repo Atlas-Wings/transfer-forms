@@ -42,6 +42,8 @@ export interface TransferSettings {
 	vehicleClasses: VehicleClass[];
 	extras: Extra[];
 	rules: { flightRequiredForAirportPickup: boolean; freeCancellationHours: number | null };
+	/** Batch 11: online payment (effective rule). Left out / available false = "Send request", as before. */
+	payment?: PaymentRule | null;
 	texts: {
 		intro: string;
 		infoBox: string;
@@ -51,6 +53,29 @@ export interface TransferSettings {
 		 *  "Fixed price · Free cancellation · Meet & greet · Licensed drivers". Empty = only what the data proves. */
 		trustLine?: string;
 	};
+}
+
+export interface PaymentRule {
+	available: boolean;
+	timeToPayMinutes: number;
+	depositType: 'none' | 'fixed' | 'percent';
+	depositValue: number | null;
+	allowFullPayment: boolean;
+}
+export type PayChoice = 'deposit' | 'full';
+/** The Stripe Checkout the server opened (201 of a request with `payment`). */
+export interface Checkout {
+	checkoutUrl: string;
+	amount: number;
+	currency: 'EUR';
+	choice: PayChoice;
+	expiresAt: string;
+}
+/** GET /api/public/payments/status */
+export interface PaymentState {
+	reference: string;
+	status: string; // AWAITING_PAYMENT | CONFIRMED | CANCELLED | …
+	paymentStatus: string;
 }
 
 /** One end of the trip. */
@@ -87,7 +112,7 @@ export interface QuoteVehicle {
 	imageUrl: string | null;
 	fits: boolean;
 	tooSmall: 'people' | 'bags' | null;
-	price: { outbound: LegPrice; return: LegPrice | null; discount: number; extras: number; total: number };
+	price: { outbound: LegPrice; return: LegPrice | null; discount: number; extras: number; total: number; payNow?: { deposit: number | null; full: number } | null };
 }
 export interface Leg {
 	km: number;
@@ -117,6 +142,13 @@ export interface RequestBody extends QuoteBody {
 	website: string;
 	startedAt: string;
 	channel: Channel;
+	/** Batch 11: pay online now; left out / null = "Send request". */
+	payment?: PayChoice | null;
+}
+export interface SendResult {
+	reference: string;
+	returnReference: string | null;
+	payment: Checkout | null;
 }
 
 /** A 400 answer: `reasons{field: code}` (e.g. { to: "outside_area", pickup: "too_soon" }). */
@@ -134,4 +166,5 @@ export type SendError =
 	| { kind: 'validation'; reasons: Reasons }
 	| { kind: 'rateLimited'; retryAfterSeconds: number | null }
 	| { kind: 'off'; message: string }
+	| { kind: 'paymentUnavailable' } // 502: Stripe could not open the payment (the booking was cancelled)
 	| { kind: 'failed' };

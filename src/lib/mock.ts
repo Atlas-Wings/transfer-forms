@@ -1,7 +1,8 @@
 // Local dev only (PUBLIC_USE_MOCK=true): a fake back office that follows api-contract.md.
 // Distances are the straight line × 1.3 at 60 km/h (the backend's no-key estimate). Example fares, not real ones.
-// ?mock_off=1 shows the "form paused" answer.
-import type { End, LoadResult, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, TransferSettings } from './types';
+// ?mock_off=1 shows the "form paused" answer. Payment (batch 11): ?mock_pay=none | fixed (default: 30 % deposit + full
+// allowed). "Pay" goes straight to ?paid=REF (a stand-in for Stripe's page); the status turns CONFIRMED on the 3rd ask.
+import type { End, LoadResult, PaymentRule, PaymentState, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferSettings } from './types';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
@@ -49,8 +50,18 @@ const FARES: Record<string, { base: number; perKm: number; min: number }> = {
 	'vc-minibus': { base: 30, perKm: 2.2, min: 79 },
 };
 
+function payRule(): PaymentRule {
+	const m = new URLSearchParams(location.search).get('mock_pay') ?? sessionStorage.getItem('mock_pay');
+	if (m) sessionStorage.setItem('mock_pay', m);
+	if (m === 'none') return { available: true, timeToPayMinutes: 30, depositType: 'none', depositValue: null, allowFullPayment: false };
+	if (m === 'fixed') return { available: true, timeToPayMinutes: 30, depositType: 'fixed', depositValue: 20, allowFullPayment: false };
+	return { available: true, timeToPayMinutes: 30, depositType: 'percent', depositValue: 30, allowFullPayment: true };
+}
+const depositOf = (r: PaymentRule, total: number) => (r.depositType === 'none' ? null : r.depositType === 'fixed' ? Math.min(total, r.depositValue ?? 0) : Math.round(total * (r.depositValue ?? 0)) / 100);
+
 export async function mockSettings(): Promise<LoadResult> {
 	await wait(350);
+	SETTINGS.payment = payRule();
 	if (new URLSearchParams(location.search).get('mock_off') === '1') return { status: 'off', message: 'We are not taking new transfer requests online right now. Write to us on WhatsApp and we will help you.' };
 	return { status: 'ok', settings: SETTINGS };
 }
@@ -116,15 +127,40 @@ export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 		const legs = out.total + (ret?.total ?? 0);
 		const discount = (gross[0]!.total + (gross[1]?.total ?? 0)) - legs;
 		const tooSmall = people > v.capacity ? 'people' : v.maxBags != null && bags > v.maxBags ? 'bags' : null;
-		return { vehicleClassId: v.id, name: v.name, capacity: v.capacity, maxBags: v.maxBags, imageUrl: v.imageUrl, fits: !tooSmall, tooSmall, price: { outbound: out, return: ret, discount, extras, total: legs + extras } } as Quote['vehicles'][number];
+		const total = legs + extras;
+		const rule = payRule();
+		return { vehicleClassId: v.id, name: v.name, capacity: v.capacity, maxBags: v.maxBags, imageUrl: v.imageUrl, fits: !tooSmall, tooSmall, price: { outbound: out, return: ret, discount, extras, total, payNow: { deposit: depositOf(rule, total), full: total } } } as Quote['vehicles'][number];
 	}).sort((x, y) => x.price.total - y.price.total);
 	const hours = SETTINGS.rules.freeCancellationHours;
 	const until = hours == null ? null : new Date(new Date(`${b.pickup.date}T${b.pickup.time}:00`).getTime() - hours * 3600e3).toISOString();
 	return { ok: true, quote: { currency: 'EUR', route: { outbound: leg, return: round ? leg : null }, vehicles, freeCancellationUntil: until } };
 }
 
-export async function mockSend(b: RequestBody): Promise<{ reference: string; returnReference: string | null }> {
+export async function mockSend(b: RequestBody): Promise<SendResult> {
 	await wait(600);
 	const ref = () => 'AW-' + Math.random().toString(36).slice(2, 7).toUpperCase();
-	return { reference: ref(), returnReference: b.tripType === 'roundTrip' ? ref() : null };
+	const reference = ref();
+	const returnReference = b.tripType === 'roundTrip' ? ref() : null;
+	if (!b.payment) return { reference, returnReference, payment: null };
+	// The real server opens Stripe Checkout; here we go straight to the success return URL.
+	sessionStorage.setItem(`mock_status_${reference}`, '0');
+	const q = await mockQuote(b);
+	const pay = q.ok ? q.quote.vehicles.find((v) => v.vehicleClassId === b.vehicleClassId)?.price.payNow : null;
+	const amount = (b.payment === 'full' ? pay?.full : pay?.deposit) ?? 0;
+	// sessionStorage.mock_stripe = "cancel": come back as if the client pressed "back" on Stripe's page.
+	const back = sessionStorage.getItem('mock_stripe') === 'cancel' ? `?cancelled=${reference}&token=mock-token` : `?paid=${reference}`;
+	return { reference, returnReference, payment: { checkoutUrl: `${location.origin}${location.pathname}${back}`, amount, currency: 'EUR', choice: b.payment, expiresAt: new Date(Date.now() + 30 * 60e3).toISOString() } };
+}
+
+export async function mockPaymentStatus(reference: string): Promise<PaymentState> {
+	await wait(400);
+	const k = `mock_status_${reference}`;
+	const n = Number(sessionStorage.getItem(k) ?? '2') + 1;
+	sessionStorage.setItem(k, String(n));
+	return { reference, status: n >= 3 ? 'CONFIRMED' : 'AWAITING_PAYMENT', paymentStatus: n >= 3 ? 'DEPOSIT_PAID' : 'UNPAID' };
+}
+
+export async function mockCancelPayment(_reference: string, _token: string): Promise<boolean> {
+	await wait(400);
+	return true;
 }

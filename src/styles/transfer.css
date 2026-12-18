@@ -260,6 +260,18 @@ img.flag { flex: none; width: 22px; height: 15px; border-radius: 3px; object-fit
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2s; } }
 .ph-sum .lnk { text-decoration: none; font-size: 14px; font-weight: 700; }
 
+/* ---------- batch 11: pay now (Stripe) ---------- */
+.pay-now { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; } .pay-now .h3r { padding-bottom: 0; flex-wrap: wrap; }
+.payopts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.payopt { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; cursor: pointer; }
+.payopt.on { border: 2px solid var(--brand); padding: 13px 15px; box-shadow: 0 0 0 4px var(--brand-soft); }
+.payopt b { font-size: 15px; color: var(--ink); } .payopt small { font-size: 12.5px; } .payopt-a { font-size: 20px !important; letter-spacing: -.01em; }
+.payopt:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.pay-one { display: flex; gap: 14px; align-items: flex-start; margin: 0; } .pay-one b { font-size: 15px; color: var(--ink); } .pay-one small { font-size: 13.5px; }
+.tf .pay-note { display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; color: var(--muted); } .pay-note svg { flex: none; margin-top: 1px; color: var(--brand); }
+.pay-back { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--brand-line); background: var(--brand-soft); }
+.pay-back b { font-size: 15px; color: var(--brand-d); } .pay-back small { font-size: 13.5px; } .pay-back .pl-ic2 { background: #fff; }
+
 /* phone */
 .top-steps { display: none; }
 @media (max-width: 767px) {
@@ -294,4 +306,5 @@ img.flag { flex: none; width: 22px; height: 15px; border-radius: 3px; object-fit
   .map.sm { height: 170px; }
   .st-w { gap: 6px; flex: 1; } .st-w:first-child { flex: none; }
   .tf .brand small { display: none; }
+  .payopts { grid-template-columns: 1fr; }
 }

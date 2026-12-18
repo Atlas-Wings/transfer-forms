@@ -1,11 +1,11 @@
 // Atlas Wings public TRANSFER form (transfer.atlaswings.ma). Ported from the approved design
-// (design/transfer-form/public, owner 14 Dec 2026). 3 steps: Trip · Car · Details → "Send request" (no payment in v1).
+// (design/transfer-form/public, owner 14 Dec 2026). 3 steps: Trip · Car · Details → "Pay €X" (Stripe, batch 11) or "Send request".
 // Prices in EUR, by distance, always from the server's quote (design/transfer-form/api-contract.md).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
+import { cancelPayment, getPaymentStatus, getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
 import { captureArrival, type Arrival } from '../../lib/arrival';
 import { detectCountry, toE164 } from '../../lib/phone';
-import type { End, Quote, QuoteBody, QuoteVehicle, Reasons, RequestBody, TransferSettings, TransferType } from '../../lib/types';
+import type { End, PayChoice, Quote, QuoteBody, QuoteVehicle, Reasons, RequestBody, SendResult, TransferSettings, TransferType } from '../../lib/types';
 import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
 import { RouteMap } from './RouteMap';
@@ -20,6 +20,26 @@ const eur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
 const FLIGHT = /^[A-Z0-9]{2}\s?\d{1,4}$/;
 const cleanFlight = (s: string) => s.toUpperCase().replace(/[^A-Z0-9 ]/g, '').replace(/^([A-Z0-9]{2})\s*(\d)/, '$1 $2').slice(0, 8);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** Batch 11: the trip is kept in this tab while the client is on Stripe's page, so "cancel" can retry and "paid" can
+ *  show the summary. Session storage only (this tab), removed once the booking is confirmed. */
+const PAY_KEY = 'aw_transfer_pay';
+type Saved = { trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; lang: string; note: string }; choice: PayChoice; refs: { reference: string; returnReference: string | null }; amount: number | null };
+const readSaved = (): Saved | null => { try { return JSON.parse(sessionStorage.getItem(PAY_KEY) ?? 'null') as Saved | null; } catch { return null; } };
+/** "paid" / "cancelled" return from Stripe (read once, then removed from the address bar). */
+// A payment link from the back office (or a "paid" return in another browser) has no saved trip here: it lands on
+// `?paid=REF` or `?payment=cancelled&reference=REF` and gets a short page of its own ("other").
+type Back = { kind: 'paid'; ref: string } | { kind: 'cancelled'; ref: string; token: string } | { kind: 'other'; ref: string; ok: boolean } | null;
+function readBack(savedRef: string | null): Back {
+	const u = new URL(location.href), p = u.searchParams;
+	const paid = p.get('paid'), cancelled = p.get('cancelled'), token = p.get('token');
+	const linkOff = p.get('payment') === 'cancelled' ? p.get('reference') : null;
+	if (!paid && !cancelled && !linkOff) return null;
+	for (const k of ['paid', 'cancelled', 'token', 'payment', 'reference']) p.delete(k);
+	history.replaceState(history.state, '', u.pathname + (p.toString() ? `?${p}` : '') + u.hash);
+	if (linkOff) return { kind: 'other', ref: linkOff.slice(0, 40), ok: false };
+	if (paid) return paid === savedRef ? { kind: 'paid', ref: paid.slice(0, 40) } : { kind: 'other', ref: paid.slice(0, 40), ok: true };
+	return { kind: 'cancelled', ref: (cancelled ?? '').slice(0, 40), token: (token ?? '').slice(0, 200) };
+}
 
 function useIsPhone() {
 	const [phone, setPhone] = useState(false);
@@ -81,6 +101,8 @@ function reasonText(field: string, code: string, s: TransferSettings | null): st
 		too_small: 'This car is too small for your group.',
 		not_offered: 'This car is not offered for this trip.',
 		off: 'This type of transfer is not available.',
+		not_available: 'Online payment is not available right now. Try again in a moment.',
+		full_not_allowed: 'Paying in full is not possible for this trip. Pay the deposit.',
 	};
 	return map[code] ?? 'Check this.';
 }
@@ -178,21 +200,71 @@ export default function TransferApp() {
 	const [who, setWho] = useState({ name: '', country: 'MA', number: '', email: '', lang: 'en', note: '', website: '' });
 	const [sending, setSending] = useState(false);
 	const [sendErr, setSendErr] = useState<string | null>(null);
-	const [sent, setSent] = useState<{ reference: string; returnReference: string | null } | null>(null);
+	const [sent, setSent] = useState<SendResult | null>(null);
+	const [choice, setChoice] = useState<PayChoice>('deposit');
+	// Back from Stripe: the "Booked" wait page, or "Payment cancelled" on step 3 (the trip kept).
+	const [back, setBack] = useState<{ kind: 'paid'; ref: string; state: 'wait' | 'ok' | 'late' | 'failed' } | { kind: 'cancelled'; ref: string } | { kind: 'other'; ref: string; ok: boolean } | null>(null);
 	const startedAt = useRef(new Date().toISOString());
 
 	// Load the settings (brand + channel from the link).
 	useEffect(() => {
 		arrival.current = captureArrival();
 		setWho((w) => ({ ...w, country: detectCountry(), lang: (navigator.language ?? 'en').slice(0, 2) in Object.fromEntries(LANGS) ? navigator.language.slice(0, 2) : 'en' }));
+		const saved = readSaved();
+		const ret = readBack(saved?.refs.reference ?? null);
 		getSettings(arrival.current.brand).then((r) => {
 			setLoad(r);
-			if (r.status === 'ok') {
+			if (r.status !== 'ok') return;
+			// Coming back from Stripe with our saved trip: put it back (the quote is asked again for the summary).
+			if (ret && saved && saved.refs.reference === ret.ref) {
+				setTrip(saved.trip);
+				setCarId(saved.carId);
+				setExtras(saved.extras);
+				setWho((w) => ({ ...w, ...saved.who }));
+				setChoice(saved.choice);
+			} else {
 				const t = r.settings.types[0] ?? 'airport';
 				setTrip((x) => ({ ...x, type: t, ...endsFor(t, r.settings) }));
 			}
+			if (ret?.kind === 'other') {
+				setBack(ret);
+				setSent({ reference: ret.ref, returnReference: null, payment: null });
+				setStep('done');
+			} else if (ret?.kind === 'paid') {
+				setBack({ kind: 'paid', ref: ret.ref, state: 'wait' });
+				setSent(saved && saved.refs.reference === ret.ref ? { ...saved.refs, payment: null } : { reference: ret.ref, returnReference: null, payment: null });
+				setStep('done');
+			} else if (ret?.kind === 'cancelled') {
+				// Free the held seats now; the client can pay again from step 3.
+				void cancelPayment(ret.ref, ret.token);
+				setBack({ kind: 'cancelled', ref: ret.ref });
+				setStep(saved && saved.refs.reference === ret.ref ? 3 : 1);
+				sessionStorage.removeItem(PAY_KEY);
+			}
 		});
 	}, []);
+
+	// "Booked": wait for Stripe's webhook to confirm (every 2 s, about 1 minute), then say so.
+	const backRef = back?.kind === 'paid' && back.state === 'wait' ? back.ref : null;
+	useEffect(() => {
+		if (!backRef) return;
+		let live = true, n = 0;
+		const tick = () => {
+			n += 1;
+			getPaymentStatus(backRef).then(
+				(r) => {
+					if (!live) return;
+					if (r.status === 'CONFIRMED') { setBack({ kind: 'paid', ref: backRef, state: 'ok' }); sessionStorage.removeItem(PAY_KEY); }
+					else if (r.status === 'CANCELLED') setBack({ kind: 'paid', ref: backRef, state: 'failed' });
+					else if (n >= 30) setBack({ kind: 'paid', ref: backRef, state: 'late' });
+					else setTimeout(tick, 2000);
+				},
+				() => { if (live) { if (n >= 30) setBack({ kind: 'paid', ref: backRef, state: 'late' }); else setTimeout(tick, 2000); } }
+			);
+		};
+		tick();
+		return () => { live = false; };
+	}, [backRef]);
 
 	const set = (c: Partial<Trip>) => setTrip((t) => ({ ...t, ...c }));
 	const today = s?.window.today ?? new Date().toISOString().slice(0, 10);
@@ -249,6 +321,14 @@ export default function TransferApp() {
 	const best = [...fitting].sort((a, b) => a.capacity - b.capacity || a.price.total - b.price.total)[0] ?? null;
 	const car = q?.vehicles.find((v) => v.vehicleClassId === carId && v.fits) ?? null;
 	useEffect(() => { if (q && !car && best) setCarId(best.vehicleClassId); }, [q, car, best]);
+	// ---- batch 11: pay now (Stripe) when the rule allows it; else "Send request" as before ----
+	const rule = s?.payment ?? null;
+	const ruleDeposit = (t: number) => (!rule || rule.depositType === 'none' ? null : rule.depositType === 'fixed' ? Math.min(t, rule.depositValue ?? 0) : Math.round(t * (rule.depositValue ?? 0)) / 100);
+	const payNow = car ? car.price.payNow ?? { deposit: ruleDeposit(car.price.total), full: car.price.total } : null;
+	const pay = !!(rule?.available && rule.depositType !== 'none' && payNow && payNow.deposit != null);
+	const fullOk = pay && !!rule?.allowFullPayment && payNow!.full > payNow!.deposit!;
+	const payChoice: PayChoice = fullOk && choice === 'full' ? 'full' : 'deposit';
+	const amountNow = pay ? (payChoice === 'full' ? payNow!.full : payNow!.deposit!) : null;
 	const fromPrice = fitting.length ? Math.min(...fitting.map((v) => v.price.total - v.price.extras)) : null;
 
 	// ---- step 1 checks ----
@@ -304,10 +384,20 @@ export default function TransferApp() {
 			website: who.website,
 			startedAt: startedAt.current,
 			channel: arrival.current.channel,
+			payment: pay ? payChoice : null,
 		};
 		setSending(true);
 		try {
-			setSent(await sendRequest(arrival.current.brand, req));
+			const r = await sendRequest(arrival.current.brand, req);
+			if (r.payment?.checkoutUrl) {
+				// Keep the trip for the way back, then go to Stripe's payment page.
+				const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, lang: who.lang, note: who.note }, choice: payChoice, refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment.amount };
+				try { sessionStorage.setItem(PAY_KEY, JSON.stringify(keep)); } catch { /* storage blocked: the pages still work, without the summary */ }
+				window.location.assign(r.payment.checkoutUrl);
+				return; // stays "sending" while the browser leaves
+			}
+			setSent(r);
+			setBack(null);
 			setStep('done');
 			window.scrollTo({ top: 0 });
 		} catch (e) {
@@ -318,6 +408,7 @@ export default function TransferApp() {
 				setSendErr(k ? `${reasonText(k, e.reasons[k]!, s)}` : 'Check your trip and try again.');
 			} else if (e.kind === 'rateLimited') setSendErr(`Too many tries. Wait ${e.retryAfterSeconds ? `${Math.ceil(e.retryAfterSeconds / 60)} min` : 'a moment'} and try again.`);
 			else if (e.kind === 'off') setLoad({ status: 'off', message: e.message });
+			else if (e.kind === 'paymentUnavailable') setSendErr('Online payment is not available right now. Try again in a moment, or write to us on WhatsApp.');
 			else setSendErr('We could not send your request. Check your connection and try again.');
 		}
 		setSending(false);
@@ -570,6 +661,12 @@ export default function TransferApp() {
 	const bad3 = (k: keyof typeof errs3) => (tried3 ? errs3[k] : undefined);
 	const detailsStep = (
 		<>
+			{back?.kind === 'cancelled' && (
+				<div className="pay-back" role="status">
+					<span className="pl-ic2"><Ic n="InfoCircle" size={22} /></span>
+					<span className="two"><b>Payment cancelled — try again</b><small className="muted">Nothing was charged. Your trip is kept: check it and pay again when you are ready.</small></span>
+				</div>
+			)}
 			<div className="h2r"><h2>Your details</h2><span className="muted">We send the booking to this email.</span></div>
 			<section className="card det">
 				<div className="grid">
@@ -607,17 +704,49 @@ export default function TransferApp() {
 				{/* Anti-spam: a field people never see (bots fill it). */}
 				<input className="hp" tabIndex={-1} autoComplete="off" aria-hidden value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} name="website" />
 			</section>
-			<section className="card pay-later">
-				<span className="pl-ic2"><Ic n="Wallet2" size={22} /></span>
-				<span className="two"><b>Nothing to pay now</b><small className="muted">Send your request. We confirm by email or WhatsApp, usually within 1 hour, and tell you how to pay.</small></span>
-			</section>
+			{pay && payNow ? (
+				<section className="card pay-now" aria-labelledby="tf-pay-h">
+					<div className="h3r"><h3 id="tf-pay-h">Pay now</h3><small className="muted">Secure payment by Stripe · card, Apple Pay, Google Pay</small></div>
+					{fullOk ? (
+						<div className="payopts" role="radiogroup" aria-label="How much to pay now">
+							{(['deposit', 'full'] as const).map((k) => {
+								const on = payChoice === k, amt = k === 'full' ? payNow.full : payNow.deposit!;
+								const rest = Math.round((payNow.full - amt) * 100) / 100;
+								return (
+									<label key={k} className={`payopt${on ? ' on' : ''}`}>
+										<input type="radio" name="pay" className="sr-only" checked={on} onChange={() => setChoice(k)} />
+										<span className={`radio${on ? ' on' : ''}`} />
+										<span className="two grow"><b>{k === 'full' ? 'Full price' : 'Deposit'}</b><small className="muted">{rest > 0 ? `${eur(rest)} on the day, to your driver` : 'Nothing to pay on the day'}</small></span>
+										<b className="num payopt-a">{eur(amt)}</b>
+									</label>
+								);
+							})}
+						</div>
+					) : (
+						<p className="pay-one">
+							<span className="pl-ic2"><Ic n="Wallet2" size={22} /></span>
+							<span className="two">
+								<b>Pay now {eur(payNow.deposit!)} (deposit){payNow.full - payNow.deposit! > 0 ? `, ${eur(Math.round((payNow.full - payNow.deposit!) * 100) / 100)} on the day` : ''}</b>
+								<small className="muted">The rest goes to your driver on the day, in cash or by card.</small>
+							</span>
+						</p>
+					)}
+					<small className="pay-note"><Ic n="Clock" size={14} />Your car is held for {rule?.timeToPayMinutes ?? 30} minutes while you pay. Your booking is confirmed as soon as the payment goes through.</small>
+				</section>
+			) : (
+				<section className="card pay-later">
+					<span className="pl-ic2"><Ic n="Wallet2" size={22} /></span>
+					<span className="two"><b>Nothing to pay now</b><small className="muted">Send your request. We confirm by email or WhatsApp, usually within 1 hour, and tell you how to pay.</small></span>
+				</section>
+			)}
 			{sendErr && <Err>{sendErr}</Err>}
 			{!phone && (
 				<>
 					<button type="button" className="btn-main w" onClick={() => void send()} disabled={sending}>
-						{sending ? <span className="spin sm" /> : <Ic n="Send2" size={18} />}{sending ? 'Sending…' : `Send request · ${total != null ? eur(total) : ''}`}
+						{sending ? <span className="spin sm" /> : <Ic n={pay ? 'Lock1' : 'Send2'} size={18} />}
+						{sending ? (pay ? 'Opening the payment…' : 'Sending…') : pay && amountNow != null ? `Pay ${eur(amountNow)}` : `Send request · ${total != null ? eur(total) : ''}`}
 					</button>
-					<small className="legal">By sending, you agree to the {S.texts.termsUrl ? <a href={S.texts.termsUrl} target="_blank" rel="noreferrer">terms</a> : 'terms'} of {brand}.</small>
+					<small className="legal">By {pay ? 'paying' : 'sending'}, you agree to the {S.texts.termsUrl ? <a href={S.texts.termsUrl} target="_blank" rel="noreferrer">terms</a> : 'terms'} of {brand}.</small>
 				</>
 			)}
 		</>
@@ -651,7 +780,7 @@ export default function TransferApp() {
 								{car.price.discount > 0 && <div className="ln"><span>Round trip −{S.roundTripDiscountPercent}%</span><span className="num good">−{eur(car.price.discount)}</span></div>}
 							</div>
 							<div className="tot"><span>Total</span><b className="num">{total != null ? eur(total) : '…'}</b></div>
-							<small className="tot-n">Fixed price for the whole car. Nothing to pay now.</small>
+							<small className="tot-n">{pay && amountNow != null && total != null ? `Fixed price for the whole car. Pay ${eur(amountNow)} now${total - amountNow > 0 ? `, ${eur(Math.round((total - amountNow) * 100) / 100)} on the day` : ''}.` : 'Fixed price for the whole car. Nothing to pay now.'}</small>
 						</>
 					) : (
 						<div className="tot from"><span>From</span><b className="num">{fromPrice != null ? eur(fromPrice) : quoteBusy ? '…' : '—'}</b>{legKm != null && <small className="muted">for {legKm} km</small>}</div>
@@ -667,15 +796,53 @@ export default function TransferApp() {
 	);
 
 	// ---- done ----
+	if (step === 'done' && sent && back?.kind === 'other') {
+		return (
+			<div className="tf">
+				<Top step={null} phone={phone} brand={brand} />
+				<main className="done">
+					{back.ok ? <span className="done-ic"><Ic n="TickCircle" v="Bold" size={44} /></span> : <span className="done-ic off"><Ic n="InfoCircle" size={44} /></span>}
+					<h1>{back.ok ? 'Thank you' : 'Payment cancelled'}</h1>
+					<p>{back.ok ? 'Your payment went through. We send you a confirmation by email.' : 'Nothing was charged. You can pay later with the same link.'}</p>
+					<div className="ref"><small>Your reference</small><b className="mono">{back.ref}</b></div>
+					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={16} />Book a transfer</button>
+				</main>
+			</div>
+		);
+	}
 	if (step === 'done' && sent) {
 		const first = who.name.trim().split(/\s+/)[0];
+		const paid = back?.kind === 'paid' ? back.state : null;
+		const savedPay = paid ? readSaved() : null;
+		if (paid === 'wait' || paid === 'failed') {
+			return (
+				<div className="tf">
+					<Top step={null} phone={phone} brand={brand} />
+					<main className="done">
+						{paid === 'wait' ? <span className="spin" aria-hidden /> : <span className="done-ic off"><Ic n="CloseCircle" size={44} /></span>}
+						<h1>{paid === 'wait' ? 'Confirming your payment…' : 'Payment not completed'}</h1>
+						<p>{paid === 'wait' ? 'This takes a few seconds. Please keep this page open.' : 'The time to pay ran out, or the payment did not go through. Nothing was charged. You can book again.'}</p>
+						<div className="ref"><small>Your reference</small><b className="mono">{sent.reference}</b></div>
+						{paid === 'failed' && <button type="button" className="btn-main" onClick={() => { setBack(null); setSent(null); setStep(savedPay ? 3 : 1); sessionStorage.removeItem(PAY_KEY); }}><Ic n="ArrowLeft" v="Linear" size={18} />Try again</button>}
+					</main>
+				</div>
+			);
+		}
+		const booked = paid === 'ok' || paid === 'late';
+		const paidAmount = savedPay?.amount ?? amountNow;
 		return (
 			<div className="tf">
 				<Top step="done" phone={phone} brand={brand} />
 				<main className="done">
 					<span className="done-ic"><Ic n="TickCircle" v="Bold" size={44} /></span>
-					<h1>Request sent</h1>
-					<p>{S.texts.thankYou || `Thank you, ${first}. We check a ${car?.name.toLowerCase() ?? 'car'} for your trip and confirm by email or WhatsApp, usually within 1 hour.`}</p>
+					<h1>{booked ? 'Booked' : 'Request sent'}</h1>
+					<p>
+						{booked
+							? paid === 'late'
+								? `Thank you${first ? `, ${first}` : ''}. Your payment is being confirmed: you get the confirmation by email in a few minutes.`
+								: `Thank you${first ? `, ${first}` : ''}. Your payment went through and your transfer is confirmed. We sent the details by email.`
+							: S.texts.thankYou || `Thank you, ${first}. We check a ${car?.name.toLowerCase() ?? 'car'} for your trip and confirm by email or WhatsApp, usually within 1 hour.`}
+					</p>
 					<div className="ref"><small>Your reference</small><b className="mono">{sent.reference}</b>{sent.returnReference && <><small>Return</small><b className="mono">{sent.returnReference}</b></>}</div>
 					<div className="d-card">
 						<Route big />
@@ -683,11 +850,11 @@ export default function TransferApp() {
 							<li><Ic n="Calendar" size={16} />{trip.date && dayText(trip.date)} · {trip.time}{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
 							{trip.round && trip.retDate && <li><Ic n="ArrowSwapHorizontal" size={16} />Return {dayText(trip.retDate)} · {trip.retTime}</li>}
 							<li><Ic n="Car" size={16} />{car?.name} · {peopleText}</li>
-							<li><Ic n="Wallet2" size={16} />{total != null && eur(total)} · nothing paid yet</li>
+							<li><Ic n="Wallet2" size={16} />{booked && paidAmount != null ? <>Paid {eur(paidAmount)}{total != null && total - paidAmount > 0 ? ` · ${eur(Math.round((total - paidAmount) * 100) / 100)} on the day` : ''}</> : <>{total != null && eur(total)} · nothing paid yet</>}</li>
 						</ul>
-						<div className="d-next"><b>What happens next</b><ol><li>We confirm your booking by email.</li><li>The day before, you get your driver's name and phone.</li><li>Your driver waits for you{atAirport ? ' with a name sign' : ''}.</li></ol></div>
+						<div className="d-next"><b>What happens next</b><ol><li>{booked ? 'Your confirmation email is on its way.' : 'We confirm your booking by email.'}</li><li>The day before, you get your driver's name and phone.</li><li>Your driver waits for you{atAirport ? ' with a name sign' : ''}.</li></ol></div>
 					</div>
-					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setStep(1); setCarId(null); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={16} />Book another transfer</button>
+					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={16} />Book another transfer</button>
 				</main>
 			</div>
 		);
@@ -714,8 +881,8 @@ export default function TransferApp() {
 				<div className="pbar">
 					<span className="two"><small>{step === 1 ? 'From' : 'Total'}</small><b className="num">{step === 1 ? (fromPrice != null ? eur(fromPrice) : '—') : total != null ? eur(total) : '—'}</b></span>
 					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 2 && !car)}>
-						{step === 1 ? 'Choose your car' : step === 2 ? 'Next: your details' : sending ? 'Sending…' : 'Send request'}
-						<Ic n={step === 3 ? 'Send2' : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={18} />
+						{step === 1 ? 'Choose your car' : step === 2 ? 'Next: your details' : sending ? (pay ? 'Opening…' : 'Sending…') : pay && amountNow != null ? `Pay ${eur(amountNow)}` : 'Send request'}
+						<Ic n={step === 3 ? (pay ? 'Lock1' : 'Send2') : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={18} />
 					</button>
 				</div>
 			)}

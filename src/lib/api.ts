@@ -3,8 +3,8 @@
 //   POST /api/public/transfer/quote?brand=…
 //   POST /api/public/transfer/requests?brand=…
 // Local dev without a back office: PUBLIC_USE_MOCK=true uses src/lib/mock.ts (a production build never does).
-import { mockQuote, mockSend, mockSettings } from './mock';
-import type { LoadResult, QuoteBody, QuoteResult, Reasons, RequestBody, SendError } from './types';
+import { mockCancelPayment, mockPaymentStatus, mockQuote, mockSend, mockSettings } from './mock';
+import type { LoadResult, PaymentState, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult } from './types';
 
 export const USE_MOCK = import.meta.env.DEV && import.meta.env.PUBLIC_USE_MOCK === 'true';
 // Empty (the default): same-origin /api, which vercel.json rewrites to api.atlaswings.ma (no CORS needed).
@@ -54,8 +54,8 @@ export async function getQuote(brand: string | null, body: QuoteBody): Promise<Q
 	throw new Error(`quote ${res.status}`);
 }
 
-/** Send the request. Resolves with the reference(s), or throws a SendError. */
-export async function sendRequest(brand: string | null, body: RequestBody): Promise<{ reference: string; returnReference: string | null }> {
+/** Send the request. Resolves with the reference(s) (+ the Stripe Checkout when paying), or throws a SendError. */
+export async function sendRequest(brand: string | null, body: RequestBody): Promise<SendResult> {
 	if (USE_MOCK) return mockSend(body);
 	let res: Response;
 	try {
@@ -64,15 +64,39 @@ export async function sendRequest(brand: string | null, body: RequestBody): Prom
 		throw { kind: 'failed' } satisfies SendError;
 	}
 	const b = await json(res);
-	if (res.ok && typeof b?.reference === 'string') return { reference: b.reference, returnReference: typeof b.returnReference === 'string' ? b.returnReference : null };
+	if (res.ok && typeof b?.reference === 'string') {
+		const p = b.payment as SendResult['payment'] | undefined;
+		return { reference: b.reference, returnReference: typeof b.returnReference === 'string' ? b.returnReference : null, payment: p && typeof p.checkoutUrl === 'string' ? p : null };
+	}
 	if (res.status === 429) {
 		const header = Number(res.headers.get('Retry-After'));
 		const extra = Number(b?.retryAfterSeconds);
 		throw { kind: 'rateLimited', retryAfterSeconds: extra > 0 ? extra : header > 0 ? header : null } satisfies SendError;
 	}
 	if (b?.error === 'transfer_form_off') throw { kind: 'off', message: String(b.message ?? '') } satisfies SendError;
+	if (b?.error === 'payment_unavailable') throw { kind: 'paymentUnavailable' } satisfies SendError;
 	if (res.status === 400) throw { kind: 'validation', reasons: reasonsOf(b) } satisfies SendError;
 	throw { kind: 'failed' } satisfies SendError;
+}
+
+/** The booking's status, for the "Booked" page (waits for Stripe's webhook). Throws on any failure. */
+export async function getPaymentStatus(reference: string): Promise<PaymentState> {
+	if (USE_MOCK) return mockPaymentStatus(reference);
+	const res = await call(`/api/public/payments/status?reference=${encodeURIComponent(reference)}`);
+	const b = await json(res);
+	if (!res.ok || !b) throw new Error(`status ${res.status}`);
+	return b as unknown as PaymentState;
+}
+
+/** The client came back from Stripe with "cancel": free the held booking now. True when it was cancelled. */
+export async function cancelPayment(reference: string, token: string): Promise<boolean> {
+	if (USE_MOCK) return mockCancelPayment(reference, token);
+	try {
+		const res = await call('/api/public/payments/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reference, token }) });
+		return res.ok;
+	} catch {
+		return false;
+	}
 }
 
 export const isSendError = (e: unknown): e is SendError => typeof e === 'object' && e !== null && 'kind' in e;
