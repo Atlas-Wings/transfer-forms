@@ -16,5 +16,6 @@ export type IconName = keyof typeof ICONS;
 
 export function Ic({ n, size = 16, v = 'Bulk', className }: { n: IconName; size?: number; v?: 'Bulk' | 'Bold' | 'Linear'; className?: string }) {
 	const C = ICONS[n];
-	return <C variant={v} size={size} color="currentColor" className={className} aria-hidden />;
+	// In rem (size / 16), so icons follow the root font-size like the rest of the form (owner: form at 90%).
+	return <C variant={v} size={`${size / 16}rem`} color="currentColor" className={className} aria-hidden />;
 }

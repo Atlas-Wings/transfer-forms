@@ -24,7 +24,7 @@ export function usePopover<T extends HTMLElement>() {
 
 /** A country flag (SVG from country-flag-icons, served from /flags; Windows has no emoji flags). */
 export function Flag({ iso }: { iso: string }) {
-	return <img className="flag" src={`/flags/${iso.toUpperCase()}.svg`} alt="" width={20} height={14} loading="lazy" decoding="async" />;
+	return <img className="flag" src={`/flags/${iso.toUpperCase()}.svg`} alt="" width={20} height={14} style={{ width: '1.25rem', height: '.875rem' }} loading="lazy" decoding="async" />;
 }
 
 // ---------------- dates ----------------
