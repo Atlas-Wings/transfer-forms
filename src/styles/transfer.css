@@ -332,3 +332,15 @@ img.flag { flex: none; width: 20px; height: 13.5px; border-radius: 2.5px; object
 	.st, .rb, .lnk, .seg button { position: relative; }
 	.st::after, .rb::after, .lnk::after, .seg button::after, .swap::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
 }
+
+/* Owner, 22 Dec: browser autofill (Chrome's light-blue background) only covered the inner input of a wrapped field
+   (phone after the country, the place and flight fields), so a blue box sat inside the white field. Every field stays
+   one piece: the input keeps the field's white (an inset shadow over the autofill colour, which waits ~forever) and
+   our text colour. Also for :autofill (Firefox). */
+.tf :is(.pl-input, .fld input, .in.pre input, .ccl-s input, input.in):-webkit-autofill,
+.tf :is(.pl-input, .fld input, .in.pre input, .ccl-s input, input.in):-webkit-autofill:is(:hover, :focus, :active) {
+	-webkit-box-shadow: 0 0 0 1000px #fff inset; box-shadow: 0 0 0 1000px #fff inset; -webkit-text-fill-color: var(--ink); caret-color: var(--ink); transition: background-color 9999s ease-out 0s; }
+.tf :is(.pl-input, .fld input, .in.pre input, .ccl-s input, input.in):autofill { box-shadow: 0 0 0 1000px #fff inset; -webkit-text-fill-color: var(--ink); caret-color: var(--ink); }
+/* an input that is the field itself keeps its focus ring over the white */
+.tf input.in:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #fff inset, 0 0 0 3.5px var(--ring); box-shadow: 0 0 0 1000px #fff inset, 0 0 0 3.5px var(--ring); }
+.tf input.in:autofill:focus { box-shadow: 0 0 0 1000px #fff inset, 0 0 0 3.5px var(--ring); }
