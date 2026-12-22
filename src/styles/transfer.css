@@ -317,13 +317,6 @@ img.flag { flex: none; width: 20px; height: 13.5px; border-radius: 2.5px; object
 .tf .paym-l { display: inline-flex; align-items: center; gap: 5.5px; font-size: 11.5px; color: var(--muted); } .tf .paym-l svg { color: var(--good); }
 .tf .paym-c { display: inline-flex; flex-wrap: wrap; gap: 5.5px; }
 .tf .paym-c i { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--ink); padding: 2.5px 7px; border: 1px solid var(--line); border-radius: 5.5px; background: #fff; }
-.tf .pdet { display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: var(--ink); }
-.tf .pdet h3 { margin: 0 0 3.5px; } .tf .pdet .ln { display: flex; justify-content: space-between; gap: 11px; } .tf .pdet .ln small { color: var(--muted); }
-.tf .pdet .ln.good { color: var(--good); font-weight: 600; } .tf .pdet .good { color: var(--good); }
-.tf .pdet .tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 3.5px; padding-top: 11px; border-top: 1px dashed var(--line); font-size: 16px; font-weight: 700; } .tf .pdet .tot b { font-size: 20px; }
-.tf .pdet .ln.now { font-weight: 700; color: var(--brand-d); font-size: 14px; }
-.tf .trustl { list-style: none; margin: 7px 0 0; padding: 11px 0 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 7px 16px; font-size: 12px; color: var(--text); }
-.tf .trustl li { display: inline-flex; align-items: center; gap: 5.5px; } .tf .trustl svg { color: var(--muted); } .tf .trustl .ok { color: var(--good); }
 .tf .btn-main.big { height: 52px; font-size: 15.5px; }
 
 /* Owner, 22 Dec: on phone every tap target is at least 40 x 40 px. The small ones keep their look; an invisible

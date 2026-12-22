@@ -744,27 +744,6 @@ export default function TransferApp() {
 					<span className="two"><b>Nothing to pay now</b><small className="muted">Send your request. We confirm by email or WhatsApp, usually within 1 hour, and tell you how to pay.</small></span>
 				</section>
 			)}
-			{/* Batch 12: Headout's price breakdown and trust lines, above the one big button. */}
-			{car && total != null && (
-				<section className="card pdet" aria-labelledby="tf-pd-h">
-					<h3 id="tf-pd-h">Price details</h3>
-					<div className="ln"><span>{car.name} · {legKm} km{trip.round && <small> × 2</small>}</span><span className="num">{eur(car.price.outbound.total + (car.price.return?.total ?? 0) + car.price.discount)}</span></div>
-					{S.extras.filter((x) => (extras[x.id] ?? 0) > 0).map((x) => <div key={x.id} className="ln"><span>{x.name}{(extras[x.id] ?? 0) > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : 'Free'}</span></div>)}
-					{car.price.discount > 0 && <div className="ln good"><span>Round trip −{S.roundTripDiscountPercent}%</span><span className="num">−{eur(car.price.discount)}</span></div>}
-					<div className="tot"><span>Total price</span><b className="num">{eur(total)}</b></div>
-					{pay && amountNow != null && (
-						<>
-							<div className="ln now"><span>Pay now</span><b className="num">{eur(amountNow)}</b></div>
-							{total - amountNow > 0 && <div className="ln"><span>Pay on the day</span><span className="num">{eur(Math.round((total - amountNow) * 100) / 100)}</span></div>}
-						</>
-					)}
-					<ul className="trustl">
-						{freeText && <li><Ic n="ShieldTick" v="Bold" size={14.5} className="ok" />Free cancellation {freeText}</li>}
-						{pay ? <li><Ic n="Lock1" size={14.5} />Secure payment by Stripe</li> : <li><Ic n="Wallet2" size={14.5} />Nothing to pay now</li>}
-						<li><Ic n="TickCircle" size={14.5} />{pay ? 'Instant confirmation by email' : 'We confirm by email, usually within 1 hour'}</li>
-					</ul>
-				</section>
-			)}
 			{sendErr && <Err>{sendErr}</Err>}
 			{!phone && (
 				<>
