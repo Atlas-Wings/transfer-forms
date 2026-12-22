@@ -14,8 +14,8 @@ const ICONS = {
 } as unknown as Record<string, ComponentType<IconProps>>;
 export type IconName = keyof typeof ICONS;
 
-export function Ic({ n, size = 16, v = 'Bulk', className }: { n: IconName; size?: number; v?: 'Bulk' | 'Bold' | 'Linear'; className?: string }) {
+/** `size` in real px (owner: the form at 90%, done in the code: the call sites give the 90% sizes). */
+export function Ic({ n, size = 14.5, v = 'Bulk', className }: { n: IconName; size?: number; v?: 'Bulk' | 'Bold' | 'Linear'; className?: string }) {
 	const C = ICONS[n];
-	// In rem (size / 16), so icons follow the root font-size like the rest of the form (owner: form at 90%).
-	return <C variant={v} size={`${size / 16}rem`} color="currentColor" className={className} aria-hidden />;
+	return <C variant={v} size={size} color="currentColor" className={className} aria-hidden />;
 }

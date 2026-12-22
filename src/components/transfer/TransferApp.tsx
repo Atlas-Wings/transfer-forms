@@ -117,7 +117,7 @@ function Steps({ s, onGo }: { s: Step; onGo?: (n: 1 | 2 | 3) => void }) {
 					<span key={t} className="st-w">
 						{i > 0 && <span className={`st-line${past || on ? ' past' : ''}`} />}
 						<button type="button" className={`st${on ? ' on' : past ? ' past' : ''}`} disabled={!past || s === 'done'} onClick={() => onGo?.(n)} aria-current={on ? 'step' : undefined}>
-							<i>{past ? <Ic n="TickCircle" v="Bold" size={18} /> : n}</i>{t}
+							<i>{past ? <Ic n="TickCircle" v="Bold" size={16} /> : n}</i>{t}
 						</button>
 					</span>
 				);
@@ -133,8 +133,8 @@ function Top({ step, phone, brand, onGo }: { step: Step | null; phone: boolean; 
 				<span className="brand"><span className="logo">{brand.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'AW'}</span><span className="two"><b>{brand}</b><small>Private transfers in Morocco</small></span></span>
 				{!phone && step && <Steps s={step} onGo={onGo} />}
 				<span className="top-r">
-					{!phone && <span className="sec"><Ic n="Lock1" size={15} />Secure</span>}
-					{waLink && <a className="help" href={waLink} target="_blank" rel="noreferrer" aria-label="Help on WhatsApp"><Ic n="Whatsapp" size={17} />{!phone && 'Help'}</a>}
+					{!phone && <span className="sec"><Ic n="Lock1" size={13.5} />Secure</span>}
+					{waLink && <a className="help" href={waLink} target="_blank" rel="noreferrer" aria-label="Help on WhatsApp"><Ic n="Whatsapp" size={15.5} />{!phone && 'Help'}</a>}
 				</span>
 			</div>
 			{phone && step && step !== 'done' && <div className="top-steps"><Steps s={step} onGo={onGo} /></div>}
@@ -145,16 +145,16 @@ function Top({ step, phone, brand, onGo }: { step: Step | null; phone: boolean; 
 function Stepper({ t, s, n, min = 0, max = 60, ic, onChange }: { t: string; s: string; n: number; min?: number; max?: number; ic: IconName; onChange: (n: number) => void }) {
 	return (
 		<div className="stp">
-			<span className="stp-ic"><Ic n={ic} size={20} /></span>
+			<span className="stp-ic"><Ic n={ic} size={18} /></span>
 			<span className="two grow"><b>{t}</b><small>{s}</small></span>
-			<button type="button" className="rb" disabled={n <= min} aria-label={`Less ${t.toLowerCase()}`} onClick={() => onChange(n - 1)}><Ic n="Minus" v="Linear" size={16} /></button>
+			<button type="button" className="rb" disabled={n <= min} aria-label={`Less ${t.toLowerCase()}`} onClick={() => onChange(n - 1)}><Ic n="Minus" v="Linear" size={14.5} /></button>
 			<b className="stp-n num" aria-live="polite">{n}</b>
-			<button type="button" className="rb on" disabled={n >= max} aria-label={`More ${t.toLowerCase()}`} onClick={() => onChange(n + 1)}><Ic n="Add" v="Linear" size={16} /></button>
+			<button type="button" className="rb on" disabled={n >= max} aria-label={`More ${t.toLowerCase()}`} onClick={() => onChange(n + 1)}><Ic n="Add" v="Linear" size={14.5} /></button>
 		</div>
 	);
 }
 
-const Err = ({ children }: { children: ReactNode }) => <p className="err" role="alert"><Ic n="Danger" size={14} />{children}</p>;
+const Err = ({ children }: { children: ReactNode }) => <p className="err" role="alert"><Ic n="Danger" size={12.5} />{children}</p>;
 
 /** Car picture: the class's cover photo, else a drawing by size. */
 function CarArt({ v }: { v: Pick<QuoteVehicle, 'capacity' | 'imageUrl' | 'name'> }) {
@@ -423,10 +423,10 @@ export default function TransferApp() {
 			<div className="tf">
 				<Top step={null} phone={phone} brand={brand} />
 				<main className="done">
-					<span className="done-ic off"><Ic n={off ? 'PauseCircle' : 'Danger'} size={44} /></span>
+					<span className="done-ic off"><Ic n={off ? 'PauseCircle' : 'Danger'} size={39.5} /></span>
 					<h1>{off ? 'Transfers are paused' : load.status === 'inactive' ? 'This page is not available' : 'We could not load the form'}</h1>
 					<p>{off ? load.message || 'We are not taking new transfer requests online right now. Write to us on WhatsApp and we will help you.' : load.status === 'inactive' ? 'Check the link, or write to us on WhatsApp.' : 'Check your connection and try again.'}</p>
-					{load.status === 'error' ? <button type="button" className="btn-main" onClick={() => location.reload()}>Try again</button> : waLink && <a className="btn-main" href={waLink} target="_blank" rel="noreferrer"><Ic n="Whatsapp" size={18} />Write on WhatsApp</a>}
+					{load.status === 'error' ? <button type="button" className="btn-main" onClick={() => location.reload()}>Try again</button> : waLink && <a className="btn-main" href={waLink} target="_blank" rel="noreferrer"><Ic n="Whatsapp" size={16} />Write on WhatsApp</a>}
 				</main>
 			</div>
 		);
@@ -506,13 +506,13 @@ export default function TransferApp() {
 		const tErr = tried && (ret ? errs1.retTime : errs1.time);
 		return (
 			<div className="dt">
-				<div className="dt-h">{ret ? <><Ic n="ArrowSwapHorizontal" size={16} />Return</> : <><Ic n="Calendar" size={16} />{trip.round ? 'Outbound' : 'Pickup'}</>}</div>
+				<div className="dt-h">{ret ? <><Ic n="ArrowSwapHorizontal" size={14.5} />Return</> : <><Ic n="Calendar" size={14.5} />{trip.round ? 'Outbound' : 'Pickup'}</>}</div>
 				<div className="dt-row">
 					<button type="button" className={`fld${pop === pd ? ' focus' : ''}${dErr ? ' bad' : ''}`} onClick={() => setPop(pop === pd ? '' : pd)} aria-expanded={pop === pd}>
-						<small>Date</small><b>{d ? dayText(d, !trip.round && !ret) : <span className="ph">Choose</span>}</b><Ic n="Calendar" size={17} />
+						<small>Date</small><b>{d ? dayText(d, !trip.round && !ret) : <span className="ph">Choose</span>}</b><Ic n="Calendar" size={15.5} />
 					</button>
 					<button type="button" className={`fld${pop === ptk ? ' focus' : ''}${tErr ? ' bad' : ''}`} onClick={() => setPop(pop === ptk ? '' : ptk)} aria-expanded={pop === ptk}>
-						<small>{timeLabel}</small><b className="num">{t ?? <span className="ph">--:--</span>}</b><Ic n="Clock" size={17} />
+						<small>{timeLabel}</small><b className="num">{t ?? <span className="ph">--:--</span>}</b><Ic n="Clock" size={15.5} />
 					</button>
 				</div>
 				{pop === pd && (
@@ -539,9 +539,9 @@ export default function TransferApp() {
 				<label className={`fld wide in-fld${ok ? ' ok' : ''}${err ? ' bad' : ''}`}>
 					<small>{ret ? 'Return flight' : 'Flight number'}{optional && <em> · optional</em>}</small>
 					<input value={v} onChange={(e) => set(ret ? { retFlight: cleanFlight(e.target.value) } : { flight: cleanFlight(e.target.value) })} placeholder="e.g. AT 805" maxLength={8} autoComplete="off" spellCheck={false} aria-invalid={!!err} />
-					{ok ? <Ic n="TickCircle" v="Bold" size={18} /> : <Ic n="Airplane" size={18} />}
+					{ok ? <Ic n="TickCircle" v="Bold" size={16} /> : <Ic n="Airplane" size={16} />}
 				</label>
-				{err ? <Err>{err}</Err> : <p className="hint"><Ic n={ok ? 'TickCircle' : 'Airplane'} size={14} />{ok ? 'Format looks right. It helps your driver know when you land.' : ret ? 'Your flight home, so we plan the pickup.' : 'It helps your driver know when you land.'}</p>}
+				{err ? <Err>{err}</Err> : <p className="hint"><Ic n={ok ? 'TickCircle' : 'Airplane'} size={12.5} />{ok ? 'Format looks right. It helps your driver know when you land.' : ret ? 'Your flight home, so we plan the pickup.' : 'It helps your driver know when you land.'}</p>}
 			</div>
 		);
 	};
@@ -565,21 +565,21 @@ export default function TransferApp() {
 			<div className="hero">
 				<h1>Book a private transfer</h1>
 				<p>{S.texts.intro || 'A fixed price for your trip, not a meter. Your driver meets you and helps with your bags.'}</p>
-				<div className="trust">{trust.map(([ic, t, sub]) => <span key={t} className="tr"><span className="tr-i"><Ic n={ic} size={18} /></span><span className="two"><b>{t}</b>{sub && <small>{sub}</small>}</span></span>)}</div>
+				<div className="trust">{trust.map(([ic, t, sub]) => <span key={t} className="tr"><span className="tr-i"><Ic n={ic} size={16} /></span><span className="two"><b>{t}</b>{sub && <small>{sub}</small>}</span></span>)}</div>
 			</div>
-			{S.texts.infoBox && <p className="info-box"><Ic n="InfoCircle" size={16} />{S.texts.infoBox}</p>}
+			{S.texts.infoBox && <p className="info-box"><Ic n="InfoCircle" size={14.5} />{S.texts.infoBox}</p>}
 			<section className="card trip">
 				<div className="types" role="radiogroup" aria-label="Type of transfer">
 					{TYPES.filter(([k]) => S.types.includes(k)).map(([k, t, ic]) => (
 						<button type="button" key={k} role="radio" aria-checked={k === trip.type} className={`type${k === trip.type ? ' on' : ''}`} onClick={() => { if (k !== trip.type) { set({ type: k, ...endsFor(k, S), flight: '', retFlight: '' }); setReasons({}); setPin(null); } }}>
-							<Ic n={ic} size={18} v={k === trip.type ? 'Bold' : 'Bulk'} />{t}
+							<Ic n={ic} size={16} v={k === trip.type ? 'Bold' : 'Bulk'} />{t}
 						</button>
 					))}
 				</div>
 				{S.roundTrip && (
 					<div className="seg" role="radiogroup" aria-label="One way or round trip">
-						<button type="button" role="radio" aria-checked={!trip.round} className={!trip.round ? 'on' : ''} onClick={() => set({ round: false })}><Ic n="ArrowRight" v="Linear" size={15} />One way</button>
-						<button type="button" role="radio" aria-checked={trip.round} className={trip.round ? 'on' : ''} onClick={() => set({ round: true })}><Ic n="ArrowSwapHorizontal" v="Linear" size={15} />Round trip{S.roundTripDiscountPercent > 0 && <em>−{S.roundTripDiscountPercent}%</em>}</button>
+						<button type="button" role="radio" aria-checked={!trip.round} className={!trip.round ? 'on' : ''} onClick={() => set({ round: false })}><Ic n="ArrowRight" v="Linear" size={13.5} />One way</button>
+						<button type="button" role="radio" aria-checked={trip.round} className={trip.round ? 'on' : ''} onClick={() => set({ round: true })}><Ic n="ArrowSwapHorizontal" v="Linear" size={13.5} />Round trip{S.roundTripDiscountPercent > 0 && <em>−{S.roundTripDiscountPercent}%</em>}</button>
 					</div>
 				)}
 				<div className="route">
@@ -587,7 +587,7 @@ export default function TransferApp() {
 						{placeField('from')}
 						<span className="pl-line" />
 						{placeField('to')}
-						<button type="button" className="swap" aria-label="Swap from and to" onClick={() => { set({ from: trip.to, to: trip.from }); setReasons({}); }}><Ic n="ArrowSwapVertical" v="Linear" size={18} /></button>
+						<button type="button" className="swap" aria-label="Swap from and to" onClick={() => { set({ from: trip.to, to: trip.from }); setReasons({}); }}><Ic n="ArrowSwapVertical" v="Linear" size={16} /></button>
 					</div>
 					{!phone && map()}
 				</div>
@@ -621,8 +621,8 @@ export default function TransferApp() {
 							<span className="car-ph"><CarArt v={v} />{best?.vehicleClassId === v.vehicleClassId && <span className="car-tag good">Best for you</span>}</span>
 							<span className="car-b">
 								<span className="car-t"><b>{v.name}</b>{vc?.description && <small className="muted">{vc.description}</small>}</span>
-								<span className="car-cap"><span><Ic n="Profile2User" size={15} />Up to {v.capacity}</span>{v.maxBags != null && <span><Ic n="Bag2" size={15} />{v.maxBags} bags</span>}</span>
-								{small ? <span className="car-no"><Ic n="InfoCircle" size={14} />Too small for {why}</span>
+								<span className="car-cap"><span><Ic n="Profile2User" size={13.5} />Up to {v.capacity}</span>{v.maxBags != null && <span><Ic n="Bag2" size={13.5} />{v.maxBags} bags</span>}</span>
+								{small ? <span className="car-no"><Ic n="InfoCircle" size={12.5} />Too small for {why}</span>
 									: <span className="car-p"><b className="num">{eur(v.price.total - v.price.extras)}</b><small className="muted">{trip.round ? 'both ways' : 'whole car, fixed price'}</small></span>}
 							</span>
 							<span className={`radio${on ? ' on' : ''}`} />
@@ -644,9 +644,9 @@ export default function TransferApp() {
 									<button type="button" role="switch" aria-checked={n > 0} aria-label={x.name} className={`sw${n ? ' on' : ''}`} onClick={() => setExtras({ ...extras, [x.id]: n ? 0 : 1 })}><i /></button>
 								) : (
 									<span className="mini-stp">
-										<button type="button" className="rb sm" disabled={!n} aria-label={`Less ${x.name}`} onClick={() => setExtras({ ...extras, [x.id]: n - 1 })}><Ic n="Minus" v="Linear" size={14} /></button>
+										<button type="button" className="rb sm" disabled={!n} aria-label={`Less ${x.name}`} onClick={() => setExtras({ ...extras, [x.id]: n - 1 })}><Ic n="Minus" v="Linear" size={12.5} /></button>
 										<b className="num">{n}</b>
-										<button type="button" className="rb sm on" disabled={n >= x.maxQuantity} aria-label={`More ${x.name}`} onClick={() => setExtras({ ...extras, [x.id]: n + 1 })}><Ic n="Add" v="Linear" size={14} /></button>
+										<button type="button" className="rb sm on" disabled={n >= x.maxQuantity} aria-label={`More ${x.name}`} onClick={() => setExtras({ ...extras, [x.id]: n + 1 })}><Ic n="Add" v="Linear" size={12.5} /></button>
 									</span>
 								)}
 							</div>
@@ -663,7 +663,7 @@ export default function TransferApp() {
 		<>
 			{back?.kind === 'cancelled' && (
 				<div className="pay-back" role="status">
-					<span className="pl-ic2"><Ic n="InfoCircle" size={22} /></span>
+					<span className="pl-ic2"><Ic n="InfoCircle" size={20} /></span>
 					<span className="two"><b>Payment cancelled — try again</b><small className="muted">Nothing was charged. Your trip is kept: check it and pay again when you are ready.</small></span>
 				</div>
 			)}
@@ -692,7 +692,7 @@ export default function TransferApp() {
 						<label htmlFor="tf-lang">Language<small>To talk with you</small></label>
 						<span className="in sel">
 							<select id="tf-lang" value={who.lang} onChange={(e) => setWho({ ...who, lang: e.target.value })}>{LANGS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
-							<Ic n="ArrowDown2" size={14} />
+							<Ic n="ArrowDown2" size={12.5} />
 						</span>
 					</div>
 				</div>
@@ -709,7 +709,7 @@ export default function TransferApp() {
 					<div className="h3r"><h3 id="tf-pay-h">How do you want to pay?</h3></div>
 					{/* Batch 12, like Headout's "Select your payment method": the ways to pay (all on Stripe's page). */}
 					<div className="paym">
-						<span className="paym-l"><Ic n="Lock1" size={14} />Secure payment by Stripe</span>
+						<span className="paym-l"><Ic n="Lock1" size={12.5} />Secure payment by Stripe</span>
 						<span className="paym-c" aria-label="Pay with">{['Visa', 'Mastercard', 'Amex', 'Apple Pay', 'Google Pay'].map((m) => <i key={m}>{m}</i>)}</span>
 					</div>
 					{fullOk ? (
@@ -729,18 +729,18 @@ export default function TransferApp() {
 						</div>
 					) : (
 						<p className="pay-one">
-							<span className="pl-ic2"><Ic n="Wallet2" size={22} /></span>
+							<span className="pl-ic2"><Ic n="Wallet2" size={20} /></span>
 							<span className="two">
 								<b>Pay now {eur(payNow.deposit!)} (deposit){payNow.full - payNow.deposit! > 0 ? `, ${eur(Math.round((payNow.full - payNow.deposit!) * 100) / 100)} on the day` : ''}</b>
 								<small className="muted">The rest goes to your driver on the day, in cash or by card.</small>
 							</span>
 						</p>
 					)}
-					<small className="pay-note"><Ic n="Clock" size={14} />Your car is held for {rule?.timeToPayMinutes ?? 30} minutes while you pay. Your booking is confirmed as soon as the payment goes through.</small>
+					<small className="pay-note"><Ic n="Clock" size={12.5} />Your car is held for {rule?.timeToPayMinutes ?? 30} minutes while you pay. Your booking is confirmed as soon as the payment goes through.</small>
 				</section>
 			) : (
 				<section className="card pay-later">
-					<span className="pl-ic2"><Ic n="Wallet2" size={22} /></span>
+					<span className="pl-ic2"><Ic n="Wallet2" size={20} /></span>
 					<span className="two"><b>Nothing to pay now</b><small className="muted">Send your request. We confirm by email or WhatsApp, usually within 1 hour, and tell you how to pay.</small></span>
 				</section>
 			)}
@@ -759,9 +759,9 @@ export default function TransferApp() {
 						</>
 					)}
 					<ul className="trustl">
-						{freeText && <li><Ic n="ShieldTick" v="Bold" size={16} className="ok" />Free cancellation {freeText}</li>}
-						{pay ? <li><Ic n="Lock1" size={16} />Secure payment by Stripe</li> : <li><Ic n="Wallet2" size={16} />Nothing to pay now</li>}
-						<li><Ic n="TickCircle" size={16} />{pay ? 'Instant confirmation by email' : 'We confirm by email, usually within 1 hour'}</li>
+						{freeText && <li><Ic n="ShieldTick" v="Bold" size={14.5} className="ok" />Free cancellation {freeText}</li>}
+						{pay ? <li><Ic n="Lock1" size={14.5} />Secure payment by Stripe</li> : <li><Ic n="Wallet2" size={14.5} />Nothing to pay now</li>}
+						<li><Ic n="TickCircle" size={14.5} />{pay ? 'Instant confirmation by email' : 'We confirm by email, usually within 1 hour'}</li>
 					</ul>
 				</section>
 			)}
@@ -769,7 +769,7 @@ export default function TransferApp() {
 			{!phone && (
 				<>
 					<button type="button" className="btn-main w big" onClick={() => void send()} disabled={sending}>
-						{sending ? <span className="spin sm" /> : <Ic n={pay ? 'Lock1' : 'Send2'} size={18} />}
+						{sending ? <span className="spin sm" /> : <Ic n={pay ? 'Lock1' : 'Send2'} size={16} />}
 						{sending ? (pay ? 'Opening the payment…' : 'Sending…') : pay && amountNow != null ? `Pay ${eur(amountNow)}` : `Send request · ${total != null ? eur(total) : ''}`}
 					</button>
 					<small className="legal">By {pay ? 'paying' : 'sending'}, you agree to the {S.texts.termsUrl ? <a href={S.texts.termsUrl} target="_blank" rel="noreferrer">terms</a> : 'terms'} of {brand}.</small>
@@ -787,17 +787,17 @@ export default function TransferApp() {
 		<div className="rshape">
 			<aside className="sum" aria-label="Your trip">
 				<div className="sum-top">
-					<span className="sum-k"><Ic n={typeMeta[2]} size={14} />{typeMeta[1]} · {trip.round ? 'Round trip' : 'One way'}</span>
+					<span className="sum-k"><Ic n={typeMeta[2]} size={12.5} />{typeMeta[1]} · {trip.round ? 'Round trip' : 'One way'}</span>
 					<Route />
 				</div>
 				<div className="sum-b">
 					<ul className="ilines">
-						<li><Ic n="Calendar" size={16} /><span>{trip.date ? <>{whenText}<b className="num">{trip.time}</b>{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">Date and time: not chosen</span>}</span></li>
-						{trip.round && <li><Ic n="ArrowSwapHorizontal" size={16} /><span>{trip.retDate ? <>Return {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}</> : <span className="muted">Return: not chosen</span>}</span></li>}
-						<li><Ic n="Profile2User" size={16} /><span>{peopleText}</span></li>
-						<li><Ic n="Car" size={16} /><span>{step !== 1 && car ? `${car.name} · up to ${car.capacity}` : <span className="muted">Car: next step</span>}</span></li>
+						<li><Ic n="Calendar" size={14.5} /><span>{trip.date ? <>{whenText}<b className="num">{trip.time}</b>{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">Date and time: not chosen</span>}</span></li>
+						{trip.round && <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retDate ? <>Return {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}</> : <span className="muted">Return: not chosen</span>}</span></li>}
+						<li><Ic n="Profile2User" size={14.5} /><span>{peopleText}</span></li>
+						<li><Ic n="Car" size={14.5} /><span>{step !== 1 && car ? `${car.name} · up to ${car.capacity}` : <span className="muted">Car: next step</span>}</span></li>
 					</ul>
-					{freeText && <span className="free"><Ic n="ShieldTick" v="Bold" size={16} />Free cancellation <span>{freeText}</span></span>}
+					{freeText && <span className="free"><Ic n="ShieldTick" v="Bold" size={14.5} />Free cancellation <span>{freeText}</span></span>}
 					{step !== 1 && car ? (
 						<>
 							<div className="lines">
@@ -813,7 +813,7 @@ export default function TransferApp() {
 					)}
 					{!phone && step !== 3 && (
 						<button type="button" className="btn-main" onClick={next} disabled={step === 1 ? quoteBusy && !q : !car}>
-							<span>{step === 1 ? 'Next: choose your car' : 'Next: your details'}</span><Ic n="ArrowRight" v="Linear" size={18} />
+							<span>{step === 1 ? 'Next: choose your car' : 'Next: your details'}</span><Ic n="ArrowRight" v="Linear" size={16} />
 						</button>
 					)}
 				</div>
@@ -827,11 +827,11 @@ export default function TransferApp() {
 			<div className="tf">
 				<Top step={null} phone={phone} brand={brand} />
 				<main className="done">
-					{back.ok ? <span className="done-ic"><Ic n="TickCircle" v="Bold" size={44} /></span> : <span className="done-ic off"><Ic n="InfoCircle" size={44} /></span>}
+					{back.ok ? <span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span> : <span className="done-ic off"><Ic n="InfoCircle" size={39.5} /></span>}
 					<h1>{back.ok ? 'Thank you' : 'Payment cancelled'}</h1>
 					<p>{back.ok ? 'Your payment went through. We send you a confirmation by email.' : 'Nothing was charged. You can pay later with the same link.'}</p>
 					<div className="ref"><small>Your reference</small><b className="mono">{back.ref}</b></div>
-					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={16} />Book a transfer</button>
+					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />Book a transfer</button>
 				</main>
 			</div>
 		);
@@ -845,11 +845,11 @@ export default function TransferApp() {
 				<div className="tf">
 					<Top step={null} phone={phone} brand={brand} />
 					<main className="done">
-						{paid === 'wait' ? <span className="spin" aria-hidden /> : <span className="done-ic off"><Ic n="CloseCircle" size={44} /></span>}
+						{paid === 'wait' ? <span className="spin" aria-hidden /> : <span className="done-ic off"><Ic n="CloseCircle" size={39.5} /></span>}
 						<h1>{paid === 'wait' ? 'Confirming your payment…' : 'Payment not completed'}</h1>
 						<p>{paid === 'wait' ? 'This takes a few seconds. Please keep this page open.' : 'The time to pay ran out, or the payment did not go through. Nothing was charged. You can book again.'}</p>
 						<div className="ref"><small>Your reference</small><b className="mono">{sent.reference}</b></div>
-						{paid === 'failed' && <button type="button" className="btn-main" onClick={() => { setBack(null); setSent(null); setStep(savedPay ? 3 : 1); sessionStorage.removeItem(PAY_KEY); }}><Ic n="ArrowLeft" v="Linear" size={18} />Try again</button>}
+						{paid === 'failed' && <button type="button" className="btn-main" onClick={() => { setBack(null); setSent(null); setStep(savedPay ? 3 : 1); sessionStorage.removeItem(PAY_KEY); }}><Ic n="ArrowLeft" v="Linear" size={16} />Try again</button>}
 					</main>
 				</div>
 			);
@@ -860,7 +860,7 @@ export default function TransferApp() {
 			<div className="tf">
 				<Top step="done" phone={phone} brand={brand} />
 				<main className="done">
-					<span className="done-ic"><Ic n="TickCircle" v="Bold" size={44} /></span>
+					<span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span>
 					<h1>{booked ? 'Booked' : 'Request sent'}</h1>
 					<p>
 						{booked
@@ -873,14 +873,14 @@ export default function TransferApp() {
 					<div className="d-card">
 						<Route big />
 						<ul className="ilines">
-							<li><Ic n="Calendar" size={16} />{trip.date && dayText(trip.date)} · {trip.time}{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
-							{trip.round && trip.retDate && <li><Ic n="ArrowSwapHorizontal" size={16} />Return {dayText(trip.retDate)} · {trip.retTime}</li>}
-							<li><Ic n="Car" size={16} />{car?.name} · {peopleText}</li>
-							<li><Ic n="Wallet2" size={16} />{booked && paidAmount != null ? <>Paid {eur(paidAmount)}{total != null && total - paidAmount > 0 ? ` · ${eur(Math.round((total - paidAmount) * 100) / 100)} on the day` : ''}</> : <>{total != null && eur(total)} · nothing paid yet</>}</li>
+							<li><Ic n="Calendar" size={14.5} />{trip.date && dayText(trip.date)} · {trip.time}{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
+							{trip.round && trip.retDate && <li><Ic n="ArrowSwapHorizontal" size={14.5} />Return {dayText(trip.retDate)} · {trip.retTime}</li>}
+							<li><Ic n="Car" size={14.5} />{car?.name} · {peopleText}</li>
+							<li><Ic n="Wallet2" size={14.5} />{booked && paidAmount != null ? <>Paid {eur(paidAmount)}{total != null && total - paidAmount > 0 ? ` · ${eur(Math.round((total - paidAmount) * 100) / 100)} on the day` : ''}</> : <>{total != null && eur(total)} · nothing paid yet</>}</li>
 						</ul>
 						<div className="d-next"><b>What happens next</b><ol><li>{booked ? 'Your confirmation email is on its way.' : 'We confirm your booking by email.'}</li><li>The day before, you get your driver's name and phone.</li><li>Your driver waits for you{atAirport ? ' with a name sign' : ''}.</li></ol></div>
 					</div>
-					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={16} />Book another transfer</button>
+					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />Book another transfer</button>
 				</main>
 			</div>
 		);
@@ -898,7 +898,7 @@ export default function TransferApp() {
 			)}
 			<div className="wrap">
 				<div className="col">
-					{step !== 1 && !phone && <button type="button" className="back" onClick={() => go(step === 2 ? 1 : 2)}><Ic n="ArrowLeft" v="Linear" size={16} />{step === 2 ? 'Trip' : 'Car'}</button>}
+					{step !== 1 && !phone && <button type="button" className="back" onClick={() => go(step === 2 ? 1 : 2)}><Ic n="ArrowLeft" v="Linear" size={14.5} />{step === 2 ? 'Trip' : 'Car'}</button>}
 					{stepBody}
 				</div>
 				{!phone && <div className="side">{summary}</div>}
@@ -908,7 +908,7 @@ export default function TransferApp() {
 					<span className="two"><small>{step === 1 ? 'From' : 'Total'}</small><b className="num">{step === 1 ? (fromPrice != null ? eur(fromPrice) : '—') : total != null ? eur(total) : '—'}</b></span>
 					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 2 && !car)}>
 						{step === 1 ? 'Choose your car' : step === 2 ? 'Next: your details' : sending ? (pay ? 'Opening…' : 'Sending…') : pay && amountNow != null ? `Pay ${eur(amountNow)}` : 'Send request'}
-						<Ic n={step === 3 ? (pay ? 'Lock1' : 'Send2') : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={18} />
+						<Ic n={step === 3 ? (pay ? 'Lock1' : 'Send2') : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={16} />
 					</button>
 				</div>
 			)}

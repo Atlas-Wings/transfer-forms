@@ -90,9 +90,9 @@ export function RouteMap({ a, b, info, pick, onPick, small, center }: {
 	return (
 		<div className={`map${small ? ' sm' : ''}${pick ? ' picking' : ''}`} aria-label={info ? `Route: ${info.km} km, about ${duration(info.minutes)}` : 'Route map'}>
 			<div ref={el} className="map-el" />
-			{pick && <span className="map-pick"><Ic n="Location" size={15} />Click the map to drop the {pick === 'from' ? 'pickup' : 'drop-off'} pin</span>}
+			{pick && <span className="map-pick"><Ic n="Location" size={13.5} />Click the map to drop the {pick === 'from' ? 'pickup' : 'drop-off'} pin</span>}
 			{info && !pick && (
-				<span className="map-info"><Ic n="Routing2" size={15} /><b className="num">{info.km} km</b><span>· about {duration(info.minutes)}</span></span>
+				<span className="map-info"><Ic n="Routing2" size={13.5} /><b className="num">{info.km} km</b><span>· about {duration(info.minutes)}</span></span>
 			)}
 		</div>
 	);

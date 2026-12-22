@@ -24,7 +24,7 @@ export function usePopover<T extends HTMLElement>() {
 
 /** A country flag (SVG from country-flag-icons, served from /flags; Windows has no emoji flags). */
 export function Flag({ iso }: { iso: string }) {
-	return <img className="flag" src={`/flags/${iso.toUpperCase()}.svg`} alt="" width={20} height={14} style={{ width: '1.25rem', height: '.875rem' }} loading="lazy" decoding="async" />;
+	return <img className="flag" src={`/flags/${iso.toUpperCase()}.svg`} alt="" width={18} height={12.5} style={{ width: 18, height: 12.5 }} loading="lazy" decoding="async" />;
 }
 
 // ---------------- dates ----------------
@@ -50,9 +50,9 @@ export function DatePop({ value, min, max, note, onPick }: { value: string | nul
 	return (
 		<div className="pop date-pop" role="dialog" aria-label="Choose a date">
 			<div className="dp-h">
-				<button type="button" className="rb" disabled={!canBack} onClick={() => move(-1)} aria-label="Previous month"><Ic n="ArrowLeft2" v="Linear" size={15} /></button>
+				<button type="button" className="rb" disabled={!canBack} onClick={() => move(-1)} aria-label="Previous month"><Ic n="ArrowLeft2" v="Linear" size={13.5} /></button>
 				<b>{MONTHS[m]} {y}</b>
-				<button type="button" className="rb" disabled={!canNext} onClick={() => move(1)} aria-label="Next month"><Ic n="ArrowRight2" v="Linear" size={15} /></button>
+				<button type="button" className="rb" disabled={!canNext} onClick={() => move(1)} aria-label="Next month"><Ic n="ArrowRight2" v="Linear" size={13.5} /></button>
 			</div>
 			<div className="dp-g">
 				{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <small key={i}>{d}</small>)}
@@ -67,7 +67,7 @@ export function DatePop({ value, min, max, note, onPick }: { value: string | nul
 					);
 				})}
 			</div>
-			<p className="tp-n"><Ic n="InfoCircle" size={14} />{note}</p>
+			<p className="tp-n"><Ic n="InfoCircle" size={12.5} />{note}</p>
 		</div>
 	);
 }
@@ -92,7 +92,7 @@ export function TimePop({ value, from, to, note, onDone }: { value: string | nul
 					{['00', '15', '30', '45'].map((x) => <button type="button" key={x} disabled={!ok(h, x)} className={`tp-c${x === mm ? ' on' : ''}`} onClick={() => setMm(x)} aria-pressed={x === mm}>{x}</button>)}
 				</div>
 			</div>
-			<p className="tp-n"><Ic n="InfoCircle" size={14} />{note}</p>
+			<p className="tp-n"><Ic n="InfoCircle" size={12.5} />{note}</p>
 			<button type="button" className="btn-main sm" disabled={!ok(h, mm)} onClick={() => onDone(`${h}:${mm}`)}>Done · {h}:{mm}</button>
 		</div>
 	);
@@ -145,13 +145,13 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 						{value ? <b className="ell" title={value.label}>{value.label}</b> : <b className="ph">{listLabel === 'golf' ? 'Choose a golf course' : 'Choose an airport'}</b>}
 						{value && <small className="ell muted">{value.sub}</small>}
 					</span>
-					<span className="pl-ic"><Ic n="ArrowDown2" size={16} /></span>
+					<span className="pl-ic"><Ic n="ArrowDown2" size={14.5} /></span>
 				</button>
 				{p.open && (
 					<div className="pop place-pop" role="listbox" aria-label={label}>
 						{list!.map((x) => (
 							<button type="button" key={x.id} role="option" aria-selected={value?.id === x.id} className={`pp-r${value?.id === x.id ? ' on' : ''}`} onClick={() => pickItem(x)}>
-								<span className="pp-ic"><Ic n={x.icon} size={18} /></span>
+								<span className="pp-ic"><Ic n={x.icon} size={16} /></span>
 								<span className="two"><b>{x.label}</b><small className="muted">{x.sub}</small></span>
 							</button>
 						))}
@@ -212,19 +212,19 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 					)}
 					{!editing && value && <small className={`ell ${needsPin ? 'warn' : 'muted'}`}>{needsPin ? 'Drop a pin on the map' : value.sub}</small>}
 				</span>
-				<span className="pl-ic"><Ic n={value?.icon ?? 'Location'} size={18} /></span>
+				<span className="pl-ic"><Ic n={value?.icon ?? 'Location'} size={16} /></span>
 			</div>
 			{editing && (HAS_GOOGLE || q.length > 0) && (
 				<div className="pop place-pop" role="listbox" id={`${uid}-l`} aria-label={label} onMouseDown={(e) => e.preventDefault()}>
 					{found.map((s, i) => (
 						<button type="button" id={`${uid}-o${i}`} key={s.id} role="option" aria-selected={i === active} className={`pp-r${i === active ? ' on' : ''}`} onMouseMove={() => setActive(i)} onClick={() => void choose(s)}>
-							<span className="pp-ic"><Ic n={KIND_ICON[s.kind]} size={18} /></span>
+							<span className="pp-ic"><Ic n={KIND_ICON[s.kind]} size={16} /></span>
 							<span className="two"><b>{s.name}</b><small className="muted">{s.sub}</small></span>
 						</button>
 					))}
-					{!HAS_GOOGLE && <div className="pp-note"><Ic n="InfoCircle" size={14} />Type the address, then drop a pin on the map.</div>}
+					{!HAS_GOOGLE && <div className="pp-note"><Ic n="InfoCircle" size={12.5} />Type the address, then drop a pin on the map.</div>}
 					<div className="pp-f">
-						<Ic n="Map1" size={15} />
+						<Ic n="Map1" size={13.5} />
 						{HAS_GOOGLE ? "Can't find it?" : 'Then'}{' '}
 						<button type="button" className="lnk" onClick={() => { if (!HAS_GOOGLE) finishText(); else { setEditing(false); p.setOpen(false); if (!value && q.trim()) onChange({ kind: 'address', label: q.trim(), sub: 'Address', icon: 'Location' }); } onDropPin(); }}>
 							Drop a pin on the map
@@ -232,7 +232,7 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 					</div>
 				</div>
 			)}
-			{dropping && <span className="pl-pinning"><Ic n="Location" size={14} />Click the map</span>}
+			{dropping && <span className="pl-pinning"><Ic n="Location" size={12.5} />Click the map</span>}
 			{error}
 		</div>
 	);
@@ -271,18 +271,18 @@ export function CountrySelect({ value, onChange }: { value: string; onChange: (i
 	const Row = ({ x, i }: { x: (typeof all)[number]; i: number }) => (
 		<div id={`${uid}-c${i}`} role="option" aria-selected={x.iso === value} className={`ccl-r${x.iso === value ? ' on' : ''}${i === active ? ' act' : ''}`} onMouseMove={() => i !== active && setActive(i)} onClick={() => choose(i)}>
 			<Flag iso={x.iso} /><span className="ell">{x.name}</span><span className="num muted">{x.dial}</span>
-			{x.iso === value && <Ic n="TickCircle" v="Bold" size={16} />}
+			{x.iso === value && <Ic n="TickCircle" v="Bold" size={14.5} />}
 		</div>
 	);
 	return (
 		<div className="cc-w" ref={p.wrapRef}>
 			<button type="button" ref={p.triggerRef} className={`cc${p.open ? ' on' : ''}`} aria-haspopup="listbox" aria-expanded={p.open} aria-label={`Country: ${c.name} ${c.dial}`} onClick={() => p.setOpen(!p.open)}>
-				<Flag iso={c.iso} /><span className="num">{c.dial}</span><Ic n="ArrowDown2" size={13} />
+				<Flag iso={c.iso} /><span className="num">{c.dial}</span><Ic n="ArrowDown2" size={11.5} />
 			</button>
 			{p.open && (
 				<div className="pop ccl">
 					<label className="ccl-s">
-						<Ic n="SearchNormal1" v="Linear" size={16} />
+						<Ic n="SearchNormal1" v="Linear" size={14.5} />
 						<input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder="Search a country" aria-label="Search a country" role="combobox" aria-expanded="true" aria-controls={`${uid}-cl`} aria-activedescendant={rows.length ? `${uid}-c${active}` : undefined} />
 					</label>
 					<div className="ccl-list" role="listbox" id={`${uid}-cl`} aria-label="Country">
