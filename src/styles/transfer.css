@@ -344,3 +344,23 @@ img.flag { flex: none; width: 20px; height: 13.5px; border-radius: 2.5px; object
 /* an input that is the field itself keeps its focus ring over the white */
 .tf input.in:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #fff inset, 0 0 0 3.5px var(--ring); box-shadow: 0 0 0 1000px #fff inset, 0 0 0 3.5px var(--ring); }
 .tf input.in:autofill:focus { box-shadow: 0 0 0 1000px #fff inset, 0 0 0 3.5px var(--ring); }
+
+/* Owner, 22 Dec: the back office's scroll bar (backoffice-frontend app/globals.css "Scrollbars, whole app"), for the
+   page and every scrolling box (calendar, phone sheets, country list, receipt, lists): thin (10 design px at 90% =
+   9px), no track colour, no arrow buttons, a sharp thumb inset 2px in the theme's grey (the back office mixes
+   muted-foreground 45% into border: here --muted into --line), darker on hover. Chrome / Edge read
+   ::-webkit-scrollbar; Firefox gets scrollbar-color (only Firefox: in Chrome it would turn the rules above off).
+   The page keeps its scroll bar's place (scrollbar-gutter: stable), so a dialog never moves it. */
+html { scrollbar-gutter: stable; }
+:root { --aw-scroll-thumb: color-mix(in oklab, var(--muted) 45%, var(--line)); --aw-scroll-size: 9px; --aw-scroll-inset: 2px; }
+::-webkit-scrollbar { width: var(--aw-scroll-size); height: var(--aw-scroll-size); background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-thumb { background: var(--aw-scroll-thumb) padding-box; border: var(--aw-scroll-inset) solid transparent; border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted) padding-box; }
+/* fields that scroll (textarea): keep the thumb off the rounded corners and the border line */
+textarea::-webkit-scrollbar-track { margin-block: 5px; } textarea::-webkit-scrollbar-thumb { border-width: 3px; }
+/* round floating layers (dialogs, sheets, lists): keep the thumb off the rounded corners */
+:is(.tp-h, .ccl-list, .sheet, .pop, .ccl)::-webkit-scrollbar-track { margin-block: 5.5px; }
+@supports not (-moz-appearance: none) { * { scrollbar-width: auto !important; scrollbar-color: auto !important; } }
+@supports (-moz-appearance: none) { * { scrollbar-width: thin; scrollbar-color: var(--aw-scroll-thumb) transparent; } }
