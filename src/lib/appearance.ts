@@ -1,4 +1,4 @@
-// Batch 16c (owner): the form's look comes from the transfer settings → appearance (same as book.atlaswings.ma) {accent "#RRGGBB", size 90 | 100 | 110,
+// Batch 16c (owner): the form's look comes from the transfer settings → appearance (same as book.atlaswings.ma) {accent "#RRGGBB", size 50..150 (steps of 5),
 // font}. Defaults = the form as it was (teal, 90 %, Plus Jakarta Sans).
 // - size: real sizes, not zoom. transfer.css gives every size as calc(N * var(--u)), N = its size at 90 %, and
 //   --u = 1px × (--s / .9); so 100 % and 110 % are true layouts. Hairlines and breakpoints don't scale.
@@ -9,7 +9,8 @@
 // (localStorage), so a returning visitor sees no flash of the default teal or font.
 
 export type FontKey = 'jakarta' | 'inter' | 'dm-sans' | 'manrope' | 'poppins' | 'outfit';
-export type SizeKey = 90 | 100 | 110;
+/** Owner, 23 Dec: any size from 50 to 150 %, in steps of 5 (was 90 | 100 | 110). */
+export type SizeKey = number;
 export interface Look { accent: string; size: SizeKey; font: FontKey }
 
 export const DEFAULT_LOOK: Look = { accent: '#008768', size: 90, font: 'jakarta' };
@@ -27,7 +28,7 @@ export const LOOK_KEY = 'aw-look:';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const isFont = (f: unknown): f is FontKey => typeof f === 'string' && f in FONTS;
-const isSize = (n: unknown): n is SizeKey => n === 90 || n === 100 || n === 110;
+const isSize = (n: unknown): n is SizeKey => typeof n === 'number' && Number.isInteger(n) && n >= 50 && n <= 150 && n % 5 === 0;
 
 /** The server's appearance (or anything): each part checked, a bad or missing part = its default. */
 export function parseLook(raw: unknown): Look {

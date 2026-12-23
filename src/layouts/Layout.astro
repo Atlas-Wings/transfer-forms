@@ -29,7 +29,7 @@ const { title = 'Atlas Wings transfers' } = Astro.props;
 				if (dev) { if (q.get('mock_accent')) l.accent = q.get('mock_accent'); if (q.get('mock_size')) l.size = +q.get('mock_size'); if (q.get('mock_font')) l.font = q.get('mock_font'); }
 				var r = document.documentElement.style;
 				if (/^#[0-9a-fA-F]{6}$/.test(l.accent || '')) r.setProperty('--accent', l.accent);
-				if (l.size === 90 || l.size === 100 || l.size === 110) r.setProperty('--s', String(l.size / 100));
+				if (typeof l.size === 'number' && l.size >= 50 && l.size <= 150 && l.size % 5 === 0) r.setProperty('--s', String(l.size / 100));
 				if (F[l.font]) r.setProperty('--font', F[l.font]);
 			} catch (e) { /* storage blocked: the default look */ }
 		</script>

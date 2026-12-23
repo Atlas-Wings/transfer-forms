@@ -33,7 +33,8 @@
 html, body { margin: 0; background: var(--sand); color: var(--text); font-family: var(--font), system-ui, sans-serif; font-size: calc(14.5 * var(--u)); line-height: 1.45; -webkit-font-smoothing: antialiased; }
 /* Owner (18 Dec, 22 Dec): the form at 90%, as real sizes (px), no root font-size trick. */
 /* Phone: text inputs stay at calc(16 * var(--u)) so iOS does not zoom in on focus. */
-@media (max-width: 767px) { .tf input:not([type=radio]):not([type=checkbox]), .tf textarea { font-size: calc(16 * var(--u)); } }
+/* Phone inputs: at least 16px whatever the size (a smaller one makes iOS zoom in). */
+@media (max-width: 767px) { .tf input:not([type=radio]):not([type=checkbox]), .tf textarea { font-size: max(16px, calc(16 * var(--u))); } }
 button { font: inherit; color: inherit; }
 .num { font-variant-numeric: tabular-nums; } .muted { color: var(--muted); } .good { color: var(--good); } .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .ell { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .two { display: flex; flex-direction: column; min-width: 0; } .grow { flex: 1; } .rel { position: relative; }
@@ -403,3 +404,14 @@ textarea::-webkit-scrollbar-track { margin-block: calc(5 * var(--u)); } textarea
 .tf .tot b s, .tf .car-p b s, .tf .pbar b s { margin-right: calc(6 * var(--u)); font-size: .62em; font-weight: 500; color: var(--muted); }
 .tf .pbar b s { display: block; margin: 0; font-size: calc(12 * var(--u)); }
 .tf .pc-card { padding: calc(16 * var(--u)) calc(18 * var(--u)); } .tf .pc-card .pc { padding-top: 0; border-top: 0; }
+/* Owner, 23 Dec: sizes 50..150 %. A 390px phone can't hold every fixed part at 1.5x, so on a phone the size is capped
+   at 120 % (smaller sizes are kept). */
+@media (max-width: 767px) { :root { --u: calc(1px * min(var(--s), 1.2) / .9); } }
+/* Owner, 23 Dec (sizes up to 150 %): on a phone the trip fields and the bottom bar shrink to the screen (their text is
+   cut with "…" rather than pushing the page wider). */
+@media (max-width: 767px) {
+  .tf .places, .tf .places .rel, .tf .pl, .tf .pl > .two, .tf .pl .two > * { min-width: 0; }
+  .tf .pbar { max-width: 100vw; } .tf .pbar > * { min-width: 0; } .tf .pbar .btn-main { min-width: 0; overflow: hidden; }
+  .tf .pbar .btn-main > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 767px) { .tf .f, .tf .in, .tf .det > *, .tf .det .grid > *, .tf .row2 > * { min-width: 0; } }
