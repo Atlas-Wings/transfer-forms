@@ -382,3 +382,24 @@ textarea::-webkit-scrollbar-track { margin-block: calc(5 * var(--u)); } textarea
 :where(svg.ic) { width: calc(var(--ic) * var(--u)); height: calc(var(--ic) * var(--u)); }
 /* Batch 16c: the counter's normal state in the accent (amber near the limit, red at it). */
 .tf .cnt:not(.near):not(.max) { color: var(--brand); }
+/* Batch 17 (design/batch-17/promo-codes f30): the promo code in the summary (phone: a card on step 3). */
+.tf .pc { padding-top: calc(12 * var(--u)); border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
+.tf .pc-link { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: calc(13.5 * var(--u)); font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: calc(3 * var(--u)); text-decoration-color: color-mix(in oklab, var(--brand) 40%, transparent); cursor: pointer; }
+.tf .pc-l { display: flex; justify-content: space-between; align-items: baseline; font-size: calc(12.5 * var(--u)); font-weight: 600; color: var(--ink); }
+.tf .pc-l .lnk { all: unset; font-weight: 500; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.tf .pc-row { display: flex; gap: calc(8 * var(--u)); }
+.tf .pc-in { flex: 1; min-width: 0; height: calc(42 * var(--u)); padding: 0 calc(12 * var(--u)); border: 1px solid var(--field-line); border-radius: var(--r-in); background: #fff; font: inherit; font-size: calc(14.5 * var(--u)); font-weight: 600; letter-spacing: .06em; color: var(--ink); text-transform: uppercase; outline: 0; }
+.tf .pc-in::placeholder { color: var(--faint); font-weight: 500; letter-spacing: 0; text-transform: none; }
+.tf .pc-in:focus { border-color: var(--brand); box-shadow: 0 0 0 calc(3 * var(--u)) var(--ring); }
+.tf .pc-in.err { border-color: var(--bad); box-shadow: 0 0 0 calc(3 * var(--u)) color-mix(in oklab, var(--bad) 14%, transparent); }
+.tf .pc-apply { flex: none; display: inline-grid; place-items: center; min-width: calc(74 * var(--u)); height: calc(42 * var(--u)); padding: 0 calc(16 * var(--u)); border: 1px solid var(--brand); border-radius: var(--r-in); background: var(--brand-soft); color: var(--brand-d); font: inherit; font-size: calc(14 * var(--u)); font-weight: 700; cursor: pointer; }
+.tf .pc-apply:disabled { cursor: default; opacity: .7; } .tf .pc-apply .spin.sm { border-color: var(--brand-line); border-top-color: var(--brand); }
+.tf .pc-err { display: flex; gap: calc(6 * var(--u)); align-items: flex-start; margin: calc(1 * var(--u)) 0 0; font-size: calc(12.5 * var(--u)); line-height: 1.4; color: var(--bad); } .tf .pc-err svg { flex: none; margin-top: 1px; }
+.tf .pc-ln { display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); font-size: calc(13.5 * var(--u)); }
+.tf .pc-tag { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); color: var(--good); font-weight: 600; } .tf .pc-tag b { font-weight: 700; letter-spacing: .04em; } .tf .pc-tag small { color: var(--good); opacity: .85; font-weight: 500; }
+.tf .pc-x { display: inline-grid; place-items: center; width: calc(20 * var(--u)); height: calc(20 * var(--u)); margin-left: calc(2 * var(--u)); padding: 0; border: 0; border-radius: 50%; background: var(--line-2); color: var(--muted); font: inherit; font-size: calc(13 * var(--u)); line-height: 1; cursor: pointer; }
+.tf .pc-amt { color: var(--good); font-weight: 700; }
+.tf .pc-n { font-size: calc(12 * var(--u)); color: var(--muted); }
+.tf .tot b s, .tf .car-p b s, .tf .pbar b s { margin-right: calc(6 * var(--u)); font-size: .62em; font-weight: 500; color: var(--muted); }
+.tf .pbar b s { display: block; margin: 0; font-size: calc(12 * var(--u)); }
+.tf .pc-card { padding: calc(16 * var(--u)) calc(18 * var(--u)); } .tf .pc-card .pc { padding-top: 0; border-top: 0; }

@@ -3,8 +3,8 @@
 //   POST /api/public/transfer/quote?brand=…
 //   POST /api/public/transfer/requests?brand=…
 // Local dev without a back office: PUBLIC_USE_MOCK=true uses src/lib/mock.ts (a production build never does).
-import { mockCancelPayment, mockPaymentStatus, mockQuote, mockSend, mockSettings } from './mock';
-import type { LoadResult, PaymentState, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult } from './types';
+import { mockCancelPayment, mockCheckPromo, mockPaymentStatus, mockQuote, mockSend, mockSettings } from './mock';
+import type { LoadResult, PaymentState, Promo, PromoCheck, PromoError, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult } from './types';
 
 export const USE_MOCK = import.meta.env.DEV && import.meta.env.PUBLIC_USE_MOCK === 'true';
 // Empty (the default): same-origin /api, which vercel.json rewrites to api.atlaswings.ma (no CORS needed).
@@ -75,6 +75,8 @@ export async function sendRequest(brand: string | null, body: RequestBody): Prom
 	}
 	if (b?.error === 'transfer_form_off') throw { kind: 'off', message: String(b.message ?? '') } satisfies SendError;
 	if (b?.error === 'payment_unavailable') throw { kind: 'paymentUnavailable' } satisfies SendError;
+	// Batch 17: the promo code no longer works (the server checks it again).
+	if (b?.error === 'promo_invalid') throw { kind: 'promo', error: promoError(b, body.promoCode ?? '', body.email) } satisfies SendError;
 	if (res.status === 400) throw { kind: 'validation', reasons: reasonsOf(b) } satisfies SendError;
 	throw { kind: 'failed' } satisfies SendError;
 }
@@ -100,3 +102,29 @@ export async function cancelPayment(reference: string, token: string): Promise<b
 }
 
 export const isSendError = (e: unknown): e is SendError => typeof e === 'object' && e !== null && 'kind' in e;
+
+/** Batch 17: the server's reason a code doesn't work ({error: reason} or {error: "promo_invalid", reason}). */
+export function promoError(b: Record<string, unknown> | null, code: string, email?: string | null): PromoError {
+	const REASONS = ['unknown', 'expired', 'not_for_this_trip', 'minimum_not_reached', 'already_used', 'used_up', 'inactive'] as const;
+	const raw = String(b?.error === 'promo_invalid' ? b?.reason : b?.error ?? '');
+	const reason = (REASONS as readonly string[]).includes(raw) ? (raw as PromoError['reason']) : raw ? 'unknown' : 'failed';
+	const min = Number(b?.min ?? b?.minimum ?? b?.minOrderTotal);
+	const until = typeof (b?.until ?? b?.validUntil) === 'string' ? String(b?.until ?? b?.validUntil) : null;
+	const appliesTo = typeof b?.appliesTo === 'string' ? String(b.appliesTo).slice(0, 80) : null;
+	return { reason, code: String(b?.code ?? code).toUpperCase(), min: Number.isFinite(min) && min > 0 ? min : null, until, appliesTo, email: email ?? null };
+}
+
+/** Batch 17: POST /api/public/promo/check?brand=… (kind "transfer") → the promo or why it doesn't work. */
+export async function checkPromo(brand: string | null, body: PromoCheck): Promise<{ ok: true; promo: Promo } | { ok: false; error: PromoError }> {
+	if (USE_MOCK) return mockCheckPromo(body);
+	let res: Response;
+	try {
+		res = await call(`/api/public/promo/check${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+	} catch {
+		return { ok: false, error: { reason: 'failed', code: body.code } };
+	}
+	const b = await json(res);
+	if (res.ok && b && (b.type === 'percent' || b.type === 'fixed') && Number(b.value) > 0) return { ok: true, promo: { code: String(b.code ?? body.code).toUpperCase(), type: b.type, value: Number(b.value) } };
+	if (res.status === 409 || res.status === 400 || res.status === 404) return { ok: false, error: promoError(b, body.code, body.email) };
+	return { ok: false, error: { reason: 'failed', code: body.code } };
+}

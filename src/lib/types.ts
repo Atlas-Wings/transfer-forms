@@ -146,6 +146,8 @@ export interface RequestBody extends QuoteBody {
 	channel: Channel;
 	/** Batch 11: pay online now; left out / null = "Send request". */
 	payment?: PayChoice | null;
+	/** Batch 17: the promo code (the server checks it again and works out the price itself). */
+	promoCode?: string;
 }
 export interface SendResult {
 	reference: string;
@@ -169,4 +171,12 @@ export type SendError =
 	| { kind: 'rateLimited'; retryAfterSeconds: number | null }
 	| { kind: 'off'; message: string }
 	| { kind: 'paymentUnavailable' } // 502: Stripe could not open the payment (the booking was cancelled)
+	| { kind: 'promo'; error: PromoError } // batch 17: 409 promo_invalid {reason}: the code no longer works
 	| { kind: 'failed' };
+
+/** Batch 17 (design/batch-17/promo-codes-contract.md): a promo code the server accepted. */
+export interface Promo { code: string; type: 'percent' | 'fixed'; value: number }
+/** POST /api/public/promo/check body, kind "transfer". */
+export interface PromoCheck { code: string; kind: 'transfer'; transferType?: string; date?: string; vehicleClassId?: string; email?: string; total: number }
+/** Why a code doesn't work (the server's reason), with what the message needs. "failed" = no answer. */
+export type PromoError = { reason: 'unknown' | 'expired' | 'not_for_this_trip' | 'minimum_not_reached' | 'already_used' | 'used_up' | 'inactive' | 'failed'; code: string; min?: number | null; until?: string | null; appliesTo?: string | null; email?: string | null };

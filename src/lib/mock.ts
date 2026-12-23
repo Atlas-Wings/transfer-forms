@@ -2,7 +2,7 @@
 // Distances are the straight line × 1.3 at 60 km/h (the backend's no-key estimate). Example fares, not real ones.
 // ?mock_off=1 shows the "form paused" answer. Payment (batch 11): ?mock_pay=none | fixed (default: 30 % deposit + full
 // allowed). "Pay" goes straight to ?paid=REF (a stand-in for Stripe's page); the status turns CONFIRMED on the 3rd ask.
-import type { End, LoadResult, PaymentRule, PaymentState, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferSettings } from './types';
+import type { End, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferSettings } from './types';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
@@ -163,4 +163,25 @@ export async function mockPaymentStatus(reference: string): Promise<PaymentState
 export async function mockCancelPayment(_reference: string, _token: string): Promise<boolean> {
 	await wait(400);
 	return true;
+}
+
+/** Batch 17 (dev mock): the design's codes, as on the booking form. SUMMER10 = −10 %, TENOFF = −€10; WINTER5 unknown,
+ *  XMAS25 expired, DESERT15 not for this trip, BIG20 minimum €100, WELCOME10 already used (with an email), FULL used
+ *  up, PAUSED off. ?mock_promo=<reason> makes every code fail with that reason. */
+export async function mockCheckPromo(b: PromoCheck): Promise<{ ok: true; promo: Promo } | { ok: false; error: PromoError }> {
+	await wait(400);
+	const code = b.code.trim().toUpperCase();
+	const fail = (reason: PromoError['reason'], x: Partial<PromoError> = {}) => ({ ok: false as const, error: { reason, code, ...x } });
+	const forced = new URLSearchParams(location.search).get('mock_promo');
+	if (forced) return fail(forced as PromoError['reason'], { until: '2026-12-26', min: 100, appliesTo: 'desert tours', email: b.email ?? null });
+	if (code === 'WINTER5') return fail('unknown');
+	if (code === 'XMAS25') return fail('expired', { until: '2026-12-26' });
+	if (code === 'DESERT15') return fail('not_for_this_trip', { appliesTo: 'desert tours' });
+	if (code === 'BIG20' && b.total < 100) return fail('minimum_not_reached', { min: 100 });
+	if (code === 'WELCOME10' && b.email) return fail('already_used', { email: b.email });
+	if (code === 'FULL') return fail('used_up');
+	if (code === 'PAUSED') return fail('inactive');
+	if (code === 'TENOFF') return { ok: true, promo: { code, type: 'fixed', value: 10 } };
+	if (['SUMMER10', 'BIG20', 'WELCOME10'].includes(code)) return { ok: true, promo: { code, type: 'percent', value: 10 } };
+	return fail('unknown');
 }

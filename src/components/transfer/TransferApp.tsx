@@ -3,10 +3,11 @@
 // Prices in EUR, by distance, always from the server's quote (design/transfer-form/api-contract.md).
 import { applyLook, devLook, parseLook } from '../../lib/appearance';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { cancelPayment, getPaymentStatus, getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
+import { cancelPayment, checkPromo, getPaymentStatus, getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
 import { captureArrival, type Arrival } from '../../lib/arrival';
 import { detectCountry, toE164 } from '../../lib/phone';
-import type { End, PayChoice, Quote, QuoteBody, QuoteVehicle, Reasons, RequestBody, SendResult, TransferSettings, TransferType } from '../../lib/types';
+import type { End, PayChoice, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteVehicle, Reasons, RequestBody, SendResult, TransferSettings, TransferType } from '../../lib/types';
+import { afterPromo, promoOff, PromoBox } from './Promo';
 import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
 import { RouteMap } from './RouteMap';
@@ -24,7 +25,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Batch 11: the trip is kept in this tab while the client is on Stripe's page, so "cancel" can retry and "paid" can
  *  show the summary. Session storage only (this tab), removed once the booking is confirmed. */
 const PAY_KEY = 'aw_transfer_pay';
-type Saved = { trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; lang: string; note: string }; choice: PayChoice; refs: { reference: string; returnReference: string | null }; amount: number | null };
+type Saved = { trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; lang: string; note: string }; choice: PayChoice; refs: { reference: string; returnReference: string | null }; amount: number | null; promo?: Promo | null };
 const readSaved = (): Saved | null => { try { return JSON.parse(sessionStorage.getItem(PAY_KEY) ?? 'null') as Saved | null; } catch { return null; } };
 /** "paid" / "cancelled" return from Stripe (read once, then removed from the address bar). */
 // A payment link from the back office (or a "paid" return in another browser) has no saved trip here: it lands on
@@ -206,6 +207,9 @@ export default function TransferApp() {
 	const [sendErr, setSendErr] = useState<string | null>(null);
 	const [sent, setSent] = useState<SendResult | null>(null);
 	const [choice, setChoice] = useState<PayChoice>('deposit');
+	// Batch 17: the promo code (checked again when the trip, the car or the email changes; the server checks it on send).
+	const [promo, setPromo] = useState<Promo | null>(null);
+	const [promoErr, setPromoErr] = useState<PromoError | null>(null);
 	// Back from Stripe: the "Booked" wait page, or "Payment cancelled" on step 3 (the trip kept).
 	const [back, setBack] = useState<{ kind: 'paid'; ref: string; state: 'wait' | 'ok' | 'late' | 'failed' } | { kind: 'cancelled'; ref: string } | { kind: 'other'; ref: string; ok: boolean } | null>(null);
 	const startedAt = useRef(new Date().toISOString());
@@ -228,6 +232,7 @@ export default function TransferApp() {
 				setCarId(saved.carId);
 				setExtras(saved.extras);
 				setWho((w) => ({ ...w, ...saved.who }));
+				if (saved.promo) setPromo(saved.promo);
 				setChoice(saved.choice);
 			} else {
 				const t = r.settings.types[0] ?? 'airport';
@@ -331,12 +336,38 @@ export default function TransferApp() {
 	// ---- batch 11: pay now (Stripe) when the rule allows it; else "Send request" as before ----
 	const rule = s?.payment ?? null;
 	const ruleDeposit = (t: number) => (!rule || rule.depositType === 'none' ? null : rule.depositType === 'fixed' ? Math.min(t, rule.depositValue ?? 0) : Math.round(t * (rule.depositValue ?? 0)) / 100);
-	const payNow = car ? car.price.payNow ?? { deposit: ruleDeposit(car.price.total), full: car.price.total } : null;
+	// Batch 17: with a promo, the deposit is worked out on the total after it.
+	const payNow = car ? (promo ? { deposit: ruleDeposit(afterPromo(car.price.total, promo)), full: afterPromo(car.price.total, promo) } : car.price.payNow ?? { deposit: ruleDeposit(car.price.total), full: car.price.total }) : null;
 	const pay = !!(rule?.available && rule.depositType !== 'none' && payNow && payNow.deposit != null);
 	const fullOk = pay && !!rule?.allowFullPayment && payNow!.full > payNow!.deposit!;
 	const payChoice: PayChoice = fullOk && choice === 'full' ? 'full' : 'deposit';
 	const amountNow = pay ? (payChoice === 'full' ? payNow!.full : payNow!.deposit!) : null;
 	const fromPrice = fitting.length ? Math.min(...fitting.map((v) => v.price.total - v.price.extras)) : null;
+	// Batch 17: check the code (Apply), and again (debounced) when the trip, the car or the email changes.
+	const promoBody = (code: string): PromoCheck => ({ code, kind: 'transfer', transferType: trip.type, ...(trip.date ? { date: trip.date } : {}),
+		...(car ? { vehicleClassId: car.vehicleClassId } : {}), ...(step === 3 && EMAIL.test(who.email.trim()) ? { email: who.email.trim() } : {}),
+		total: car ? car.price.total : fromPrice ?? 0 });
+	const applyPromo = async (code: string): Promise<PromoError | null> => {
+		const r = await checkPromo(arrival.current.brand, promoBody(code));
+		if (r.ok) { setPromo(r.promo); setPromoErr(null); return null; }
+		setPromoErr(r.error);
+		return r.error;
+	};
+	const removePromo = () => { setPromo(null); setPromoErr(null); };
+	const promoKey = promo ? JSON.stringify([promo.code, trip.type, trip.date, car?.vehicleClassId ?? null, car?.price.total ?? fromPrice, step === 3 && EMAIL.test(who.email.trim()) ? who.email.trim().toLowerCase() : '']) : '';
+	useEffect(() => {
+		if (!promoKey || !promo) return;
+		const code = promo.code;
+		const t = setTimeout(() => {
+			void checkPromo(arrival.current.brand, promoBody(code)).then((r) => {
+				if (r.ok) { setPromo((p) => (p?.code === code ? r.promo : p)); return; }
+				if (r.error.reason === 'failed') return; // no answer: keep it (the server checks it again on send)
+				setPromo((p) => (p?.code === code ? null : p));
+				setPromoErr(r.error);
+			});
+		}, 500);
+		return () => clearTimeout(t);
+	}, [promoKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// ---- step 1 checks ----
 	const flightOk = (f: string) => FLIGHT.test(f.trim());
@@ -392,13 +423,14 @@ export default function TransferApp() {
 			startedAt: startedAt.current,
 			channel: arrival.current.channel,
 			payment: pay ? payChoice : null,
+			...(promo ? { promoCode: promo.code } : {}),
 		};
 		setSending(true);
 		try {
 			const r = await sendRequest(arrival.current.brand, req);
 			if (r.payment?.checkoutUrl) {
 				// Keep the trip for the way back, then go to Stripe's payment page.
-				const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, lang: who.lang, note: who.note }, choice: payChoice, refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment.amount };
+				const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, lang: who.lang, note: who.note }, choice: payChoice, refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment.amount, promo };
 				try { sessionStorage.setItem(PAY_KEY, JSON.stringify(keep)); } catch { /* storage blocked: the pages still work, without the summary */ }
 				window.location.assign(r.payment.checkoutUrl);
 				return; // stays "sending" while the browser leaves
@@ -416,6 +448,7 @@ export default function TransferApp() {
 			} else if (e.kind === 'rateLimited') setSendErr(`Too many tries. Wait ${e.retryAfterSeconds ? `${Math.ceil(e.retryAfterSeconds / 60)} min` : 'a moment'} and try again.`);
 			else if (e.kind === 'off') setLoad({ status: 'off', message: e.message });
 			else if (e.kind === 'paymentUnavailable') setSendErr('Online payment is not available right now. Try again in a moment, or write to us on WhatsApp.');
+			else if (e.kind === 'promo') { setPromo(null); setPromoErr(e.error); setSendErr('Your promo code no longer works. We took it off the total: check the new price, then send again.'); }
 			else setSendErr('We could not send your request. Check your connection and try again.');
 		}
 		setSending(false);
@@ -444,7 +477,11 @@ export default function TransferApp() {
 	const people = trip.adults + trip.children;
 	const bagsAll = trip.bags + (trip.type === 'golf' ? trip.golfBags : 0);
 	const peopleText = `${trip.adults} ${trip.adults === 1 ? 'adult' : 'adults'}${trip.children ? `, ${trip.children} ${trip.children === 1 ? 'child' : 'children'}` : ''} · ${bagsAll} ${bagsAll === 1 ? 'bag' : 'bags'}`;
-	const total = car && qFresh ? car.price.total : null;
+	const total0 = car && qFresh ? car.price.total : null;
+	// Batch 17: the total after the promo (what is paid); total0 = before it (shown struck).
+	const total = total0 != null ? afterPromo(total0, promo) : null;
+	const fromShown = fromPrice != null ? afterPromo(fromPrice, promo) : null;
+	const promoProps = { promo, err: promoErr, onApply: applyPromo, onRemove: removePromo, money: eur, disabled: sending };
 	const freeUntil = q?.freeCancellationUntil ? new Date(q.freeCancellationUntil) : null;
 	const freeText = freeUntil ? `until ${freeUntil.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Casablanca' })}, ${freeUntil.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Casablanca' })}` : null;
 	const near = S.serviceArea[0] ? { lat: S.serviceArea[0].lat, lng: S.serviceArea[0].lng, radiusKm: S.serviceArea[0].radiusKm } : null;
@@ -630,7 +667,7 @@ export default function TransferApp() {
 								<span className="car-t"><b>{v.name}</b>{vc?.description && <small className="muted">{vc.description}</small>}</span>
 								<span className="car-cap"><span><Ic n="Profile2User" size={13.5} />Up to {v.capacity}</span>{v.maxBags != null && <span><Ic n="Bag2" size={13.5} />{v.maxBags} bags</span>}</span>
 								{small ? <span className="car-no"><Ic n="InfoCircle" size={12.5} />Too small for {why}</span>
-									: <span className="car-p"><b className="num">{eur(v.price.total - v.price.extras)}</b><small className="muted">{trip.round ? 'both ways' : 'whole car, fixed price'}</small></span>}
+									: <span className="car-p"><b className="num">{promo && <s>{eur(v.price.total - v.price.extras)}</s>}{eur(afterPromo(v.price.total - v.price.extras, promo))}</b><small className="muted">{trip.round ? 'both ways' : 'whole car, fixed price'}</small></span>}
 							</span>
 							<span className={`radio${on ? ' on' : ''}`} />
 						</label>
@@ -713,6 +750,8 @@ export default function TransferApp() {
 				{/* Anti-spam: a field people never see (bots fill it). */}
 				<input className="hp" tabIndex={-1} autoComplete="off" aria-hidden value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} name="website" />
 			</section>
+			{/* Batch 17: phone has no summary panel: the promo code is a card here, above the pay choice. */}
+			{phone && <section className="card pc-card"><PromoBox {...promoProps} total={total0} off={promo && total0 != null ? promoOff(total0, promo) : null} /></section>}
 			{pay && payNow ? (
 				<section className="card pay-now" aria-labelledby="tf-pay-h">
 					<div className="h3r"><h3 id="tf-pay-h">How do you want to pay?</h3></div>
@@ -793,11 +832,15 @@ export default function TransferApp() {
 								{extraLines.map((x) => <div key={x.id} className="ln"><span>{x.name}{(extras[x.id] ?? 0) > 1 || x.maxQuantity > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : 'Free'}</span></div>)}
 								{car.price.discount > 0 && <div className="ln"><span>Round trip −{S.roundTripDiscountPercent}%</span><span className="num good">−{eur(car.price.discount)}</span></div>}
 							</div>
-							<div className="tot"><span>Total</span><b className="num">{total != null ? eur(total) : '…'}</b></div>
+							<PromoBox {...promoProps} total={total0} off={promo && total0 != null ? promoOff(total0, promo) : null} />
+							<div className="tot"><span>Total</span><b className="num">{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{total != null ? eur(total) : '…'}</b></div>
 							<small className="tot-n">{pay && amountNow != null && total != null ? `Fixed price for the whole car. Pay ${eur(amountNow)} now${total - amountNow > 0 ? `, ${eur(Math.round((total - amountNow) * 100) / 100)} on the day` : ''}.` : 'Fixed price for the whole car. Nothing to pay now.'}</small>
 						</>
 					) : (
-						<div className="tot from"><span>From</span><b className="num">{fromPrice != null ? eur(fromPrice) : quoteBusy ? '…' : '—'}</b>{legKm != null && <small className="muted">for {legKm} km</small>}</div>
+						<>
+							<div className="tot from"><span>From</span><b className="num">{promo && fromPrice != null && fromShown !== fromPrice && <s>{eur(fromPrice)}</s>}{fromShown != null ? eur(fromShown) : quoteBusy ? '…' : '—'}</b>{legKm != null && <small className="muted">for {legKm} km</small>}</div>
+							<PromoBox {...promoProps} total={fromPrice} off={null} note={promo ? 'Taken off every car in the next step. Transfers are included in this code.' : undefined} />
+						</>
 					)}
 					{!phone && step !== 3 && (
 						<button type="button" className="btn-main" onClick={next} disabled={step === 1 ? quoteBusy && !q : !car}>
@@ -893,7 +936,7 @@ export default function TransferApp() {
 			</div>
 			{phone && (
 				<div className="pbar">
-					<span className="two"><small>{step === 1 ? 'From' : 'Total'}</small><b className="num">{step === 1 ? (fromPrice != null ? eur(fromPrice) : '—') : total != null ? eur(total) : '—'}</b></span>
+					<span className="two"><small>{step === 1 ? 'From' : 'Total'}</small><b className="num">{step === 1 ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b></span>
 					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 2 && !car)}>
 						{step === 1 ? 'Choose your car' : step === 2 ? 'Next: your details' : sending ? (pay ? 'Opening…' : 'Sending…') : pay && amountNow != null ? `Pay ${eur(amountNow)}` : 'Send request'}
 						<Ic n={step === 3 ? (pay ? 'Lock1' : 'Send2') : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={16} />

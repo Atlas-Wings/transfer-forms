@@ -2,7 +2,7 @@
 import {
 	Add, Airplane, ArrowDown2, ArrowLeft, ArrowLeft2, ArrowRight, ArrowRight2, ArrowSwapHorizontal, ArrowSwapVertical, Bag2, Briefcase, Building, Building4,
 	Calendar, Car, Clock, CloseCircle, Danger, Flag, Gps, Happyemoji, House2, InfoCircle, Location, Lock1, Map1, Minus, PauseCircle, Profile2User,
-	Routing2, SearchNormal1, Send2, ShieldTick, Star1, TagRight, TickCircle, Tree, Wallet2, Whatsapp, Wifi, Wind,
+	Routing2, SearchNormal1, Send2, ShieldTick, Star1, TagRight, TicketDiscount, TickCircle, Tree, Wallet2, Whatsapp, Wifi, Wind,
 } from 'iconsax-react';
 import type { ComponentType, CSSProperties } from 'react';
 
@@ -10,7 +10,7 @@ type IconProps = { variant?: string; size?: number | string; color?: string; cla
 const ICONS = {
 	Add, Airplane, ArrowDown2, ArrowLeft, ArrowLeft2, ArrowRight, ArrowRight2, ArrowSwapHorizontal, ArrowSwapVertical, Bag2, Briefcase, Building, Building4,
 	Calendar, Car, Clock, CloseCircle, Danger, Flag, Gps, Happyemoji, House2, InfoCircle, Location, Lock1, Map1, Minus, PauseCircle, Profile2User,
-	Routing2, SearchNormal1, Send2, ShieldTick, Star1, TagRight, TickCircle, Tree, Wallet2, Whatsapp, Wifi, Wind,
+	Routing2, SearchNormal1, Send2, ShieldTick, Star1, TagRight, TicketDiscount, TickCircle, Tree, Wallet2, Whatsapp, Wifi, Wind,
 } as unknown as Record<string, ComponentType<IconProps>>;
 export type IconName = keyof typeof ICONS;
 
