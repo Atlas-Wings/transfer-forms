@@ -1,6 +1,7 @@
 // Atlas Wings public TRANSFER form (transfer.atlaswings.ma). Ported from the approved design
 // (design/transfer-form/public, owner 14 Dec 2026). 3 steps: Trip · Car · Details → "Pay €X" (Stripe, batch 11) or "Send request".
 // Prices in EUR, by distance, always from the server's quote (design/transfer-form/api-contract.md).
+import { applyLook, devLook, parseLook } from '../../lib/appearance';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cancelPayment, getPaymentStatus, getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
 import { captureArrival, type Arrival } from '../../lib/arrival';
@@ -218,6 +219,9 @@ export default function TransferApp() {
 		getSettings(arrival.current.brand).then((r) => {
 			setLoad(r);
 			if (r.status !== 'ok') return;
+			// Batch 16c: the brand's look (accent, size, font) on the page, and kept for the next visit (no flash).
+			const sx = r.settings as TransferSettings & { formSettings?: { appearance?: unknown } };
+			applyLook({ ...parseLook(sx.appearance ?? sx.formSettings?.appearance), ...devLook() }, arrival.current.brand ?? null);
 			// Coming back from Stripe with our saved trip: put it back (the quote is asked again for the summary).
 			if (ret && saved && saved.refs.reference === ret.ref) {
 				setTrip(saved.trip);

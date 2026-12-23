@@ -30,6 +30,8 @@ export interface Extra {
 
 /** GET /api/public/transfer/settings */
 export interface TransferSettings {
+	/** Batch 16c: {accent "#RRGGBB", size 90|100|110, font} (lib/appearance.ts); left out = today's look. */
+	appearance?: { accent?: string; size?: number; font?: string } | null;
 	brand: { name: string; websiteUrl: string | null };
 	currency: 'EUR';
 	types: TransferType[];

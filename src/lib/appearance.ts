@@ -1,0 +1,69 @@
+// Batch 16c (owner): the form's look comes from the transfer settings → appearance (same as book.atlaswings.ma) {accent "#RRGGBB", size 90 | 100 | 110,
+// font}. Defaults = the form as it was (teal, 90 %, Plus Jakarta Sans).
+// - size: real sizes, not zoom. transfer.css gives every size as calc(N * var(--u)), N = its size at 90 %, and
+//   --u = 1px × (--s / .9); so 100 % and 110 % are true layouts. Hairlines and breakpoints don't scale.
+// - accent: --accent; every brand colour is mixed from it in the CSS (color-mix). Red, the hold red and the
+//   WhatsApp green stay fixed.
+// - font: the six families are self-hosted (@fontsource, no Google request); a browser downloads only the one used.
+// Before the first paint, Layout.astro's inline script puts back the last look this browser saw for the brand
+// (localStorage), so a returning visitor sees no flash of the default teal or font.
+
+export type FontKey = 'jakarta' | 'inter' | 'dm-sans' | 'manrope' | 'poppins' | 'outfit';
+export type SizeKey = 90 | 100 | 110;
+export interface Look { accent: string; size: SizeKey; font: FontKey }
+
+export const DEFAULT_LOOK: Look = { accent: '#008768', size: 90, font: 'jakarta' };
+/** The CSS family of each font (the @fontsource names). */
+export const FONTS: Record<FontKey, string> = {
+	jakarta: "'Plus Jakarta Sans Variable'",
+	inter: "'Inter Variable'",
+	'dm-sans': "'DM Sans Variable'",
+	manrope: "'Manrope Variable'",
+	poppins: "'Poppins'",
+	outfit: "'Outfit Variable'",
+};
+/** localStorage key (per brand) of the last look; Layout.astro's inline script reads the same key. */
+export const LOOK_KEY = 'aw-look:';
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const isFont = (f: unknown): f is FontKey => typeof f === 'string' && f in FONTS;
+const isSize = (n: unknown): n is SizeKey => n === 90 || n === 100 || n === 110;
+
+/** The server's appearance (or anything): each part checked, a bad or missing part = its default. */
+export function parseLook(raw: unknown): Look {
+	const a = (raw ?? {}) as { accent?: unknown; size?: unknown; font?: unknown };
+	const size = typeof a.size === 'string' ? Number(a.size) : a.size;
+	return {
+		accent: typeof a.accent === 'string' && HEX.test(a.accent) ? a.accent.toLowerCase() : DEFAULT_LOOK.accent,
+		size: isSize(size) ? size : DEFAULT_LOOK.size,
+		font: isFont(a.font) ? a.font : DEFAULT_LOOK.font,
+	};
+}
+
+/** Dev only: ?mock_accent=%23c2410c&mock_size=110&mock_font=poppins (each one alone works too). */
+export function devLook(): Partial<Look> {
+	if (!import.meta.env.DEV || typeof location === 'undefined') return {};
+	const q = new URLSearchParams(location.search);
+	const p = parseLook({ accent: q.get('mock_accent'), size: q.get('mock_size'), font: q.get('mock_font') });
+	return { ...(q.get('mock_accent') && HEX.test(q.get('mock_accent')!) ? { accent: p.accent } : {}), ...(q.has('mock_size') && isSize(Number(q.get('mock_size'))) ? { size: p.size } : {}), ...(isFont(q.get('mock_font')) ? { font: p.font } : {}) };
+}
+
+/** Puts the look on <html> (--accent, --s, --font) and keeps it for the next visit of this brand. */
+export function applyLook(look: Look, brandKey?: string | null): void {
+	if (typeof document === 'undefined') return;
+	const r = document.documentElement.style;
+	r.setProperty('--accent', look.accent);
+	r.setProperty('--s', String(look.size / 100));
+	r.setProperty('--font', FONTS[look.font]);
+	// The brand's own key, and "_" = the last look seen (a link without aw_brand).
+	try { const v = JSON.stringify(look); if (brandKey) localStorage.setItem(LOOK_KEY + brandKey, v); localStorage.setItem(LOOK_KEY + '_', v); } catch { /* storage blocked */ }
+}
+
+/** The look on <html> now (the Stripe fields can't read our CSS: they get it as values). */
+export function currentLook(): Look {
+	if (typeof document === 'undefined') return DEFAULT_LOOK;
+	const cs = getComputedStyle(document.documentElement);
+	const s = Number(cs.getPropertyValue('--s').trim());
+	const font = (Object.keys(FONTS) as FontKey[]).find((k) => FONTS[k] === cs.getPropertyValue('--font').trim().replace(/"/g, "'"));
+	return parseLook({ accent: cs.getPropertyValue('--accent').trim(), size: Number.isFinite(s) ? Math.round(s * 100) : 90, font });
+}
