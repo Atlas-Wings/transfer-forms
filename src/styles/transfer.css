@@ -357,3 +357,6 @@ textarea::-webkit-scrollbar-track { margin-block: 5px; } textarea::-webkit-scrol
 :is(.tp-h, .ccl-list, .sheet, .pop, .ccl)::-webkit-scrollbar-track { margin-block: 5.5px; }
 @supports not (-moz-appearance: none) { * { scrollbar-width: auto !important; scrollbar-color: auto !important; } }
 @supports (-moz-appearance: none) { * { scrollbar-width: thin; scrollbar-color: var(--aw-scroll-thumb) transparent; } }
+/* Owner, 22 Dec: a counter under every textarea ("0/500"): muted, amber near the limit (90 %), red at it. */
+.tf .cnt { display: block; margin-top: 5px; text-align: right; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tf .cnt.near { color: #b45309; font-weight: 600; } .tf .cnt.max { color: var(--bad); font-weight: 600; }

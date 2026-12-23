@@ -181,6 +181,9 @@ function CarArt({ v }: { v: Pick<QuoteVehicle, 'capacity' | 'imageUrl' | 'name'>
 }
 
 // ---------------- the app ----------------
+/** The server's limit for "Note for the driver" (POST /api/public/transfers: note > 500 → reasons.note too_long). */
+const NOTE_MAX = 500;
+
 export default function TransferApp() {
 	const phone = useIsPhone();
 	const arrival = useRef<Arrival>({ brand: null, channel: {} });
@@ -355,7 +358,7 @@ export default function TransferApp() {
 	if (!who.number.trim()) errs3.phone = 'Enter your phone number.';
 	else if (!e164) errs3.phone = 'This number does not look right for this country.';
 	if (!EMAIL.test(who.email.trim())) errs3.email = 'Enter a valid email.';
-	if (who.note.length > 500) errs3.note = '500 characters at most.';
+	if (who.note.length > NOTE_MAX) errs3.note = `${NOTE_MAX} characters at most.`;
 	const [tried3, setTried3] = useState(false);
 
 	const go = useCallback((n: 1 | 2 | 3) => { setStep(n); setPop(''); setPin(null); window.scrollTo({ top: 0 }); }, []);
@@ -698,7 +701,9 @@ export default function TransferApp() {
 				</div>
 				<div className={`f${bad3('note') ? ' bad' : ''}`}>
 					<label htmlFor="tf-note">Note for the driver<small>Optional · e.g. a child seat for a 2-year-old, a wheelchair</small></label>
-					<textarea id="tf-note" className="in area" value={who.note} onChange={(e) => setWho({ ...who, note: e.target.value })} placeholder="Anything your driver should know" maxLength={520} />
+					<textarea id="tf-note" className="in area" value={who.note} onChange={(e) => setWho({ ...who, note: e.target.value.slice(0, NOTE_MAX) })} placeholder="Anything your driver should know" maxLength={NOTE_MAX} aria-describedby="tf-note-n" />
+					{/* Owner, 22 Dec: a counter under every textarea ("0/500"), amber near the limit, red at it. */}
+					<small id="tf-note-n" className={`cnt${who.note.length >= NOTE_MAX ? ' max' : who.note.length >= NOTE_MAX * 0.9 ? ' near' : ''}`} aria-live="polite">{who.note.length}/{NOTE_MAX}</small>
 					{bad3('note') && <Err>{bad3('note')}</Err>}
 				</div>
 				{/* Anti-spam: a field people never see (bots fill it). */}
