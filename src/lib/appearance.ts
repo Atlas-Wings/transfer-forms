@@ -11,9 +11,12 @@
 export type FontKey = 'jakarta' | 'inter' | 'dm-sans' | 'manrope' | 'poppins' | 'outfit';
 /** Owner, 23 Dec: any size from 50 to 150 %, in steps of 5 (was 90 | 100 | 110). */
 export type SizeKey = number;
-export interface Look { accent: string; size: SizeKey; font: FontKey }
+/** Owner, 23 Dec: the header shows the logo and the brand name (default), or the logo only (the name stays for
+ *  screen readers, visually hidden). Put on <html data-header>; the CSS hides the name. */
+export type HeaderKey = 'logo_name' | 'logo_only';
+export interface Look { accent: string; size: SizeKey; font: FontKey; header: HeaderKey }
 
-export const DEFAULT_LOOK: Look = { accent: '#008768', size: 90, font: 'jakarta' };
+export const DEFAULT_LOOK: Look = { accent: '#008768', size: 90, font: 'jakarta', header: 'logo_name' };
 /** The CSS family of each font (the @fontsource names). */
 export const FONTS: Record<FontKey, string> = {
 	jakarta: "'Plus Jakarta Sans Variable'",
@@ -32,21 +35,22 @@ const isSize = (n: unknown): n is SizeKey => typeof n === 'number' && Number.isI
 
 /** The server's appearance (or anything): each part checked, a bad or missing part = its default. */
 export function parseLook(raw: unknown): Look {
-	const a = (raw ?? {}) as { accent?: unknown; size?: unknown; font?: unknown };
+	const a = (raw ?? {}) as { accent?: unknown; size?: unknown; font?: unknown; header?: unknown };
 	const size = typeof a.size === 'string' ? Number(a.size) : a.size;
 	return {
 		accent: typeof a.accent === 'string' && HEX.test(a.accent) ? a.accent.toLowerCase() : DEFAULT_LOOK.accent,
 		size: isSize(size) ? size : DEFAULT_LOOK.size,
 		font: isFont(a.font) ? a.font : DEFAULT_LOOK.font,
+		header: a.header === 'logo_only' ? 'logo_only' : 'logo_name', // unknown → the default
 	};
 }
 
-/** Dev only: ?mock_accent=%23c2410c&mock_size=110&mock_font=poppins (each one alone works too). */
+/** Dev only: ?mock_accent=%23c2410c&mock_size=110&mock_font=poppins&mock_header=logo_only (each one alone works too). */
 export function devLook(): Partial<Look> {
 	if (!import.meta.env.DEV || typeof location === 'undefined') return {};
 	const q = new URLSearchParams(location.search);
 	const p = parseLook({ accent: q.get('mock_accent'), size: q.get('mock_size'), font: q.get('mock_font') });
-	return { ...(q.get('mock_accent') && HEX.test(q.get('mock_accent')!) ? { accent: p.accent } : {}), ...(q.has('mock_size') && isSize(Number(q.get('mock_size'))) ? { size: p.size } : {}), ...(isFont(q.get('mock_font')) ? { font: p.font } : {}) };
+	return { ...(q.get('mock_accent') && HEX.test(q.get('mock_accent')!) ? { accent: p.accent } : {}), ...(q.has('mock_size') && isSize(Number(q.get('mock_size'))) ? { size: p.size } : {}), ...(isFont(q.get('mock_font')) ? { font: p.font } : {}), ...(q.get('mock_header') === 'logo_only' || q.get('mock_header') === 'logo_name' ? { header: q.get('mock_header') as HeaderKey } : {}) };
 }
 
 /** Puts the look on <html> (--accent, --s, --font) and keeps it for the next visit of this brand. */
@@ -56,6 +60,7 @@ export function applyLook(look: Look, brandKey?: string | null): void {
 	r.setProperty('--accent', look.accent);
 	r.setProperty('--s', String(look.size / 100));
 	r.setProperty('--font', FONTS[look.font]);
+	document.documentElement.dataset.header = look.header;
 	// The brand's own key, and "_" = the last look seen (a link without aw_brand).
 	try { const v = JSON.stringify(look); if (brandKey) localStorage.setItem(LOOK_KEY + brandKey, v); localStorage.setItem(LOOK_KEY + '_', v); } catch { /* storage blocked */ }
 }
@@ -66,5 +71,5 @@ export function currentLook(): Look {
 	const cs = getComputedStyle(document.documentElement);
 	const s = Number(cs.getPropertyValue('--s').trim());
 	const font = (Object.keys(FONTS) as FontKey[]).find((k) => FONTS[k] === cs.getPropertyValue('--font').trim().replace(/"/g, "'"));
-	return parseLook({ accent: cs.getPropertyValue('--accent').trim(), size: Number.isFinite(s) ? Math.round(s * 100) : 90, font });
+	return parseLook({ accent: cs.getPropertyValue('--accent').trim(), size: Number.isFinite(s) ? Math.round(s * 100) : 90, font, header: document.documentElement.dataset.header });
 }

@@ -415,3 +415,6 @@ textarea::-webkit-scrollbar-track { margin-block: calc(5 * var(--u)); } textarea
   .tf .pbar .btn-main > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 767px) { .tf .f, .tf .in, .tf .det > *, .tf .det .grid > *, .tf .row2 > * { min-width: 0; } }
+
+/* Owner, 23 Dec: appearance.header "logo_only" = the logo without the brand name; the name stays for screen readers. */
+html[data-header=logo_only] .top .brand > .two {position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
