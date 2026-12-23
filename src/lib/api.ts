@@ -105,13 +105,15 @@ export const isSendError = (e: unknown): e is SendError => typeof e === 'object'
 
 /** Batch 17: the server's reason a code doesn't work ({error: reason} or {error: "promo_invalid", reason}). */
 export function promoError(b: Record<string, unknown> | null, code: string, email?: string | null): PromoError {
-	const REASONS = ['unknown', 'expired', 'not_for_this_trip', 'minimum_not_reached', 'already_used', 'used_up', 'inactive'] as const;
+	const REASONS = ['unknown', 'inactive', 'not_started', 'expired', 'used_up', 'not_for_this_trip', 'minimum_not_reached', 'already_used'] as const;
 	const raw = String(b?.error === 'promo_invalid' ? b?.reason : b?.error ?? '');
 	const reason = (REASONS as readonly string[]).includes(raw) ? (raw as PromoError['reason']) : raw ? 'unknown' : 'failed';
 	const min = Number(b?.min ?? b?.minimum ?? b?.minOrderTotal);
-	const until = typeof (b?.until ?? b?.validUntil) === 'string' ? String(b?.until ?? b?.validUntil) : null;
+	// Final API (23 Dec): {reason, min?}; validUntil / validFrom when Backend adds them.
+	const until = typeof (b?.validUntil ?? b?.until) === 'string' ? String(b?.validUntil ?? b?.until) : null;
+	const from = typeof (b?.validFrom ?? b?.from) === 'string' ? String(b?.validFrom ?? b?.from) : null;
 	const appliesTo = typeof b?.appliesTo === 'string' ? String(b.appliesTo).slice(0, 80) : null;
-	return { reason, code: String(b?.code ?? code).toUpperCase(), min: Number.isFinite(min) && min > 0 ? min : null, until, appliesTo, email: email ?? null };
+	return { reason, code: String(b?.code ?? code).toUpperCase(), min: Number.isFinite(min) && min > 0 ? min : null, until, from, appliesTo, email: email ?? null };
 }
 
 /** Batch 17: POST /api/public/promo/check?brand=… (kind "transfer") → the promo or why it doesn't work. */
@@ -124,7 +126,8 @@ export async function checkPromo(brand: string | null, body: PromoCheck): Promis
 		return { ok: false, error: { reason: 'failed', code: body.code } };
 	}
 	const b = await json(res);
-	if (res.ok && b && (b.type === 'percent' || b.type === 'fixed') && Number(b.value) > 0) return { ok: true, promo: { code: String(b.code ?? body.code).toUpperCase(), type: b.type, value: Number(b.value) } };
+	if (res.ok && b && (b.type === 'percent' || b.type === 'fixed') && Number(b.value) > 0) return { ok: true, promo: { code: String(b.code ?? body.code).toUpperCase(), type: b.type, value: Number(b.value), ...(Number.isFinite(Number(b.discount)) ? { discount: Number(b.discount), forTotal: body.total } : {}) } };
+	if (res.status === 429) return { ok: false, error: { reason: 'too_many', code: body.code } };
 	if (res.status === 409 || res.status === 400 || res.status === 404) return { ok: false, error: promoError(b, body.code, body.email) };
 	return { ok: false, error: { reason: 'failed', code: body.code } };
 }

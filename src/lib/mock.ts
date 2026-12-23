@@ -181,7 +181,9 @@ export async function mockCheckPromo(b: PromoCheck): Promise<{ ok: true; promo: 
 	if (code === 'WELCOME10' && b.email) return fail('already_used', { email: b.email });
 	if (code === 'FULL') return fail('used_up');
 	if (code === 'PAUSED') return fail('inactive');
-	if (code === 'TENOFF') return { ok: true, promo: { code, type: 'fixed', value: 10 } };
-	if (['SUMMER10', 'BIG20', 'WELCOME10'].includes(code)) return { ok: true, promo: { code, type: 'percent', value: 10 } };
+	if (code === 'NOTYET') return fail('not_started');
+	// Like the server: the discount on the total sent (half-up to cents; a fixed amount at most the total).
+	if (code === 'TENOFF') return { ok: true, promo: { code, type: 'fixed', value: 10, discount: Math.min(10, b.total), forTotal: b.total } };
+	if (['SUMMER10', 'BIG20', 'WELCOME10'].includes(code)) return { ok: true, promo: { code, type: 'percent', value: 10, discount: Math.round(b.total * 10 + 1e-6) / 100, forTotal: b.total } };
 	return fail('unknown');
 }

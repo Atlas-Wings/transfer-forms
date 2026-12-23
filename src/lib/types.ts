@@ -175,8 +175,10 @@ export type SendError =
 	| { kind: 'failed' };
 
 /** Batch 17 (design/batch-17/promo-codes-contract.md): a promo code the server accepted. */
-export interface Promo { code: string; type: 'percent' | 'fixed'; value: number }
+export interface Promo { code: string; type: 'percent' | 'fixed'; value: number;
+	/** The server's discount for `forTotal` (used while the total is the one checked; else worked out like the server). */
+	discount?: number; forTotal?: number }
 /** POST /api/public/promo/check body, kind "transfer". */
-export interface PromoCheck { code: string; kind: 'transfer'; transferType?: string; date?: string; vehicleClassId?: string; email?: string; total: number }
+export interface PromoCheck { code: string; kind: 'transfer'; total: number; email?: string }
 /** Why a code doesn't work (the server's reason), with what the message needs. "failed" = no answer. */
-export type PromoError = { reason: 'unknown' | 'expired' | 'not_for_this_trip' | 'minimum_not_reached' | 'already_used' | 'used_up' | 'inactive' | 'failed'; code: string; min?: number | null; until?: string | null; appliesTo?: string | null; email?: string | null };
+export type PromoError = { reason: 'unknown' | 'inactive' | 'not_started' | 'expired' | 'used_up' | 'not_for_this_trip' | 'minimum_not_reached' | 'already_used' | 'too_many' | 'failed'; code: string; min?: number | null; until?: string | null; from?: string | null; appliesTo?: string | null; email?: string | null };

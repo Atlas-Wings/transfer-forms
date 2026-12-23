@@ -344,9 +344,8 @@ export default function TransferApp() {
 	const amountNow = pay ? (payChoice === 'full' ? payNow!.full : payNow!.deposit!) : null;
 	const fromPrice = fitting.length ? Math.min(...fitting.map((v) => v.price.total - v.price.extras)) : null;
 	// Batch 17: check the code (Apply), and again (debounced) when the trip, the car or the email changes.
-	const promoBody = (code: string): PromoCheck => ({ code, kind: 'transfer', transferType: trip.type, ...(trip.date ? { date: trip.date } : {}),
-		...(car ? { vehicleClassId: car.vehicleClassId } : {}), ...(step === 3 && EMAIL.test(who.email.trim()) ? { email: who.email.trim() } : {}),
-		total: car ? car.price.total : fromPrice ?? 0 });
+	// Final API: {code, kind, total (before the promo), email?}.
+	const promoBody = (code: string): PromoCheck => ({ code, kind: 'transfer', total: car ? car.price.total : fromPrice ?? 0, ...(step === 3 && EMAIL.test(who.email.trim()) ? { email: who.email.trim() } : {}) });
 	const applyPromo = async (code: string): Promise<PromoError | null> => {
 		const r = await checkPromo(arrival.current.brand, promoBody(code));
 		if (r.ok) { setPromo(r.promo); setPromoErr(null); return null; }
@@ -354,7 +353,7 @@ export default function TransferApp() {
 		return r.error;
 	};
 	const removePromo = () => { setPromo(null); setPromoErr(null); };
-	const promoKey = promo ? JSON.stringify([promo.code, trip.type, trip.date, car?.vehicleClassId ?? null, car?.price.total ?? fromPrice, step === 3 && EMAIL.test(who.email.trim()) ? who.email.trim().toLowerCase() : '']) : '';
+	const promoKey = promo ? JSON.stringify([promo.code, car?.price.total ?? fromPrice, step === 3 && EMAIL.test(who.email.trim()) ? who.email.trim().toLowerCase() : '']) : '';
 	useEffect(() => {
 		if (!promoKey || !promo) return;
 		const code = promo.code;

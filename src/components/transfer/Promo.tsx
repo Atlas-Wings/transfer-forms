@@ -9,8 +9,11 @@ import { Ic } from './Icon';
  *  total (the car + extras). */
 export function promoOff(total: number, p: Promo | null | undefined): number {
 	if (!p || !(total > 0)) return 0;
-	const off = p.type === 'percent' ? Math.round(total * Math.min(100, Math.max(0, p.value))) / 100 : Math.max(0, p.value);
-	return Math.min(total, Math.round(off * 100) / 100);
+	// The server's discount while the total is the one it was checked with.
+	if (p.discount != null && p.forTotal != null && Math.abs(p.forTotal - total) < 0.005) return Math.min(total, p.discount);
+	// Else like the server: percent of the total, half-up to cents; a fixed amount, at most the total.
+	const off = p.type === 'percent' ? Math.round(total * Math.min(100, Math.max(0, p.value)) + 1e-6) / 100 : Math.round(Math.max(0, p.value) * 100) / 100;
+	return Math.min(total, off);
 }
 export const afterPromo = (total: number, p: Promo | null | undefined): number => Math.round((total - promoOff(total, p)) * 100) / 100;
 
@@ -19,12 +22,13 @@ const promoDate = (iso: string) => { const d = new Date(`${iso.slice(0, 10)}T12:
 /** The error under the field: the text before and after the code (shown in bold). */
 function errText(e: PromoError, money: (n: number) => string, total: number | null): [string, string] {
 	switch (e.reason) {
+		case 'not_started': return ['', e.from ? ` starts on ${promoDate(e.from)}.` : " isn't active yet."];
+		case 'too_many': return ['Too many tries. Wait a few minutes, then try ', ' again.'];
 		case 'expired': return ['', e.until ? ` ended on ${promoDate(e.until)}.` : ' has ended.'];
 		case 'not_for_this_trip': return ['', ` is not for this trip.${e.appliesTo ? ` It works on ${e.appliesTo} only.` : ''}`];
 		case 'minimum_not_reached': return ['', e.min ? ` needs a total of ${money(e.min)} or more.${total !== null ? ` Your total is ${money(total)}.` : ''}` : ' needs a higher total.'];
 		case 'already_used': return ['', ` was already used${e.email ? ` with ${e.email}` : ''}. It works once per email.`];
-		case 'used_up': return ['', ' has been used as many times as it can be.'];
-		case 'inactive': return ['', ' is not active right now.'];
+		case 'used_up': return ['', ' has been used up.'];
 		case 'failed': return ['We could not check ', '. Check your connection and try again.'];
 		default: return ["We don't know the code ", '. Check the spelling.'];
 	}
