@@ -783,7 +783,7 @@ export default function TransferApp() {
 							</span>
 						</p>
 					)}
-					<small className="pay-note"><Ic n="Clock" size={12.5} />Your car is held for {rule?.timeToPayMinutes ?? 30} minutes while you pay. Your booking is confirmed as soon as the payment goes through.</small>
+					<small className="pay-note"><Ic n="Clock" size={12.5} />Your car is held for {rule?.timeToPayMinutes ?? 30} minutes while you pay.</small>
 				</section>
 			) : (
 				<section className="card pay-later">
@@ -859,7 +859,7 @@ export default function TransferApp() {
 				<main className="done">
 					{back.ok ? <span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span> : <span className="done-ic off"><Ic n="InfoCircle" size={39.5} /></span>}
 					<h1>{back.ok ? 'Thank you' : 'Payment cancelled'}</h1>
-					<p>{back.ok ? 'Your payment went through. We send you a confirmation by email.' : 'Nothing was charged. You can pay later with the same link.'}</p>
+					<p>{back.ok ? "We've received your payment. We'll confirm your booking by email and WhatsApp soon." : 'Nothing was charged. You can pay later with the same link.'}</p>
 					<div className="ref"><small>Your reference</small><b className="mono">{back.ref}</b></div>
 					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />Book a transfer</button>
 				</main>
@@ -891,13 +891,12 @@ export default function TransferApp() {
 				<Top step="done" phone={phone} brand={brand} />
 				<main className="done">
 					<span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span>
-					<h1>{booked ? 'Booked' : 'Request sent'}</h1>
+					{/* Owner, 23 Dec: never "Booked" or "confirmed": the team confirms the request. */}
+					<h1>Request received</h1>
 					<p>
 						{booked
-							? paid === 'late'
-								? `Thank you${first ? `, ${first}` : ''}. Your payment is being confirmed: you get the confirmation by email in a few minutes.`
-								: `Thank you${first ? `, ${first}` : ''}. Your payment went through and your transfer is confirmed. We sent the details by email.`
-							: S.texts.thankYou || `Thank you, ${first}. We check a ${car?.name.toLowerCase() ?? 'car'} for your trip and confirm by email or WhatsApp, usually within 1 hour.`}
+							? `Thank you${first ? `, ${first}` : ''}. We've received your request and your payment${paidAmount != null ? ` of ${eur(paidAmount)}` : ''}. We'll confirm your booking by email and WhatsApp soon.`
+							: S.texts.thankYou || `Thank you${first ? `, ${first}` : ''}. We've received your request. We'll confirm it by email and WhatsApp soon.`}
 					</p>
 					<div className="ref"><small>Your reference</small><b className="mono">{sent.reference}</b>{sent.returnReference && <><small>Return</small><b className="mono">{sent.returnReference}</b></>}</div>
 					<div className="d-card">
@@ -908,7 +907,7 @@ export default function TransferApp() {
 							<li><Ic n="Car" size={14.5} />{car?.name} · {peopleText}</li>
 							<li><Ic n="Wallet2" size={14.5} />{booked && paidAmount != null ? <>Paid {eur(paidAmount)}{total != null && total - paidAmount > 0 ? ` · ${eur(Math.round((total - paidAmount) * 100) / 100)} on the day` : ''}</> : <>{total != null && eur(total)} · nothing paid yet</>}</li>
 						</ul>
-						<div className="d-next"><b>What happens next</b><ol><li>{booked ? 'Your confirmation email is on its way.' : 'We confirm your booking by email.'}</li><li>The day before, you get your driver's name and phone.</li><li>Your driver waits for you{atAirport ? ' with a name sign' : ''}.</li></ol></div>
+						<div className="d-next"><b>What happens next</b><ol><li>We check your request and confirm it.</li><li>The day before, you get your driver's name and phone.</li><li>Your driver waits for you{atAirport ? ' with a name sign' : ''}.</li></ol></div>
 					</div>
 					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />Book another transfer</button>
 				</main>
