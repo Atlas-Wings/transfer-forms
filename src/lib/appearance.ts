@@ -14,9 +14,16 @@ export type SizeKey = number;
 /** Owner, 23 Dec: the header shows the logo and the brand name (default), or the logo only (the name stays for
  *  screen readers, visually hidden). Put on <html data-header>; the CSS hides the name. */
 export type HeaderKey = 'logo_name' | 'logo_only';
-export interface Look { accent: string; size: SizeKey; font: FontKey; header: HeaderKey }
+/** Owner, 23 Dec: corners "sharp" | "soft" (= the radii as they were) | "round" (larger, pill buttons): <html
+ *  data-corners>, the CSS multiplies every radius by --rk. Background "white" | "warm" | "grey" (the page; cards stay
+ *  white): <html data-bg>; null = the form's own (booking white, transfer warm). */
+export type CornersKey = 'sharp' | 'soft' | 'round';
+export type BgKey = 'white' | 'warm' | 'grey';
+export interface Look { accent: string; size: SizeKey; font: FontKey; header: HeaderKey; corners: CornersKey; background: BgKey | null }
 
-export const DEFAULT_LOOK: Look = { accent: '#008768', size: 90, font: 'jakarta', header: 'logo_name' };
+export const DEFAULT_LOOK: Look = { accent: '#008768', size: 90, font: 'jakarta', header: 'logo_name', corners: 'soft', background: null };
+const CORNERS: readonly string[] = ['sharp', 'soft', 'round'];
+const BGS: readonly string[] = ['white', 'warm', 'grey'];
 /** The CSS family of each font (the @fontsource names). */
 export const FONTS: Record<FontKey, string> = {
 	jakarta: "'Plus Jakarta Sans Variable'",
@@ -35,22 +42,25 @@ const isSize = (n: unknown): n is SizeKey => typeof n === 'number' && Number.isI
 
 /** The server's appearance (or anything): each part checked, a bad or missing part = its default. */
 export function parseLook(raw: unknown): Look {
-	const a = (raw ?? {}) as { accent?: unknown; size?: unknown; font?: unknown; header?: unknown };
+	const a = (raw ?? {}) as { accent?: unknown; size?: unknown; font?: unknown; header?: unknown; corners?: unknown; background?: unknown };
 	const size = typeof a.size === 'string' ? Number(a.size) : a.size;
 	return {
 		accent: typeof a.accent === 'string' && HEX.test(a.accent) ? a.accent.toLowerCase() : DEFAULT_LOOK.accent,
 		size: isSize(size) ? size : DEFAULT_LOOK.size,
 		font: isFont(a.font) ? a.font : DEFAULT_LOOK.font,
 		header: a.header === 'logo_only' ? 'logo_only' : 'logo_name', // unknown → the default
+		corners: typeof a.corners === 'string' && CORNERS.includes(a.corners) ? (a.corners as CornersKey) : 'soft',
+		background: typeof a.background === 'string' && BGS.includes(a.background) ? (a.background as BgKey) : null,
 	};
 }
 
-/** Dev only: ?mock_accent=%23c2410c&mock_size=110&mock_font=poppins&mock_header=logo_only (each one alone works too). */
+/** Dev only: ?mock_accent=%23c2410c&mock_size=110&mock_font=poppins&mock_header=logo_only&mock_corners=round&mock_bg=grey
+ *  (each one alone works too). */
 export function devLook(): Partial<Look> {
 	if (!import.meta.env.DEV || typeof location === 'undefined') return {};
 	const q = new URLSearchParams(location.search);
 	const p = parseLook({ accent: q.get('mock_accent'), size: q.get('mock_size'), font: q.get('mock_font') });
-	return { ...(q.get('mock_accent') && HEX.test(q.get('mock_accent')!) ? { accent: p.accent } : {}), ...(q.has('mock_size') && isSize(Number(q.get('mock_size'))) ? { size: p.size } : {}), ...(isFont(q.get('mock_font')) ? { font: p.font } : {}), ...(q.get('mock_header') === 'logo_only' || q.get('mock_header') === 'logo_name' ? { header: q.get('mock_header') as HeaderKey } : {}) };
+	return { ...(q.get('mock_accent') && HEX.test(q.get('mock_accent')!) ? { accent: p.accent } : {}), ...(q.has('mock_size') && isSize(Number(q.get('mock_size'))) ? { size: p.size } : {}), ...(isFont(q.get('mock_font')) ? { font: p.font } : {}), ...(q.get('mock_header') === 'logo_only' || q.get('mock_header') === 'logo_name' ? { header: q.get('mock_header') as HeaderKey } : {}), ...(CORNERS.includes(q.get('mock_corners') ?? '') ? { corners: q.get('mock_corners') as CornersKey } : {}), ...(BGS.includes(q.get('mock_bg') ?? '') ? { background: q.get('mock_bg') as BgKey } : {}) };
 }
 
 /** Puts the look on <html> (--accent, --s, --font) and keeps it for the next visit of this brand. */
@@ -60,7 +70,10 @@ export function applyLook(look: Look, brandKey?: string | null): void {
 	r.setProperty('--accent', look.accent);
 	r.setProperty('--s', String(look.size / 100));
 	r.setProperty('--font', FONTS[look.font]);
-	document.documentElement.dataset.header = look.header;
+	const h = document.documentElement;
+	h.dataset.header = look.header;
+	h.dataset.corners = look.corners;
+	if (look.background) h.dataset.bg = look.background; else delete h.dataset.bg;
 	// The brand's own key, and "_" = the last look seen (a link without aw_brand).
 	try { const v = JSON.stringify(look); if (brandKey) localStorage.setItem(LOOK_KEY + brandKey, v); localStorage.setItem(LOOK_KEY + '_', v); } catch { /* storage blocked */ }
 }
@@ -71,5 +84,5 @@ export function currentLook(): Look {
 	const cs = getComputedStyle(document.documentElement);
 	const s = Number(cs.getPropertyValue('--s').trim());
 	const font = (Object.keys(FONTS) as FontKey[]).find((k) => FONTS[k] === cs.getPropertyValue('--font').trim().replace(/"/g, "'"));
-	return parseLook({ accent: cs.getPropertyValue('--accent').trim(), size: Number.isFinite(s) ? Math.round(s * 100) : 90, font, header: document.documentElement.dataset.header });
+	return parseLook({ accent: cs.getPropertyValue('--accent').trim(), size: Number.isFinite(s) ? Math.round(s * 100) : 90, font, header: document.documentElement.dataset.header, corners: document.documentElement.dataset.corners, background: document.documentElement.dataset.bg });
 }
