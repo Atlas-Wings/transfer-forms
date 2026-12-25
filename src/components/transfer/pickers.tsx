@@ -1,7 +1,7 @@
 // Pickers of the transfer form: the From/To place field (airport or golf list, or an address search),
 // the date grid, the time grid (15-min steps) and the phone country list (as book.atlaswings.ma v4, no EH).
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { HAS_GOOGLE, resolvePlace, searchPlaces, type Suggestion } from '../../lib/maps';
+import { resolvePlace, searchPlaces, useGoogle, usingGoogle, type Suggestion } from '../../lib/maps';
 import { countries, countryOf } from '../../lib/phone';
 import { Ic, type IconName } from './Icon';
 
@@ -124,12 +124,15 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 	const [editing, setEditing] = useState(false);
 	const input = useRef<HTMLInputElement>(null);
 	const isList = !!list;
+	// Google, or OpenStreetMap when there is no key or Google failed in this visit (the typed text stays in `q`).
+	const google = useGoogle();
 
 	useEffect(() => {
-		if (isList || !editing || !HAS_GOOGLE) return;
+		if (!google) { setFound([]); return; }
+		if (isList || !editing) return;
 		const t = setTimeout(() => { searchPlaces(q, near).then(setFound).catch(() => setFound([])); }, 250);
 		return () => clearTimeout(t);
-	}, [q, editing, isList]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [q, editing, isList, google]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const label = side === 'from' ? 'From' : 'To';
 	const dot = <span className={`pl-dot ${side === 'from' ? 'a' : 'b'}`} />;
@@ -166,7 +169,7 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 	const startEdit = () => { setEditing(true); setQ(value?.kind === 'address' ? value.label : ''); setActive(0); p.setOpen(true); setTimeout(() => input.current?.focus(), 0); };
 	const finishText = () => {
 		const t = q.trim();
-		if (!HAS_GOOGLE) onChange(t ? { kind: 'address', label: t, sub: value?.kind === 'address' && value.label === t ? value.sub : 'Address', lat: value?.kind === 'address' ? value.lat : undefined, lng: value?.kind === 'address' ? value.lng : undefined, icon: 'Location' } : null);
+		if (!google) onChange(t ? { kind: 'address', label: t, sub: value?.kind === 'address' && value.label === t ? value.sub : 'Address', lat: value?.kind === 'address' ? value.lat : undefined, lng: value?.kind === 'address' ? value.lng : undefined, icon: 'Location' } : null);
 		setEditing(false);
 		p.setOpen(false);
 	};
@@ -174,6 +177,8 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 		setEditing(false);
 		p.setOpen(false);
 		const r = await resolvePlace(s).catch(() => null);
+		// Google failed on this pick: keep the name the client chose; they drop the pin on the map.
+		if (!r && !usingGoogle()) { onChange({ kind: 'address', label: s.name, sub: 'Address', icon: KIND_ICON[s.kind] }); return; }
 		if (r) onChange({ kind: 'address', label: r.label, sub: r.sub, lat: r.lat, lng: r.lng, placeId: r.placeId, icon: KIND_ICON[s.kind] });
 	};
 	const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -196,8 +201,8 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 							value={q}
 							onChange={(e) => { setQ(e.target.value); setActive(0); }}
 							onKeyDown={onKey}
-							onBlur={() => { if (!HAS_GOOGLE) finishText(); }}
-							placeholder={HAS_GOOGLE ? 'Hotel, riad or address' : 'Type the address'}
+							onBlur={() => { if (!google) finishText(); }}
+							placeholder={google ? 'Hotel, riad or address' : 'Type the address'}
 							aria-label={`${label}: hotel, riad or address`}
 							role="combobox"
 							aria-expanded={found.length > 0}
@@ -214,7 +219,7 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 				</span>
 				<span className="pl-ic"><Ic n={value?.icon ?? 'Location'} size={16} /></span>
 			</div>
-			{editing && (HAS_GOOGLE || q.length > 0) && (
+			{editing && (google || q.length > 0) && (
 				<div className="pop place-pop" role="listbox" id={`${uid}-l`} aria-label={label} onMouseDown={(e) => e.preventDefault()}>
 					{found.map((s, i) => (
 						<button type="button" id={`${uid}-o${i}`} key={s.id} role="option" aria-selected={i === active} className={`pp-r${i === active ? ' on' : ''}`} onMouseMove={() => setActive(i)} onClick={() => void choose(s)}>
@@ -222,11 +227,11 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 							<span className="two"><b>{s.name}</b><small className="muted">{s.sub}</small></span>
 						</button>
 					))}
-					{!HAS_GOOGLE && <div className="pp-note"><Ic n="InfoCircle" size={12.5} />Type the address, then drop a pin on the map.</div>}
+					{!google && <div className="pp-note"><Ic n="InfoCircle" size={12.5} />Type the address, then drop a pin on the map.</div>}
 					<div className="pp-f">
 						<Ic n="Map1" size={13.5} />
-						{HAS_GOOGLE ? "Can't find it?" : 'Then'}{' '}
-						<button type="button" className="lnk" onClick={() => { if (!HAS_GOOGLE) finishText(); else { setEditing(false); p.setOpen(false); if (!value && q.trim()) onChange({ kind: 'address', label: q.trim(), sub: 'Address', icon: 'Location' }); } onDropPin(); }}>
+						{google ? "Can't find it?" : 'Then'}{' '}
+						<button type="button" className="lnk" onClick={() => { if (!google) finishText(); else { setEditing(false); p.setOpen(false); if (!value && q.trim()) onChange({ kind: 'address', label: q.trim(), sub: 'Address', icon: 'Location' }); } onDropPin(); }}>
 							Drop a pin on the map
 						</button>
 					</div>

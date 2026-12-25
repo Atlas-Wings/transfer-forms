@@ -2,11 +2,11 @@
 // Google Maps when PUBLIC_GOOGLE_MAPS_KEY is set; else OpenStreetMap (Leaflet). In "pick" mode a click drops
 // the pin of that end (the no-key fallback for an address, and "Can't find it? Drop a pin on the map").
 // The served zones of the type are shaded in the accent (polygons for Airport / In the city, rings for City to city /
-// Golf).
+// Golf). If Google fails during the visit (lib/maps.ts), the map is built again on OpenStreetMap with the same pins.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
-import { HAS_GOOGLE, loadGoogle } from '../../lib/maps';
+import { loadGoogle, useGoogle } from '../../lib/maps';
 import type { Zone } from '../../lib/types';
 import { zonesBox } from '../../lib/zones';
 import { Ic } from './Icon';
@@ -37,7 +37,7 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 }) {
 	const el = useRef<HTMLDivElement>(null);
 	const api = useRef<{ draw: (a: Pt, b: Pt) => void; setPick: (p: 'from' | 'to' | null) => void; setZones: (z: Zone[]) => void } | null>(null);
-	const google = HAS_GOOGLE;
+	const google = useGoogle();
 	const zonesRef = useRef(zones);
 	zonesRef.current = zones;
 	const box = (): Box | null => zonesBox(zonesRef.current);
@@ -131,7 +131,7 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 		}
 		return () => { gone = true; cleanup(); api.current = null; };
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+	}, [google]);
 
 	useEffect(() => { api.current?.draw(a, b); }, [a?.lat, a?.lng, b?.lat, b?.lng, showArea]); // eslint-disable-line react-hooks/exhaustive-deps
 	useEffect(() => { api.current?.setPick(pick); }, [pick]);
@@ -140,7 +140,8 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 
 	return (
 		<div className={`map${small ? ' sm' : ''}${pick ? ' picking' : ''}`} aria-label={info ? `Route: ${info.km} km, about ${duration(info.minutes)}` : 'Route map'}>
-			<div ref={el} className="map-el" />
+			{/* A new element when the map switches to OpenStreetMap (Google leaves its own nodes behind). */}
+			<div key={google ? 'g' : 'osm'} ref={el} className="map-el" />
 			{pick && <span className="map-pick"><Ic n="Location" size={13.5} />Click the map to drop the {pick === 'from' ? 'pickup' : 'drop-off'} pin</span>}
 			{info && !pick && (
 				<span className="map-info"><Ic n="Routing2" size={13.5} /><b className="num">{info.km} km</b><span>· about {duration(info.minutes)}</span></span>
