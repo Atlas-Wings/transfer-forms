@@ -2,7 +2,8 @@
 // Distances are the straight line × 1.3 at 60 km/h (the backend's no-key estimate). Example fares, not real ones.
 // ?mock_off=1 shows the "form paused" answer. Payment (batch 11): ?mock_pay=none | fixed (default: 30 % deposit + full
 // allowed). "Pay" goes straight to ?paid=REF (a stand-in for Stripe's page); the status turns CONFIRMED on the 3rd ask.
-import type { End, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferSettings } from './types';
+import type { End, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferSettings, ZoneAnswer, ZoneCheck } from './types';
+import { zoneAt, zonesFor } from './zones';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
@@ -27,6 +28,19 @@ const SETTINGS: TransferSettings = {
 		{ name: 'Essaouira', lat: 31.51, lng: -9.77, radiusKm: 20 },
 		{ name: 'Casablanca', lat: 33.57, lng: -7.59, radiusKm: 30 },
 	],
+	// Example zones (made-up shapes). City to city has none: it uses the serviceArea rings above.
+	zones: {
+		airport: [
+			{ id: 'z-rak-city', name: 'Marrakech city', shape: 'polygon', points: [[31.700, -8.085], [31.712, -8.010], [31.690, -7.955], [31.640, -7.925], [31.585, -7.945], [31.560, -8.010], [31.575, -8.075], [31.625, -8.110]] },
+			{ id: 'z-palmeraie', name: 'Palmeraie', shape: 'polygon', points: [[31.712, -8.010], [31.742, -7.975], [31.728, -7.905], [31.690, -7.895], [31.690, -7.955]] },
+		],
+		inCity: [
+			{ id: 'z-medina', name: 'Medina, Gueliz and Hivernage', shape: 'polygon', points: [[31.665, -8.035], [31.668, -7.990], [31.645, -7.968], [31.615, -7.975], [31.603, -8.005], [31.618, -8.040], [31.642, -8.048]] },
+		],
+		golf: [
+			{ id: 'z-golf', name: 'Marrakech golf area', shape: 'circle', lat: 31.61, lng: -7.98, radiusKm: 22 },
+		],
+	},
 	vehicleClasses: [
 		{ id: 'vc-sedan', name: 'Sedan', description: 'Toyota Corolla or similar', capacity: 3, maxBags: 3, imageUrl: null },
 		{ id: 'vc-premium', name: 'Premium sedan', description: 'Mercedes E-Class or similar', capacity: 3, maxBags: 3, imageUrl: null },
@@ -73,7 +87,7 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
 	const x = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
 	return 2 * R * Math.asin(Math.sqrt(x));
 }
-const inArea = (p: { lat: number; lng: number }) => SETTINGS.serviceArea.some((s) => km(s, p) <= s.radiusKm);
+const inArea = (type: QuoteBody['type'], p: { lat: number; lng: number }) => !!zoneAt(zonesFor(type, SETTINGS), p);
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 function check(b: QuoteBody): Reasons {
@@ -83,7 +97,7 @@ function check(b: QuoteBody): Reasons {
 	if (b.type === 'golf' && ends.filter((e) => e.kind === 'golf').length !== 1) r.to = 'golf_required';
 	for (const k of ['from', 'to'] as const) {
 		const e = b[k];
-		if (e.kind === 'address' && !inArea(e)) r[k] = 'outside_area';
+		if (e.kind === 'address' && !inArea(b.type, e)) r[k] = 'outside_area';
 	}
 	const a = pinOf(b.from), z = pinOf(b.to);
 	if (b.type === 'inCity' && a && z && km(a, z) * 1.3 > 25) r.to = 'too_far_for_in_city';
@@ -134,6 +148,13 @@ export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 	const hours = SETTINGS.rules.freeCancellationHours;
 	const until = hours == null ? null : new Date(new Date(`${b.pickup.date}T${b.pickup.time}:00`).getTime() - hours * 3600e3).toISOString();
 	return { ok: true, quote: { currency: 'EUR', route: { outbound: leg, return: round ? leg : null }, vehicles, freeCancellationUntil: until } };
+}
+
+/** The zone check (draft contract): is this pin served for this type? */
+export async function mockZoneCheck(b: ZoneCheck): Promise<ZoneAnswer> {
+	await wait(200);
+	const z = zoneAt(zonesFor(b.type, SETTINGS), b);
+	return { inside: !!z, zoneId: z?.id ?? null };
 }
 
 export async function mockSend(b: RequestBody): Promise<SendResult> {

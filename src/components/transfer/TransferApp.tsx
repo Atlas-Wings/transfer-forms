@@ -3,7 +3,8 @@
 // Prices in EUR, by distance, always from the server's quote (design/transfer-form/api-contract.md).
 import { applyLook, devLook, parseLook } from '../../lib/appearance';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { cancelPayment, checkPromo, getPaymentStatus, getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
+import { cancelPayment, checkPromo, checkZone, getPaymentStatus, getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
+import { zonesFor } from '../../lib/zones';
 import { captureArrival, type Arrival } from '../../lib/arrival';
 import { detectCountry, toE164 } from '../../lib/phone';
 import type { End, PayChoice, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteVehicle, Reasons, RequestBody, SendResult, TransferSettings, TransferType } from '../../lib/types';
@@ -156,6 +157,13 @@ function Stepper({ t, s, n, min = 0, max = 60, ic, onChange }: { t: string; s: s
 	);
 }
 
+/** The pin is outside every zone of this type (the server's answer): a rose notice, no price. */
+const ZoneOut = ({ side }: { side: 'from' | 'to' }) => (
+	<p className="zone-out" role="alert">
+		<Ic n="Location" size={14.5} />
+		<span><b>{side === 'from' ? "We don't pick up here yet." : "We don't drop off here yet."}</b> We drive in the shaded area on the map.{waLink && <> Ask us on <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a>.</>}</span>
+	</p>
+);
 const Err = ({ children }: { children: ReactNode }) => <p className="err" role="alert"><Ic n="Danger" size={12.5} />{children}</p>;
 
 /** Car picture: the class's cover photo, else a drawing by size. */
@@ -200,6 +208,8 @@ export default function TransferApp() {
 	const [quoteBusy, setQuoteBusy] = useState(false);
 	const [quoteFailed, setQuoteFailed] = useState(false);
 	const [reasons, setReasons] = useState<Reasons>({});
+	// The zone check of each address end: "type|lat|lng" → inside (the server's answer; missing = not known yet).
+	const [zoneOk, setZoneOk] = useState<Record<string, boolean>>({});
 	const [carId, setCarId] = useState<string | null>(null);
 	const [extras, setExtras] = useState<Record<string, number>>({});
 	const [who, setWho] = useState({ name: '', country: 'MA', number: '', email: '', lang: 'en', note: '', website: '' });
@@ -286,9 +296,28 @@ export default function TransferApp() {
 	const retAtAirport = trip.type === 'airport' && trip.round && trip.to?.kind === 'airport';
 	const flightNeeded = !!s?.rules.flightRequiredForAirportPickup;
 
-	// ---- the quote body, when step 1 is complete ----
+	// ---- zones: ask the server as soon as an address has its pin (before the date is chosen) ----
+	const zoneKey = (k: 'from' | 'to') => { const p = trip[k]; return p?.kind === 'address' && pinned(p) ? `${trip.type}|${p.lat!.toFixed(6)}|${p.lng!.toFixed(6)}` : null; };
+	const zk = { from: zoneKey('from'), to: zoneKey('to') };
+	useEffect(() => {
+		if (!s) return;
+		let live = true;
+		for (const k of ['from', 'to'] as const) {
+			const key = zk[k], p = trip[k];
+			if (!key || key in zoneOk || !p) continue;
+			void checkZone(arrival.current.brand, { type: trip.type, side: k, lat: p.lat!, lng: p.lng! }).then((r) => {
+				if (live && r) setZoneOk((m) => ({ ...m, [key]: r.inside }));
+			});
+		}
+		return () => { live = false; };
+	}, [s, zk.from, zk.to]); // eslint-disable-line react-hooks/exhaustive-deps
+	const outside = { from: (!!zk.from && zoneOk[zk.from] === false) || (trip.from?.kind === 'address' && reasons.from === 'outside_area'), to: (!!zk.to && zoneOk[zk.to] === false) || (trip.to?.kind === 'address' && reasons.to === 'outside_area') };
+	const anyOutside = outside.from || outside.to;
+
+	// ---- the quote body, when step 1 is complete (none while a place is outside the zones: no price) ----
 	const body = useMemo<QuoteBody | null>(() => {
 		if (!s || !pinned(trip.from) || !pinned(trip.to) || !trip.date || !trip.time) return null;
+		if ((zk.from && zoneOk[zk.from] === false) || (zk.to && zoneOk[zk.to] === false)) return null;
 		if (trip.round && (!trip.retDate || !trip.retTime)) return null;
 		return {
 			type: trip.type,
@@ -303,7 +332,7 @@ export default function TransferApp() {
 			golfBags: trip.type === 'golf' ? trip.golfBags : 0,
 			extras: Object.entries(extras).filter(([, q]) => q > 0).map(([id, quantity]) => ({ id, quantity })),
 		};
-	}, [s, trip, extras]);
+	}, [s, trip, extras, zoneOk]); // eslint-disable-line react-hooks/exhaustive-deps
 	const bodyKey = body ? JSON.stringify(body) : '';
 	// The trip without the extras: changing an extra keeps the cars on screen while the new total loads.
 	const tripKey = body ? JSON.stringify({ ...body, extras: [] }) : '';
@@ -383,7 +412,7 @@ export default function TransferApp() {
 	if (!atAirport && trip.flight.trim() && !flightOk(trip.flight)) errs1.flight = 'Use the format AT 805.';
 	if (retAtAirport && trip.retFlight.trim() && !flightOk(trip.retFlight)) errs1.retFlight = 'Use the format AT 806.';
 	const serverErr = (k: string) => (reasons[k] ? reasonText(k, reasons[k]!, s) : null);
-	const step1Ok = Object.keys(errs1).length === 0 && !!q && qFresh && !Object.keys(reasons).length;
+	const step1Ok = Object.keys(errs1).length === 0 && !anyOutside && !!q && qFresh && !Object.keys(reasons).length;
 
 	// ---- step 3 checks ----
 	const e164 = who.number.trim() ? toE164(who.country, who.number) : null;
@@ -504,6 +533,7 @@ export default function TransferApp() {
 
 	// ---- step 1: trip ----
 	const placeErr = (k: 'from' | 'to') => {
+		if (outside[k]) return <ZoneOut side={k} />;
 		const t = (tried && errs1[k]) || serverErr(k);
 		return t ? <Err>{t}{reasons[k] === 'outside_area' && waLink && <> <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a></>}</Err> : null;
 	};
@@ -517,7 +547,7 @@ export default function TransferApp() {
 				list={listKind === 'airport' ? airportItems(S) : listKind === 'golf' ? golfItems(S) : null}
 				listLabel={listKind ?? undefined}
 				near={near}
-				invalid={!!((tried && errs1[k]) || reasons[k])}
+				invalid={!!((tried && errs1[k]) || reasons[k] || outside[k])}
 				error={placeErr(k)}
 				onChange={(nv) => { set({ [k]: nv } as Partial<Trip>); setReasons({}); }}
 				onDropPin={() => setPin(k)}
@@ -533,6 +563,8 @@ export default function TransferApp() {
 			pick={pin}
 			small={small}
 			center={near ?? undefined}
+			zones={zonesFor(trip.type, S)}
+			showArea={anyOutside}
 			onPick={(side, lat, lng) => {
 				const cur = trip[side];
 				set({ [side]: { kind: 'address', label: cur?.kind === 'address' ? cur.label : 'Pinned place', sub: `Pin · ${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng, icon: 'Location' } } as Partial<Trip>);

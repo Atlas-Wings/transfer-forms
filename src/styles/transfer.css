@@ -427,3 +427,8 @@ html[data-corners=round] { --rk: 1.6; --r-btn: 999px; }
 html[data-bg=white] { --page: #ffffff; }
 html[data-bg=warm] { --page: #faf7f3; }
 html[data-bg=grey] { --page: #f3f4f6; }
+/* Zones (owner, 25 Dec): a pin outside every zone of the type gets a rose notice, as the booking form's hold box. */
+.zone-out { display: flex; align-items: flex-start; gap: calc(7 * var(--u)); margin: 0 calc(11 * var(--u)) calc(11 * var(--u)); padding: calc(9 * var(--u)) calc(11 * var(--u)); border: 1px solid #f6d2df; border-radius: calc(10 * var(--u) * var(--rk)); background: #fdf1f5; color: #8f1747; font-size: calc(12 * var(--u)); line-height: 1.45; }
+.zone-out svg { flex: none; margin-top: calc(1 * var(--u)); color: #c2185b; }
+.zone-out b { color: #7a0f3a; font-weight: 700; }
+.zone-out a { color: #8f1747; font-weight: 700; text-decoration: underline; text-underline-offset: calc(2.5 * var(--u)); }

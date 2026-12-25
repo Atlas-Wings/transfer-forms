@@ -41,6 +41,10 @@ export interface TransferSettings {
 	airports: Airport[];
 	golfCourses: PlacePin[];
 	serviceArea: { name: string; lat: number; lng: number; radiusKm: number }[];
+	/** Zones (design/transfer-product/zones-contract.md, draft): where each type picks up and drops off, drawn on the map.
+	 *  Airport and In the city: polygons drawn in the back office; City to city and Golf: rings. Left out for a type =
+	 *  the serviceArea rings, as before. Only for the map: whether a place is served is the server's answer. */
+	zones?: Partial<Record<TransferType, Zone[]>> | null;
 	vehicleClasses: VehicleClass[];
 	extras: Extra[];
 	rules: { flightRequiredForAirportPickup: boolean; freeCancellationHours: number | null };
@@ -79,6 +83,14 @@ export interface PaymentState {
 	status: string; // AWAITING_PAYMENT | CONFIRMED | CANCELLED | …
 	paymentStatus: string;
 }
+
+/** A served zone: a polygon ([lat, lng] corners) or a ring (center + radius). */
+export type Zone =
+	| { id: string; name: string; shape: 'polygon'; points: [number, number][] }
+	| { id: string; name: string; shape: 'circle'; lat: number; lng: number; radiusKm: number };
+/** POST /api/public/transfer/zone-check (draft): is this point served for this type? */
+export interface ZoneCheck { type: TransferType; side: 'from' | 'to'; lat: number; lng: number }
+export interface ZoneAnswer { inside: boolean; zoneId: string | null }
 
 /** One end of the trip. */
 export type End =

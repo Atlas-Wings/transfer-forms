@@ -3,8 +3,8 @@
 //   POST /api/public/transfer/quote?brand=…
 //   POST /api/public/transfer/requests?brand=…
 // Local dev without a back office: PUBLIC_USE_MOCK=true uses src/lib/mock.ts (a production build never does).
-import { mockCancelPayment, mockCheckPromo, mockPaymentStatus, mockQuote, mockSend, mockSettings } from './mock';
-import type { LoadResult, PaymentState, Promo, PromoCheck, PromoError, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult } from './types';
+import { mockCancelPayment, mockCheckPromo, mockPaymentStatus, mockQuote, mockSend, mockSettings, mockZoneCheck } from './mock';
+import type { LoadResult, PaymentState, Promo, PromoCheck, PromoError, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult, ZoneAnswer, ZoneCheck } from './types';
 
 export const USE_MOCK = import.meta.env.DEV && import.meta.env.PUBLIC_USE_MOCK === 'true';
 // Empty (the default): same-origin /api, which vercel.json rewrites to api.atlaswings.ma (no CORS needed).
@@ -52,6 +52,20 @@ export async function getQuote(brand: string | null, body: QuoteBody): Promise<Q
 	if (res.ok && b) return { ok: true, quote: b as never };
 	if (res.status === 400) return { ok: false, reasons: reasonsOf(b) };
 	throw new Error(`quote ${res.status}`);
+}
+
+/** Is this pin served for this type? (POST /api/public/transfer/zone-check, draft: zones-contract.md.)
+ *  null = no answer (not built yet, offline…): then the quote's reasons say it, as before. */
+export async function checkZone(brand: string | null, body: ZoneCheck): Promise<ZoneAnswer | null> {
+	if (USE_MOCK) return mockZoneCheck(body);
+	try {
+		const res = await call(`/api/public/transfer/zone-check${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		const b = await json(res);
+		if (!res.ok || !b || typeof b.inside !== 'boolean') return null;
+		return { inside: b.inside, zoneId: typeof b.zoneId === 'string' ? b.zoneId : null };
+	} catch {
+		return null;
+	}
 }
 
 /** Send the request. Resolves with the reference(s) (+ the Stripe Checkout when paying), or throws a SendError. */
