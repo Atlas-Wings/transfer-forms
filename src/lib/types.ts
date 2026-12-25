@@ -96,6 +96,16 @@ export interface TransferProduct {
 	zones: ProductZones | null;
 	/** GOLF: one fixed price (EUR) for the whole golf trip, there and back. null for the other kinds. */
 	fixedPrice?: number | null;
+	/** zones-contract §6: the form type of the kind (airport, cityToCity, inCity, golf). */
+	type?: TransferType;
+	/** The other kinds: the product's own cars and prices (the quote prices with them). */
+	cars?: { vehicleClassId: string; name: string; imageUrl: string | null; capacity: number; maxBags: number | null; oneWay: number; roundTrip: number }[];
+	/** false = one way only; roundTripOnly (GOLF) = round trip only. */
+	roundTripOn?: boolean;
+	roundTripOnly?: boolean;
+	nightExtraOn?: boolean;
+	/** The product's own rules, else the settings ones (shown; the quote still checks the settings ones in v1). */
+	rules?: { serviceHours?: { from: string; to: string }; minNoticeHours?: number; freeCancellationHours?: number | null; flightRequired?: boolean } | null;
 }
 /** POST /api/public/transfer/products/{slug}/zone {lat, lng}. served + zone null = the product has no zones.
  *  zone.price = the zone's extra per leg (EUR); 0.00 for golf (the product's fixedPrice is the price). */
@@ -127,6 +137,8 @@ export interface LegPrice {
 	base: number;
 	night: number;
 	airportFee: number;
+	/** zones-contract §7: the product's zone extra on this leg (0 without a product or for golf). */
+	zone?: number;
 	total: number;
 }
 export interface QuoteVehicle {

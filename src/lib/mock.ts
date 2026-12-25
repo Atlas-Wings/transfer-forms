@@ -3,7 +3,7 @@
 // ?mock_off=1 shows the "form paused" answer. Payment (batch 11): ?mock_pay=none | fixed (default: 30 % deposit + full
 // allowed). "Pay" goes straight to ?paid=REF (a stand-in for Stripe's page); the status turns CONFIRMED on the 3rd ask.
 import type { End, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferProduct, TransferSettings, ZoneAnswer } from './types';
-import { zoneAnswerOf, zoneSides } from './zones';
+import { KIND_TYPE, zoneAnswerOf, zoneSides } from './zones';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
@@ -90,7 +90,24 @@ const PRODUCTS: TransferProduct[] = [
 	{ slug: 'marrakech-in-city', name: 'Marrakech in-city ride', kind: 'IN_CITY', route: {}, zones: { mode: 'drawn', polygons: [{ id: 'z-medina', name: 'Medina and Gueliz', price: 0, points: MEDINA }] } },
 	{ slug: 'golf-day-royal', name: 'Golf day at Royal Golf Marrakech', kind: 'GOLF', shortDescription: 'From your hotel or riad to Royal Golf Marrakech and back. One fixed price.', route: { golfCourseId: 'gc-royal' }, fixedPrice: 120, zones: { mode: 'radius', center: JEMAA, rings: [{ id: 'r-golf', radiusKm: 25, price: null }] } },
 ];
+// zones-contract draft 3 §6: what the public GET adds (type, cars, round-trip switches, rules). Made-up prices.
+const CARS = (one: number) => [
+	{ vehicleClassId: 'vc-sedan', name: 'Sedan', imageUrl: null, capacity: 3, maxBags: 3, oneWay: one, roundTrip: one * 2 - 5 },
+	{ vehicleClassId: 'vc-van', name: 'Van', imageUrl: null, capacity: 7, maxBags: 7, oneWay: one + 15, roundTrip: (one + 15) * 2 - 5 },
+];
+for (const x of PRODUCTS) Object.assign(x, {
+	type: KIND_TYPE[x.kind], nightExtraOn: true, roundTripOn: true, roundTripOnly: x.kind === 'GOLF',
+	cars: x.kind === 'GOLF' ? [] : CARS(x.kind === 'CITY_TO_CITY' ? 95 : x.kind === 'AIRPORT' ? 25 : 15), fixedPrice: x.kind === 'GOLF' ? x.fixedPrice : null,
+	rules: { serviceHours: SETTINGS.window.serviceHours, minNoticeHours: SETTINGS.window.minNoticeHours, freeCancellationHours: SETTINGS.rules.freeCancellationHours, flightRequired: true },
+});
 const productOf = (slug?: string) => (slug ? PRODUCTS.find((x) => x.slug === slug) ?? null : null);
+/** §7: the zone extra of a product trip: the zone of the first checked end (golf: none). */
+const zoneExtraOf = (b: QuoteBody) => {
+	const prod = productOf(b.productSlug);
+	if (!prod || prod.kind === 'GOLF') return 0;
+	for (const k of zoneSides(prod.kind)) { const e = b[k]; if (e.kind === 'address') return zoneAnswerOf(prod.zones, e, false).zone?.price ?? 0; }
+	return 0;
+};
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 function check(b: QuoteBody): Reasons {
@@ -99,9 +116,21 @@ function check(b: QuoteBody): Reasons {
 	if (b.type === 'airport' && ends.filter((e) => e.kind === 'airport').length !== 1) r.to = 'airport_required';
 	if (b.type === 'golf' && ends.filter((e) => e.kind === 'golf').length !== 1) r.to = 'golf_required';
 	const prod = productOf(b.productSlug);
+	// zones-contract draft 3 §7: the product's own type, golf course, airport and trip type.
+	if (prod) {
+		if (b.type !== KIND_TYPE[prod.kind]) r.type = 'product_mismatch';
+		if (prod.kind === 'GOLF' && b.tripType !== 'roundTrip') r.tripType = 'round_trip_only';
+		if (prod.roundTripOn === false && b.tripType === 'roundTrip') r.tripType = 'off';
+		for (const k of ['from', 'to'] as const) {
+			const e = b[k];
+			if (prod.route.golfCourseId && e.kind === 'golf' && e.golfCourseId !== prod.route.golfCourseId) r[k] = 'golf_mismatch';
+			if (prod.route.airportId && e.kind === 'airport' && e.airportId !== prod.route.airportId) r[k] = 'airport_mismatch';
+		}
+	}
 	for (const k of ['from', 'to'] as const) {
 		const e = b[k];
 		if (e.kind !== 'address') continue;
+		if (r[k]) continue;
 		if (prod ? zoneSides(prod.kind).includes(k) && !zoneAnswerOf(prod.zones, e, prod.kind === 'GOLF').served : !inArea(e)) r[k] = 'outside_area';
 	}
 	const a = pinOf(b.from), z = pinOf(b.to);
@@ -136,7 +165,7 @@ export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 			const base = Math.round(Math.max(f.min, f.base + k * f.perKm));
 			const n = night(time) ? Math.round(base * 0.2) : 0;
 			const fee = airportLeg ? 0 : 0;
-			return { base, night: n, airportFee: fee, total: base + n + fee };
+			return { base, night: n, airportFee: fee, zone: 0, total: base + n + fee };
 		};
 		// As built: on a round trip the discount comes off EACH leg (the leg totals are net).
 		const net = (l: ReturnType<typeof legPrice>) => (round ? { ...l, total: l.total - Math.round((l.total * SETTINGS.roundTripDiscountPercent) / 100) } : l);
@@ -149,14 +178,26 @@ export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 		// A golf product (zones-contract draft 2): ONE fixed price for the whole trip, there and back (not per km, not per car).
 		const golf = productOf(b.productSlug);
 		if (golf?.kind === 'GOLF' && golf.fixedPrice) {
-			const fp = golf.fixedPrice, rule = payRule(), t = fp + extras;
-			const leg = { base: fp, night: 0, airportFee: 0, total: fp };
-			return { vehicleClassId: v.id, name: v.name, capacity: v.capacity, maxBags: v.maxBags, imageUrl: v.imageUrl, fits: !tooSmall, tooSmall, price: { outbound: leg, return: null, discount: 0, extras, total: t, payNow: { deposit: depositOf(rule, t), full: t } } } as Quote['vehicles'][number];
+			// §7: split in two legs (outbound.base + return.base), no km, night, fee or zone.
+			const fp = golf.fixedPrice, rule = payRule(), t = fp + extras, half = Math.round(fp * 50) / 100;
+			const lo = { base: half, night: 0, airportFee: 0, zone: 0, total: half }, lr = { ...lo, base: fp - half, total: fp - half };
+			return { vehicleClassId: v.id, name: v.name, capacity: v.capacity, maxBags: v.maxBags, imageUrl: v.imageUrl, fits: !tooSmall, tooSmall, price: { outbound: lo, return: lr, discount: 0, extras, total: t, payNow: { deposit: depositOf(rule, t), full: t } } } as Quote['vehicles'][number];
+		}
+		// §7: another kind: the product's own car prices per leg (+ night, + the zone extra), not the km fares.
+		if (golf?.cars?.length) {
+			const c = golf.cars.find((x) => x.vehicleClassId === v.id);
+			if (!c) return null;
+			const zx = zoneExtraOf(b), rule = payRule();
+			const legOf = (time: string, base: number) => { const n = golf.nightExtraOn && night(time) ? Math.round(base * 0.2) : 0; return { base, night: n, airportFee: 0, zone: zx, total: base + n + zx }; };
+			const lo = legOf(b.pickup.time, round ? Math.round(c.roundTrip * 50) / 100 : c.oneWay);
+			const lr = round && b.return ? legOf(b.return.time, c.roundTrip - lo.base) : null;
+			const t = lo.total + (lr?.total ?? 0) + extras;
+			return { vehicleClassId: v.id, name: c.name, capacity: c.capacity, maxBags: c.maxBags, imageUrl: c.imageUrl, fits: !tooSmall, tooSmall, price: { outbound: lo, return: lr, discount: 0, extras, total: t, payNow: { deposit: depositOf(rule, t), full: t } } } as Quote['vehicles'][number];
 		}
 		const total = legs + extras;
 		const rule = payRule();
 		return { vehicleClassId: v.id, name: v.name, capacity: v.capacity, maxBags: v.maxBags, imageUrl: v.imageUrl, fits: !tooSmall, tooSmall, price: { outbound: out, return: ret, discount, extras, total, payNow: { deposit: depositOf(rule, total), full: total } } } as Quote['vehicles'][number];
-	}).sort((x, y) => x.price.total - y.price.total);
+	}).filter((x): x is Quote['vehicles'][number] => !!x).sort((x, y) => x.price.total - y.price.total);
 	const hours = SETTINGS.rules.freeCancellationHours;
 	const until = hours == null ? null : new Date(new Date(`${b.pickup.date}T${b.pickup.time}:00`).getTime() - hours * 3600e3).toISOString();
 	return { ok: true, quote: { currency: 'EUR', route: { outbound: leg, return: round ? leg : null }, vehicles, freeCancellationUntil: until } };

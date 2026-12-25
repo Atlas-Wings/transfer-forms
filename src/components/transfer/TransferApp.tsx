@@ -107,7 +107,12 @@ function reasonText(field: string, code: string, s: TransferSettings | null): st
 		invalid: 'Check this.',
 		too_small: 'This car is too small for your group.',
 		not_offered: 'This car is not offered for this trip.',
-		off: 'This type of transfer is not available.',
+		off: field === 'tripType' ? 'Round trip is not offered for this trip. Choose One way.' : 'This type of transfer is not available.',
+		// zones-contract draft 3 §7 (a transfer product in the link).
+		product_mismatch: 'This link is for another type of transfer.',
+		round_trip_only: 'This trip is a round trip only.',
+		golf_mismatch: 'This trip goes to its own golf course only.',
+		airport_mismatch: 'This trip starts or ends at its own airport only.',
 		not_available: 'Online payment is not available right now. Try again in a moment.',
 		full_not_allowed: 'Paying in full is not possible for this trip. Pay the deposit.',
 	};
@@ -256,6 +261,8 @@ export default function TransferApp() {
 	const [reasons, setReasons] = useState<Reasons>({});
 	// The zone check of each address end: "type|lat|lng" → inside (the server's answer; missing = not known yet).
 	const [zoneOk, setZoneOk] = useState<Record<string, boolean>>({});
+	// The zone's name per checked pin (for the receipt's "Zone extra · Palmeraie" line).
+	const [zoneName, setZoneName] = useState<Record<string, string | null>>({});
 	// The transfer product of the link (?p=slug): its kind, its zones, and (golf) its one fixed price.
 	const [product, setProduct] = useState<TransferProduct | null>(null);
 	const [carId, setCarId] = useState<string | null>(null);
@@ -300,7 +307,8 @@ export default function TransferApp() {
 			} else {
 				const t = prod ? KIND_TYPE[prod.kind] : r.settings.types[0] ?? 'airport';
 				// Golf product: the price covers the trip there and back, so it is always a round trip.
-				setTrip((x) => ({ ...x, type: t, ...endsFor(t, r.settings, prod), ...(prod?.kind === 'GOLF' ? { round: true } : {}) }));
+				// Golf (roundTripOnly): always a round trip; roundTripOn false: one way only.
+				setTrip((x) => ({ ...x, type: t, ...endsFor(t, r.settings, prod), ...(prod && (prod.roundTripOnly || prod.kind === 'GOLF') ? { round: true } : prod?.roundTripOn === false ? { round: false } : {}) }));
 			}
 			if (ret?.kind === 'other') {
 				setBack(ret);
@@ -351,7 +359,8 @@ export default function TransferApp() {
 	const hours = s?.window.serviceHours ?? { from: '00:00', to: '23:59' };
 	const atAirport = trip.type === 'airport' && trip.from?.kind === 'airport'; // pickup AT the airport (arrival)
 	const retAtAirport = trip.type === 'airport' && trip.round && trip.to?.kind === 'airport';
-	const flightNeeded = !!s?.rules.flightRequiredForAirportPickup;
+	// A product's own rule wins (zones-contract §6 rules.flightRequired).
+	const flightNeeded = product?.rules?.flightRequired ?? !!s?.rules.flightRequiredForAirportPickup;
 
 	// ---- zones: ask the server as soon as an address has its pin (before the date is chosen) ----
 	// Only with a product that has zones (zones-contract §3b), on the ends its kind checks; else the quote decides.
@@ -364,7 +373,7 @@ export default function TransferApp() {
 			const key = zk[k], p = trip[k];
 			if (!key || key in zoneOk || !p) continue;
 			void checkZone(arrival.current.brand, product!.slug, { lat: p.lat!, lng: p.lng! }).then((r) => {
-				if (live && r) setZoneOk((m) => ({ ...m, [key]: r.served }));
+				if (live && r) { setZoneOk((m) => ({ ...m, [key]: r.served })); setZoneName((m) => ({ ...m, [key]: r.zone ? r.zone.name ?? (r.zone.radiusKm ? `up to ${r.zone.radiusKm} km` : null) : null })); }
 			});
 		}
 		return () => { live = false; };
@@ -706,7 +715,7 @@ export default function TransferApp() {
 						</button>
 					))}
 				</div>}
-				{S.roundTrip && golfPrice == null && (
+				{S.roundTrip && golfPrice == null && !product?.roundTripOnly && product?.roundTripOn !== false && (
 					<div className="seg" role="radiogroup" aria-label="One way or round trip">
 						<button type="button" role="radio" aria-checked={!trip.round} className={!trip.round ? 'on' : ''} onClick={() => set({ round: false })}><Ic n="ArrowRight" v="Linear" size={13.5} />One way</button>
 						<button type="button" role="radio" aria-checked={trip.round} className={trip.round ? 'on' : ''} onClick={() => set({ round: true })}><Ic n="ArrowSwapHorizontal" v="Linear" size={13.5} />Round trip{S.roundTripDiscountPercent > 0 && <em>−{S.roundTripDiscountPercent}%</em>}</button>
@@ -727,6 +736,8 @@ export default function TransferApp() {
 				{phone && counters(true)}
 				{quoteFailed && <Err>We could not get the price. Check your connection; it tries again when you change the trip.</Err>}
 				{reasons.tickets && <Err>{reasonText('tickets', reasons.tickets, S)}</Err>}
+				{reasons.type && <Err>{reasonText('type', reasons.type, S)}</Err>}
+				{reasons.tripType && <Err>{reasonText('tripType', reasons.tripType, S)}</Err>}
 			</section>
 		</>
 	);
@@ -890,7 +901,11 @@ export default function TransferApp() {
 	const extraLines = S.extras.filter((x) => (extras[x.id] ?? 0) > 0);
 	// The legs before the round-trip discount: the server takes the discount off EACH leg (as built), so the leg
 	// totals are already net; the summary shows them gross and the discount on its own line.
-	const legsTotal = car ? car.price.outbound.total + (car.price.return?.total ?? 0) + car.price.discount : 0;
+	// zones-contract §7: the zone extra of each leg (LegPrice.zone), on its own line; the car line is the rest.
+	const zoneSum = car ? (car.price.outbound.zone ?? 0) + (car.price.return?.zone ?? 0) : 0;
+	const zoneLegs = car ? [car.price.outbound, car.price.return].filter((l) => (l?.zone ?? 0) > 0).length : 0;
+	const zoneLabel = (zk.from && zoneName[zk.from]) || (zk.to && zoneName[zk.to]) || null;
+	const legsTotal = car ? car.price.outbound.total + (car.price.return?.total ?? 0) + car.price.discount - zoneSum : 0;
 	const summary = (
 		<div className="rshape">
 			<aside className="sum" aria-label="Your trip">
@@ -911,6 +926,7 @@ export default function TransferApp() {
 						<>
 							<div className="lines">
 								<div className="ln">{golfPrice != null ? <span>Golf trip · there and back</span> : <span>{car.name} · {legKm} km{trip.round && <small> × 2</small>}</span>}<span className="num">{eur(legsTotal)}</span></div>
+								{zoneSum > 0 && <div className="ln"><span>Pickup zone{zoneLabel ? ` · ${zoneLabel}` : ''}{zoneLegs > 1 && <small> × {zoneLegs}</small>}</span><span className="num">{eur(zoneSum)}</span></div>}
 								{extraLines.map((x) => <div key={x.id} className="ln"><span>{x.name}{(extras[x.id] ?? 0) > 1 || x.maxQuantity > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : 'Free'}</span></div>)}
 								{car.price.discount > 0 && <div className="ln"><span>Round trip −{S.roundTripDiscountPercent}%</span><span className="num good">−{eur(car.price.discount)}</span></div>}
 							</div>
