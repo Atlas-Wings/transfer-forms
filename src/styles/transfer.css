@@ -24,7 +24,7 @@
   --ink: #1d1d1f; --text: #3d3d42; --muted: #6b6b73; --faint: #a1a1aa;
   --line: #e4e4e7; --line-2: #f4f4f5; --bg: #ffffff; --field-line: #d9d9de; --sand: #faf7f3;
   --page: var(--sand); --rk: 1; /* appearance: background (warm = this form's own) and corners (soft = 1) */
-  --good: #15803d; --good-soft: #ecfdf3; --bad: #c62828;
+  --good: color-mix(in oklab, var(--accent) 88%, black); --good-soft: color-mix(in oklab, var(--accent) 8%, white); /* owner, 25 Dec: the 'good' notes follow the accent */ --bad: #c62828;
   --r-in: calc(9 * var(--u) * var(--rk)); --r-btn: calc(11 * var(--u) * var(--rk)); --r-card: calc(16 * var(--u) * var(--rk));
   --ring: color-mix(in oklab, var(--brand) 30%, transparent);
   --shadow-pop: 0 calc(16 * var(--u)) calc(39.5 * var(--u)) calc(-12.5 * var(--u)) rgba(40, 20, 10, .3);
@@ -44,7 +44,7 @@ button { font: inherit; color: inherit; }
 .top { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .92); backdrop-filter: blur(calc(9 * var(--u))); border-bottom: 1px solid var(--line); }
 .top-in { max-width: calc(1080 * var(--u)); margin: 0 auto; height: calc(65 * var(--u)); padding: 0 calc(21.5 * var(--u)); display: flex; align-items: center; gap: calc(21.5 * var(--u)); }
 .brand { display: flex; align-items: center; gap: calc(9 * var(--u)); } .brand b { color: var(--ink); font-size: calc(15.5 * var(--u)); font-weight: 700; letter-spacing: -.01em; } .brand small { font-size: calc(11 * var(--u)); color: var(--muted); }
-.logo { width: calc(34 * var(--u)); height: calc(34 * var(--u)); border-radius: calc(10 * var(--u) * var(--rk)); display: grid; place-items: center; background: linear-gradient(145deg, #1a9c7c, #00503d); color: #fff; font-size: calc(11.5 * var(--u)); font-weight: 800; letter-spacing: .03em; box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.logo { width: calc(34 * var(--u)); height: calc(34 * var(--u)); border-radius: calc(10 * var(--u) * var(--rk)); display: grid; place-items: center; background: linear-gradient(145deg, color-mix(in oklab, var(--accent) 88%, white), color-mix(in oklab, var(--accent) 62%, black)); color: #fff; font-size: calc(11.5 * var(--u)); font-weight: 800; letter-spacing: .03em; box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
 .steps { display: flex; align-items: center; gap: calc(9 * var(--u)); margin: 0 auto; font-size: calc(12.5 * var(--u)); color: var(--muted); }
 .st { display: inline-flex; align-items: center; gap: calc(7 * var(--u)); white-space: nowrap; } .st i { width: calc(23.5 * var(--u)); height: calc(23.5 * var(--u)); border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: calc(11 * var(--u)); font-weight: 700; border: 1.5px solid var(--line); background: #fff; color: var(--muted); }
 .st.on { color: var(--ink); font-weight: 650; } .st.on i { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 0 0 calc(3.5 * var(--u)) var(--brand-soft); }
@@ -189,7 +189,7 @@ button { font: inherit; color: inherit; }
 
 /* done / paused */
 .done { max-width: calc(558 * var(--u)); margin: 0 auto; padding: calc(50.5 * var(--u)) calc(21.5 * var(--u)) calc(72 * var(--u)); display: flex; flex-direction: column; align-items: center; text-align: center; gap: calc(12.5 * var(--u)); }
-.done-ic { width: calc(75.5 * var(--u)); height: calc(75.5 * var(--u)); border-radius: 50%; display: grid; place-items: center; background: var(--good-soft); color: var(--good); box-shadow: 0 0 0 calc(9 * var(--u)) #f3fbf6; } .done-ic.off { background: var(--line-2); color: var(--muted); box-shadow: 0 0 0 calc(9 * var(--u)) #f7f7f8; }
+.done-ic { width: calc(75.5 * var(--u)); height: calc(75.5 * var(--u)); border-radius: 50%; display: grid; place-items: center; background: var(--good-soft); color: var(--good); box-shadow: 0 0 0 calc(9 * var(--u)) color-mix(in oklab, var(--accent) 5%, white); } .done-ic.off { background: var(--line-2); color: var(--muted); box-shadow: 0 0 0 calc(9 * var(--u)) #f7f7f8; }
 .done h1 { margin: calc(9 * var(--u)) 0 0; font-size: calc(29 * var(--u)); letter-spacing: -.02em; color: var(--ink); } .done > p { margin: 0; font-size: calc(14.5 * var(--u)); color: var(--muted); max-width: calc(432 * var(--u)); }
 .ref { display: inline-flex; align-items: center; gap: calc(9 * var(--u)); padding: calc(7 * var(--u)) calc(12.5 * var(--u)); border: 1px dashed var(--brand-line); border-radius: calc(11 * var(--u) * var(--rk)); background: var(--brand-soft); } .ref small { color: var(--brand-d); font-size: calc(11.5 * var(--u)); } .ref b { font-size: calc(16 * var(--u)); color: var(--ink); letter-spacing: .06em; }
 .d-card { width: 100%; text-align: left; background: #fff; border: 1px solid #ece7e1; border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: calc(18 * var(--u)); display: flex; flex-direction: column; gap: calc(14.5 * var(--u)); } .d-card .sum-route { margin-top: 0; }
