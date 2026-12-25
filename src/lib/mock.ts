@@ -2,8 +2,8 @@
 // Distances are the straight line × 1.3 at 60 km/h (the backend's no-key estimate). Example fares, not real ones.
 // ?mock_off=1 shows the "form paused" answer. Payment (batch 11): ?mock_pay=none | fixed (default: 30 % deposit + full
 // allowed). "Pay" goes straight to ?paid=REF (a stand-in for Stripe's page); the status turns CONFIRMED on the 3rd ask.
-import type { End, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferSettings, ZoneAnswer, ZoneCheck } from './types';
-import { zoneAt, zonesFor } from './zones';
+import type { End, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferProduct, TransferSettings, ZoneAnswer } from './types';
+import { zoneAnswerOf, zoneSides } from './zones';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
@@ -28,19 +28,6 @@ const SETTINGS: TransferSettings = {
 		{ name: 'Essaouira', lat: 31.51, lng: -9.77, radiusKm: 20 },
 		{ name: 'Casablanca', lat: 33.57, lng: -7.59, radiusKm: 30 },
 	],
-	// Example zones (made-up shapes). City to city has none: it uses the serviceArea rings above.
-	zones: {
-		airport: [
-			{ id: 'z-rak-city', name: 'Marrakech city', shape: 'polygon', points: [[31.700, -8.085], [31.712, -8.010], [31.690, -7.955], [31.640, -7.925], [31.585, -7.945], [31.560, -8.010], [31.575, -8.075], [31.625, -8.110]] },
-			{ id: 'z-palmeraie', name: 'Palmeraie', shape: 'polygon', points: [[31.712, -8.010], [31.742, -7.975], [31.728, -7.905], [31.690, -7.895], [31.690, -7.955]] },
-		],
-		inCity: [
-			{ id: 'z-medina', name: 'Medina, Gueliz and Hivernage', shape: 'polygon', points: [[31.665, -8.035], [31.668, -7.990], [31.645, -7.968], [31.615, -7.975], [31.603, -8.005], [31.618, -8.040], [31.642, -8.048]] },
-		],
-		golf: [
-			{ id: 'z-golf', name: 'Marrakech golf area', shape: 'circle', lat: 31.61, lng: -7.98, radiusKm: 22 },
-		],
-	},
 	vehicleClasses: [
 		{ id: 'vc-sedan', name: 'Sedan', description: 'Toyota Corolla or similar', capacity: 3, maxBags: 3, imageUrl: null },
 		{ id: 'vc-premium', name: 'Premium sedan', description: 'Mercedes E-Class or similar', capacity: 3, maxBags: 3, imageUrl: null },
@@ -87,7 +74,23 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
 	const x = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
 	return 2 * R * Math.asin(Math.sqrt(x));
 }
-const inArea = (type: QuoteBody['type'], p: { lat: number; lng: number }) => !!zoneAt(zonesFor(type, SETTINGS), p);
+const inArea = (p: { lat: number; lng: number }) => SETTINGS.serviceArea.some((s) => km(s, p) <= s.radiusKm);
+
+// Transfer products (?p=slug). Zones are the zones-contract.md examples (draft 2); made-up names and prices.
+const JEMAA = { lat: 31.6295, lng: -7.9811, label: 'Jemaa el-Fna' };
+const MEDINA = [{ lat: 31.64, lng: -8.02 }, { lat: 31.64, lng: -7.97 }, { lat: 31.60, lng: -7.97 }, { lat: 31.60, lng: -8.02 }];
+const PRODUCTS: TransferProduct[] = [
+	{ slug: 'marrakech-airport-hotel', name: 'Marrakech Airport ↔ Hotel transfer', kind: 'AIRPORT', route: { airportId: 'ap-rak' }, zones: { mode: 'drawn', polygons: [
+		{ id: 'z-medina', name: 'Medina and Gueliz', price: 0, points: MEDINA },
+		{ id: 'z-palmeraie', name: 'Palmeraie', price: 15, points: [{ lat: 31.68, lng: -7.99 }, { lat: 31.68, lng: -7.93 }, { lat: 31.65, lng: -7.93 }] },
+	] } },
+	{ slug: 'marrakech-essaouira', name: 'Marrakech → Essaouira transfer', kind: 'CITY_TO_CITY', route: {}, zones: { mode: 'radius', center: JEMAA, rings: [
+		{ id: 'r-5', radiusKm: 5, price: 0 }, { id: 'r-15', radiusKm: 15, price: 10 }, { id: 'r-30', radiusKm: 30, price: 25 },
+	] } },
+	{ slug: 'marrakech-in-city', name: 'Marrakech in-city ride', kind: 'IN_CITY', route: {}, zones: { mode: 'drawn', polygons: [{ id: 'z-medina', name: 'Medina and Gueliz', price: 0, points: MEDINA }] } },
+	{ slug: 'golf-day-royal', name: 'Golf day at Royal Golf Marrakech', kind: 'GOLF', shortDescription: 'From your hotel or riad to Royal Golf Marrakech and back. One fixed price.', route: { golfCourseId: 'gc-royal' }, fixedPrice: 120, zones: { mode: 'radius', center: JEMAA, rings: [{ id: 'r-golf', radiusKm: 25, price: null }] } },
+];
+const productOf = (slug?: string) => (slug ? PRODUCTS.find((x) => x.slug === slug) ?? null : null);
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 function check(b: QuoteBody): Reasons {
@@ -95,9 +98,11 @@ function check(b: QuoteBody): Reasons {
 	const ends = [b.from, b.to];
 	if (b.type === 'airport' && ends.filter((e) => e.kind === 'airport').length !== 1) r.to = 'airport_required';
 	if (b.type === 'golf' && ends.filter((e) => e.kind === 'golf').length !== 1) r.to = 'golf_required';
+	const prod = productOf(b.productSlug);
 	for (const k of ['from', 'to'] as const) {
 		const e = b[k];
-		if (e.kind === 'address' && !inArea(b.type, e)) r[k] = 'outside_area';
+		if (e.kind !== 'address') continue;
+		if (prod ? zoneSides(prod.kind).includes(k) && !zoneAnswerOf(prod.zones, e, prod.kind === 'GOLF').served : !inArea(e)) r[k] = 'outside_area';
 	}
 	const a = pinOf(b.from), z = pinOf(b.to);
 	if (b.type === 'inCity' && a && z && km(a, z) * 1.3 > 25) r.to = 'too_far_for_in_city';
@@ -141,6 +146,13 @@ export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 		const legs = out.total + (ret?.total ?? 0);
 		const discount = (gross[0]!.total + (gross[1]?.total ?? 0)) - legs;
 		const tooSmall = people > v.capacity ? 'people' : v.maxBags != null && bags > v.maxBags ? 'bags' : null;
+		// A golf product (zones-contract draft 2): ONE fixed price for the whole trip, there and back (not per km, not per car).
+		const golf = productOf(b.productSlug);
+		if (golf?.kind === 'GOLF' && golf.fixedPrice) {
+			const fp = golf.fixedPrice, rule = payRule(), t = fp + extras;
+			const leg = { base: fp, night: 0, airportFee: 0, total: fp };
+			return { vehicleClassId: v.id, name: v.name, capacity: v.capacity, maxBags: v.maxBags, imageUrl: v.imageUrl, fits: !tooSmall, tooSmall, price: { outbound: leg, return: null, discount: 0, extras, total: t, payNow: { deposit: depositOf(rule, t), full: t } } } as Quote['vehicles'][number];
+		}
 		const total = legs + extras;
 		const rule = payRule();
 		return { vehicleClassId: v.id, name: v.name, capacity: v.capacity, maxBags: v.maxBags, imageUrl: v.imageUrl, fits: !tooSmall, tooSmall, price: { outbound: out, return: ret, discount, extras, total, payNow: { deposit: depositOf(rule, total), full: total } } } as Quote['vehicles'][number];
@@ -150,11 +162,16 @@ export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 	return { ok: true, quote: { currency: 'EUR', route: { outbound: leg, return: round ? leg : null }, vehicles, freeCancellationUntil: until } };
 }
 
-/** The zone check (draft contract): is this pin served for this type? */
-export async function mockZoneCheck(b: ZoneCheck): Promise<ZoneAnswer> {
+/** GET /api/public/transfer/products/{slug} (planned): null = 404 product_not_found. */
+export async function mockProduct(slug: string): Promise<TransferProduct | null> {
+	await wait(250);
+	return productOf(slug);
+}
+/** POST /api/public/transfer/products/{slug}/zone (zones-contract.md §3b). null = 404. */
+export async function mockZoneCheck(slug: string, p: { lat: number; lng: number }): Promise<ZoneAnswer | null> {
 	await wait(200);
-	const z = zoneAt(zonesFor(b.type, SETTINGS), b);
-	return { inside: !!z, zoneId: z?.id ?? null };
+	const prod = productOf(slug);
+	return prod ? zoneAnswerOf(prod.zones, p, prod.kind === 'GOLF') : null;
 }
 
 export async function mockSend(b: RequestBody): Promise<SendResult> {

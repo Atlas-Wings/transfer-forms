@@ -41,10 +41,6 @@ export interface TransferSettings {
 	airports: Airport[];
 	golfCourses: PlacePin[];
 	serviceArea: { name: string; lat: number; lng: number; radiusKm: number }[];
-	/** Zones (design/transfer-product/zones-contract.md, draft): where each type picks up and drops off, drawn on the map.
-	 *  Airport and In the city: polygons drawn in the back office; City to city and Golf: rings. Left out for a type =
-	 *  the serviceArea rings, as before. Only for the map: whether a place is served is the server's answer. */
-	zones?: Partial<Record<TransferType, Zone[]>> | null;
 	vehicleClasses: VehicleClass[];
 	extras: Extra[];
 	rules: { flightRequiredForAirportPickup: boolean; freeCancellationHours: number | null };
@@ -84,13 +80,26 @@ export interface PaymentState {
 	paymentStatus: string;
 }
 
-/** A served zone: a polygon ([lat, lng] corners) or a ring (center + radius). */
-export type Zone =
-	| { id: string; name: string; shape: 'polygon'; points: [number, number][] }
-	| { id: string; name: string; shape: 'circle'; lat: number; lng: number; radiusKm: number };
-/** POST /api/public/transfer/zone-check (draft): is this point served for this type? */
-export interface ZoneCheck { type: TransferType; side: 'from' | 'to'; lat: number; lng: number }
-export interface ZoneAnswer { inside: boolean; zoneId: string | null }
+// ---- Transfer products (design/transfer-product/backend-contract.md §6, zones-contract.md draft 2) ----
+export type ProductKind = 'AIRPORT' | 'CITY_TO_CITY' | 'IN_CITY' | 'GOLF';
+/** A product's zones: rings from a center (CITY_TO_CITY, GOLF) or drawn polygons (AIRPORT, IN_CITY). null = no zone check. */
+export type ProductZones =
+	| { mode: 'radius'; center: { lat: number; lng: number; label?: string | null }; rings: { id: string | null; radiusKm: number; price: number | null }[] }
+	| { mode: 'drawn'; polygons: { id: string | null; name: string; price: number | null; points: { lat: number; lng: number }[] }[] };
+/** GET /api/public/transfer/products/{slug} (planned, §6; published only, else 404). Only what the form uses. */
+export interface TransferProduct {
+	slug: string;
+	name: string;
+	kind: ProductKind;
+	shortDescription?: string | null;
+	route: { airportId?: string | null; golfCourseId?: string | null; fromAreaId?: string | null; toAreaId?: string | null; areaId?: string | null };
+	zones: ProductZones | null;
+	/** GOLF: one fixed price (EUR) for the whole golf trip, there and back. null for the other kinds. */
+	fixedPrice?: number | null;
+}
+/** POST /api/public/transfer/products/{slug}/zone {lat, lng}. served + zone null = the product has no zones.
+ *  zone.price = the zone's extra per leg (EUR); 0.00 for golf (the product's fixedPrice is the price). */
+export interface ZoneAnswer { served: boolean; zone: { id: string; name: string | null; radiusKm?: number | null; price: number } | null }
 
 /** One end of the trip. */
 export type End =
@@ -110,6 +119,8 @@ export interface QuoteBody {
 	bags: number;
 	golfBags: number;
 	extras?: { id: string; quantity: number }[];
+	/** §6: the transfer product (?p=…). The server prices it (golf: its fixed price). Left out = distance pricing. */
+	productSlug?: string;
 }
 
 export interface LegPrice {

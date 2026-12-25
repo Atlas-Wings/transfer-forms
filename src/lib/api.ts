@@ -3,8 +3,8 @@
 //   POST /api/public/transfer/quote?brand=…
 //   POST /api/public/transfer/requests?brand=…
 // Local dev without a back office: PUBLIC_USE_MOCK=true uses src/lib/mock.ts (a production build never does).
-import { mockCancelPayment, mockCheckPromo, mockPaymentStatus, mockQuote, mockSend, mockSettings, mockZoneCheck } from './mock';
-import type { LoadResult, PaymentState, Promo, PromoCheck, PromoError, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult, ZoneAnswer, ZoneCheck } from './types';
+import { mockCancelPayment, mockCheckPromo, mockPaymentStatus, mockQuote, mockProduct, mockSend, mockSettings, mockZoneCheck } from './mock';
+import type { LoadResult, PaymentState, Promo, PromoCheck, PromoError, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult, TransferProduct, ZoneAnswer } from './types';
 
 export const USE_MOCK = import.meta.env.DEV && import.meta.env.PUBLIC_USE_MOCK === 'true';
 // Empty (the default): same-origin /api, which vercel.json rewrites to api.atlaswings.ma (no CORS needed).
@@ -54,15 +54,29 @@ export async function getQuote(brand: string | null, body: QuoteBody): Promise<Q
 	throw new Error(`quote ${res.status}`);
 }
 
-/** Is this pin served for this type? (POST /api/public/transfer/zone-check, draft: zones-contract.md.)
- *  null = no answer (not built yet, offline…): then the quote's reasons say it, as before. */
-export async function checkZone(brand: string | null, body: ZoneCheck): Promise<ZoneAnswer | null> {
-	if (USE_MOCK) return mockZoneCheck(body);
+/** The transfer product of the link (?p=slug): GET /api/public/transfer/products/{slug} (planned, backend-contract §6).
+ *  null = not found / not published / not built yet: the form then works as today, without a product. */
+export async function getProduct(brand: string | null, slug: string): Promise<TransferProduct | null> {
+	if (USE_MOCK) return mockProduct(slug);
 	try {
-		const res = await call(`/api/public/transfer/zone-check${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		const res = await call(`/api/public/transfer/products/${encodeURIComponent(slug)}${brandQ(brand)}`);
 		const b = await json(res);
-		if (!res.ok || !b || typeof b.inside !== 'boolean') return null;
-		return { inside: b.inside, zoneId: typeof b.zoneId === 'string' ? b.zoneId : null };
+		return res.ok && b && typeof b.kind === 'string' ? ({ ...b, slug } as unknown as TransferProduct) : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Is this pin served by the product? POST /api/public/transfer/products/{slug}/zone {lat, lng} (zones-contract §3b).
+ *  null = no answer (404, 429, offline…): then the quote's reasons say it, as before. */
+export async function checkZone(brand: string | null, slug: string, p: { lat: number; lng: number }): Promise<ZoneAnswer | null> {
+	if (USE_MOCK) return mockZoneCheck(slug, p);
+	try {
+		const res = await call(`/api/public/transfer/products/${encodeURIComponent(slug)}/zone${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat: p.lat, lng: p.lng }) });
+		const b = await json(res);
+		if (!res.ok || !b || typeof b.served !== 'boolean') return null;
+		const z = b.zone as ZoneAnswer['zone'];
+		return { served: b.served, zone: z && typeof z === 'object' ? { id: String(z.id), name: typeof z.name === 'string' ? z.name : null, radiusKm: typeof z.radiusKm === 'number' ? z.radiusKm : null, price: Number(z.price) || 0 } : null };
 	} catch {
 		return null;
 	}

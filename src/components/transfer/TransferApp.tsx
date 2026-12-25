@@ -3,11 +3,11 @@
 // Prices in EUR, by distance, always from the server's quote (design/transfer-form/api-contract.md).
 import { applyLook, devLook, parseLook } from '../../lib/appearance';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { cancelPayment, checkPromo, checkZone, getPaymentStatus, getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
-import { zonesFor } from '../../lib/zones';
+import { cancelPayment, checkPromo, checkZone, getPaymentStatus, getProduct, getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
+import { KIND_TYPE, zonesFor, zoneSides } from '../../lib/zones';
 import { captureArrival, type Arrival } from '../../lib/arrival';
 import { detectCountry, toE164 } from '../../lib/phone';
-import type { End, PayChoice, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteVehicle, Reasons, RequestBody, SendResult, TransferSettings, TransferType } from '../../lib/types';
+import type { End, PayChoice, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteVehicle, Reasons, RequestBody, SendResult, TransferProduct, TransferSettings, TransferType } from '../../lib/types';
 import { afterPromo, promoOff, PromoBox } from './Promo';
 import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
@@ -73,14 +73,15 @@ interface Trip {
 	bags: number;
 	golfBags: number;
 }
-const airportItems = (s: TransferSettings): ListItem[] => s.airports.map((a) => ({ id: a.id, label: a.name, sub: `${a.code} · Airport`, lat: a.lat, lng: a.lng, icon: 'Airplane' }));
-const golfItems = (s: TransferSettings): ListItem[] => s.golfCourses.map((g) => ({ id: g.id, label: g.name, sub: 'Golf course', lat: g.lat, lng: g.lng, icon: 'Flag' }));
+// A product (?p=…) has its own airport / golf course: only that one is offered.
+const airportItems = (s: TransferSettings, prod: TransferProduct | null = null): ListItem[] => s.airports.filter((a) => !prod?.route.airportId || a.id === prod.route.airportId).map((a) => ({ id: a.id, label: a.name, sub: `${a.code} · Airport`, lat: a.lat, lng: a.lng, icon: 'Airplane' }));
+const golfItems = (s: TransferSettings, prod: TransferProduct | null = null): ListItem[] => s.golfCourses.filter((g) => !prod?.route.golfCourseId || g.id === prod.route.golfCourseId).map((g) => ({ id: g.id, label: g.name, sub: 'Golf course', lat: g.lat, lng: g.lng, icon: 'Flag' }));
 const asPlace = (x: ListItem, kind: 'airport' | 'golf'): PlaceValue => ({ kind, id: x.id, label: x.label, sub: x.sub, lat: x.lat, lng: x.lng, icon: x.icon });
 
 /** The ends a type starts with: Airport = the first airport → an address; Golf = an address → the first course. */
-function endsFor(type: TransferType, s: TransferSettings): Pick<Trip, 'from' | 'to'> {
-	if (type === 'airport' && s.airports[0]) return { from: asPlace(airportItems(s)[0], 'airport'), to: null };
-	if (type === 'golf' && s.golfCourses[0]) return { from: null, to: asPlace(golfItems(s)[0], 'golf') };
+function endsFor(type: TransferType, s: TransferSettings, prod: TransferProduct | null = null): Pick<Trip, 'from' | 'to'> {
+	if (type === 'airport' && airportItems(s, prod)[0]) return { from: asPlace(airportItems(s, prod)[0], 'airport'), to: null };
+	if (type === 'golf' && golfItems(s, prod)[0]) return { from: null, to: asPlace(golfItems(s, prod)[0], 'golf') };
 	return { from: null, to: null };
 }
 const endOf = (p: PlaceValue): End =>
@@ -157,7 +158,7 @@ function Stepper({ t, s, n, min = 0, max = 60, ic, onChange }: { t: string; s: s
 	);
 }
 
-/** The pin is outside every zone of this type (the server's answer): a rose notice, no price. */
+/** The pin is outside every zone of the product (the server's answer): a rose notice, no price. */
 const ZoneOut = ({ side }: { side: 'from' | 'to' }) => (
 	<p className="zone-out" role="alert">
 		<Ic n="Location" size={14.5} />
@@ -210,6 +211,8 @@ export default function TransferApp() {
 	const [reasons, setReasons] = useState<Reasons>({});
 	// The zone check of each address end: "type|lat|lng" → inside (the server's answer; missing = not known yet).
 	const [zoneOk, setZoneOk] = useState<Record<string, boolean>>({});
+	// The transfer product of the link (?p=slug): its kind, its zones, and (golf) its one fixed price.
+	const [product, setProduct] = useState<TransferProduct | null>(null);
 	const [carId, setCarId] = useState<string | null>(null);
 	const [extras, setExtras] = useState<Record<string, number>>({});
 	const [who, setWho] = useState({ name: '', country: 'MA', number: '', email: '', lang: 'en', note: '', website: '' });
@@ -230,7 +233,11 @@ export default function TransferApp() {
 		setWho((w) => ({ ...w, country: detectCountry(), lang: (navigator.language ?? 'en').slice(0, 2) in Object.fromEntries(LANGS) ? navigator.language.slice(0, 2) : 'en' }));
 		const saved = readSaved();
 		const ret = readBack(saved?.refs.reference ?? null);
-		getSettings(arrival.current.brand).then((r) => {
+		const slug = (new URLSearchParams(location.search).get('p') ?? '').trim().slice(0, 120);
+		Promise.all([getSettings(arrival.current.brand), slug ? getProduct(arrival.current.brand, slug) : Promise.resolve(null)]).then(([r, found]) => {
+			// A product whose kind the form has no type for (or that is off in the settings) is skipped: the form as today.
+			const prod = found && r.status === 'ok' && r.settings.types.includes(KIND_TYPE[found.kind]) ? found : null;
+			setProduct(prod);
 			setLoad(r);
 			if (r.status !== 'ok') return;
 			// Batch 16c: the brand's look (accent, size, font) on the page, and kept for the next visit (no flash).
@@ -245,8 +252,9 @@ export default function TransferApp() {
 				if (saved.promo) setPromo(saved.promo);
 				setChoice(saved.choice);
 			} else {
-				const t = r.settings.types[0] ?? 'airport';
-				setTrip((x) => ({ ...x, type: t, ...endsFor(t, r.settings) }));
+				const t = prod ? KIND_TYPE[prod.kind] : r.settings.types[0] ?? 'airport';
+				// Golf product: the price covers the trip there and back, so it is always a round trip.
+				setTrip((x) => ({ ...x, type: t, ...endsFor(t, r.settings, prod), ...(prod?.kind === 'GOLF' ? { round: true } : {}) }));
 			}
 			if (ret?.kind === 'other') {
 				setBack(ret);
@@ -297,7 +305,8 @@ export default function TransferApp() {
 	const flightNeeded = !!s?.rules.flightRequiredForAirportPickup;
 
 	// ---- zones: ask the server as soon as an address has its pin (before the date is chosen) ----
-	const zoneKey = (k: 'from' | 'to') => { const p = trip[k]; return p?.kind === 'address' && pinned(p) ? `${trip.type}|${p.lat!.toFixed(6)}|${p.lng!.toFixed(6)}` : null; };
+	// Only with a product that has zones (zones-contract §3b), on the ends its kind checks; else the quote decides.
+	const zoneKey = (k: 'from' | 'to') => { const p = trip[k]; return product?.zones && zoneSides(product.kind).includes(k) && p?.kind === 'address' && pinned(p) ? `${product.slug}|${p.lat!.toFixed(6)}|${p.lng!.toFixed(6)}` : null; };
 	const zk = { from: zoneKey('from'), to: zoneKey('to') };
 	useEffect(() => {
 		if (!s) return;
@@ -305,8 +314,8 @@ export default function TransferApp() {
 		for (const k of ['from', 'to'] as const) {
 			const key = zk[k], p = trip[k];
 			if (!key || key in zoneOk || !p) continue;
-			void checkZone(arrival.current.brand, { type: trip.type, side: k, lat: p.lat!, lng: p.lng! }).then((r) => {
-				if (live && r) setZoneOk((m) => ({ ...m, [key]: r.inside }));
+			void checkZone(arrival.current.brand, product!.slug, { lat: p.lat!, lng: p.lng! }).then((r) => {
+				if (live && r) setZoneOk((m) => ({ ...m, [key]: r.served }));
 			});
 		}
 		return () => { live = false; };
@@ -331,8 +340,9 @@ export default function TransferApp() {
 			bags: trip.bags,
 			golfBags: trip.type === 'golf' ? trip.golfBags : 0,
 			extras: Object.entries(extras).filter(([, q]) => q > 0).map(([id, quantity]) => ({ id, quantity })),
+			...(product ? { productSlug: product.slug } : {}),
 		};
-	}, [s, trip, extras, zoneOk]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [s, trip, extras, zoneOk, product]); // eslint-disable-line react-hooks/exhaustive-deps
 	const bodyKey = body ? JSON.stringify(body) : '';
 	// The trip without the extras: changing an extra keeps the cars on screen while the new total loads.
 	const tripKey = body ? JSON.stringify({ ...body, extras: [] }) : '';
@@ -501,6 +511,8 @@ export default function TransferApp() {
 	}
 	const S = s!;
 	const typeMeta = TYPES.find((t) => t[0] === trip.type)!;
+	// Golf product (zones-contract draft 2): ONE fixed price for the whole trip there and back; no km in the price words.
+	const golfPrice = product?.kind === 'GOLF' && product.fixedPrice ? product.fixedPrice : null;
 	const legKm = q?.route.outbound.km ?? null;
 	const people = trip.adults + trip.children;
 	const bagsAll = trip.bags + (trip.type === 'golf' ? trip.golfBags : 0);
@@ -544,7 +556,7 @@ export default function TransferApp() {
 			<PlaceField
 				side={k}
 				value={v}
-				list={listKind === 'airport' ? airportItems(S) : listKind === 'golf' ? golfItems(S) : null}
+				list={listKind === 'airport' ? airportItems(S, product) : listKind === 'golf' ? golfItems(S, product) : null}
 				listLabel={listKind ?? undefined}
 				near={near}
 				invalid={!!((tried && errs1[k]) || reasons[k] || outside[k])}
@@ -563,8 +575,9 @@ export default function TransferApp() {
 			pick={pin}
 			small={small}
 			center={near ?? undefined}
-			zones={zonesFor(trip.type, S)}
-			showArea={anyOutside}
+			zones={zonesFor(S, product)}
+			showArea={anyOutside || product?.kind === 'GOLF'}
+			areaLabel={product?.kind === 'GOLF' ? 'Pickup area' : undefined}
 			onPick={(side, lat, lng) => {
 				const cur = trip[side];
 				set({ [side]: { kind: 'address', label: cur?.kind === 'address' ? cur.label : 'Pinned place', sub: `Pin · ${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng, icon: 'Location' } } as Partial<Trip>);
@@ -638,20 +651,22 @@ export default function TransferApp() {
 	const tripStep = (
 		<>
 			<div className="hero">
-				<h1>Book a private transfer</h1>
-				<p>{S.texts.intro || 'A fixed price for your trip, not a meter. Your driver meets you and helps with your bags.'}</p>
+				<h1>{product ? product.name : 'Book a private transfer'}</h1>
+				<p>{product?.shortDescription || S.texts.intro || 'A fixed price for your trip, not a meter. Your driver meets you and helps with your bags.'}</p>
 				<div className="trust">{trust.map(([ic, t, sub]) => <span key={t} className="tr"><span className="tr-i"><Ic n={ic} size={16} /></span><span className="two"><b>{t}</b>{sub && <small>{sub}</small>}</span></span>)}</div>
 			</div>
 			{S.texts.infoBox && <p className="info-box"><Ic n="InfoCircle" size={14.5} />{S.texts.infoBox}</p>}
 			<section className="card trip">
-				<div className="types" role="radiogroup" aria-label="Type of transfer">
+				{product ? (
+					<div className="prod-k"><span className="type on"><Ic n={typeMeta[2]} size={16} v="Bold" />{typeMeta[1]}</span>{golfPrice != null && <span className="prod-fp"><b className="num">{eur(golfPrice)}</b><small>fixed price · there and back</small></span>}</div>
+				) : <div className="types" role="radiogroup" aria-label="Type of transfer">
 					{TYPES.filter(([k]) => S.types.includes(k)).map(([k, t, ic]) => (
 						<button type="button" key={k} role="radio" aria-checked={k === trip.type} className={`type${k === trip.type ? ' on' : ''}`} onClick={() => { if (k !== trip.type) { set({ type: k, ...endsFor(k, S), flight: '', retFlight: '' }); setReasons({}); setPin(null); } }}>
 							<Ic n={ic} size={16} v={k === trip.type ? 'Bold' : 'Bulk'} />{t}
 						</button>
 					))}
-				</div>
-				{S.roundTrip && (
+				</div>}
+				{S.roundTrip && golfPrice == null && (
 					<div className="seg" role="radiogroup" aria-label="One way or round trip">
 						<button type="button" role="radio" aria-checked={!trip.round} className={!trip.round ? 'on' : ''} onClick={() => set({ round: false })}><Ic n="ArrowRight" v="Linear" size={13.5} />One way</button>
 						<button type="button" role="radio" aria-checked={trip.round} className={trip.round ? 'on' : ''} onClick={() => set({ round: true })}><Ic n="ArrowSwapHorizontal" v="Linear" size={13.5} />Round trip{S.roundTripDiscountPercent > 0 && <em>−{S.roundTripDiscountPercent}%</em>}</button>
@@ -662,7 +677,7 @@ export default function TransferApp() {
 						{placeField('from')}
 						<span className="pl-line" />
 						{placeField('to')}
-						<button type="button" className="swap" aria-label="Swap from and to" onClick={() => { set({ from: trip.to, to: trip.from }); setReasons({}); }}><Ic n="ArrowSwapVertical" v="Linear" size={16} /></button>
+						{golfPrice == null && <button type="button" className="swap" aria-label="Swap from and to" onClick={() => { set({ from: trip.to, to: trip.from }); setReasons({}); }}><Ic n="ArrowSwapVertical" v="Linear" size={16} /></button>}
 					</div>
 					{!phone && map()}
 				</div>
@@ -684,7 +699,7 @@ export default function TransferApp() {
 	// ---- step 2: car ----
 	const carStep = q && (
 		<>
-			<div className="h2r"><h2>Choose your car</h2><span className="muted">For {people} {people === 1 ? 'person' : 'people'} and {bagsAll} {bagsAll === 1 ? 'bag' : 'bags'} · {legKm} km</span></div>
+			<div className="h2r"><h2>Choose your car</h2><span className="muted">For {people} {people === 1 ? 'person' : 'people'} and {bagsAll} {bagsAll === 1 ? 'bag' : 'bags'}{golfPrice != null ? ' · one fixed golf price' : ` · ${legKm} km`}</span></div>
 			<div className="cars" role="radiogroup" aria-label="Car">
 				{[...q.vehicles].sort((x, y) => Number(!x.fits) - Number(!y.fits)).map((v) => {
 					const on = v.vehicleClassId === car?.vehicleClassId, small = !v.fits;
@@ -698,7 +713,7 @@ export default function TransferApp() {
 								<span className="car-t"><b>{v.name}</b>{vc?.description && <small className="muted">{vc.description}</small>}</span>
 								<span className="car-cap"><span><Ic n="Profile2User" size={13.5} />Up to {v.capacity}</span>{v.maxBags != null && <span><Ic n="Bag2" size={13.5} />{v.maxBags} bags</span>}</span>
 								{small ? <span className="car-no"><Ic n="InfoCircle" size={12.5} />Too small for {why}</span>
-									: <span className="car-p"><b className="num">{promo && <s>{eur(v.price.total - v.price.extras)}</s>}{eur(afterPromo(v.price.total - v.price.extras, promo))}</b><small className="muted">{trip.round ? 'both ways' : 'whole car, fixed price'}</small></span>}
+									: <span className="car-p"><b className="num">{promo && <s>{eur(v.price.total - v.price.extras)}</s>}{eur(afterPromo(v.price.total - v.price.extras, promo))}</b><small className="muted">{golfPrice != null ? 'fixed price, there and back' : trip.round ? 'both ways' : 'whole car, fixed price'}</small></span>}
 							</span>
 							<span className={`radio${on ? ' on' : ''}`} />
 						</label>
@@ -859,7 +874,7 @@ export default function TransferApp() {
 					{step !== 1 && car ? (
 						<>
 							<div className="lines">
-								<div className="ln"><span>{car.name} · {legKm} km{trip.round && <small> × 2</small>}</span><span className="num">{eur(legsTotal)}</span></div>
+								<div className="ln">{golfPrice != null ? <span>Golf trip · there and back</span> : <span>{car.name} · {legKm} km{trip.round && <small> × 2</small>}</span>}<span className="num">{eur(legsTotal)}</span></div>
 								{extraLines.map((x) => <div key={x.id} className="ln"><span>{x.name}{(extras[x.id] ?? 0) > 1 || x.maxQuantity > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : 'Free'}</span></div>)}
 								{car.price.discount > 0 && <div className="ln"><span>Round trip −{S.roundTripDiscountPercent}%</span><span className="num good">−{eur(car.price.discount)}</span></div>}
 							</div>
@@ -869,7 +884,9 @@ export default function TransferApp() {
 						</>
 					) : (
 						<>
-							<div className="tot from"><span>From</span><b className="num">{promo && fromPrice != null && fromShown !== fromPrice && <s>{eur(fromPrice)}</s>}{fromShown != null ? eur(fromShown) : quoteBusy ? '…' : '—'}</b>{legKm != null && <small className="muted">for {legKm} km</small>}</div>
+							{golfPrice != null ? (
+								<div className="tot from"><span>Fixed price</span><b className="num">{promo && <s>{eur(golfPrice)}</s>}{eur(afterPromo(golfPrice, promo))}</b><small className="muted">there and back</small></div>
+							) : <div className="tot from"><span>From</span><b className="num">{promo && fromPrice != null && fromShown !== fromPrice && <s>{eur(fromPrice)}</s>}{fromShown != null ? eur(fromShown) : quoteBusy ? '…' : '—'}</b>{legKm != null && <small className="muted">for {legKm} km</small>}</div>}
 							<PromoBox {...promoProps} total={fromPrice} off={null} note={promo ? 'Taken off every car in the next step. Transfers are included in this code.' : undefined} />
 						</>
 					)}
@@ -966,7 +983,7 @@ export default function TransferApp() {
 			</div>
 			{phone && (
 				<div className="pbar">
-					<span className="two"><small>{step === 1 ? 'From' : 'Total'}</small><b className="num">{step === 1 ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b></span>
+					<span className="two"><small>{step === 1 ? (golfPrice != null ? 'Fixed price' : 'From') : 'Total'}</small><b className="num">{step === 1 && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b></span>
 					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 2 && !car)}>
 						{step === 1 ? 'Choose your car' : step === 2 ? 'Next: your details' : sending ? (pay ? 'Opening…' : 'Sending…') : pay && amountNow != null ? `Pay ${eur(amountNow)}` : 'Send request'}
 						<Ic n={step === 3 ? (pay ? 'Lock1' : 'Send2') : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={16} />

@@ -432,3 +432,9 @@ html[data-bg=grey] { --page: #f3f4f6; }
 .zone-out svg { flex: none; margin-top: calc(1 * var(--u)); color: #c2185b; }
 .zone-out b { color: #7a0f3a; font-weight: 700; }
 .zone-out a { color: #8f1747; font-weight: 700; text-decoration: underline; text-underline-offset: calc(2.5 * var(--u)); }
+/* A transfer product (?p=…): its kind as a fixed chip; a golf product shows its one fixed price beside it. */
+.prod-k { display: flex; align-items: center; gap: calc(14.5 * var(--u)); flex-wrap: wrap; }
+.prod-k .type { cursor: default; flex: none; padding: 0 calc(18 * var(--u)); }
+.prod-fp { display: inline-flex; align-items: baseline; gap: calc(7 * var(--u)); } .prod-fp b { font-size: calc(20 * var(--u)); color: var(--ink); font-weight: 750; } .prod-fp small { font-size: calc(12 * var(--u)); color: var(--muted); }
+.map-area { position: absolute; z-index: 500; right: calc(9 * var(--u)); top: calc(9 * var(--u)); display: inline-flex; align-items: center; gap: calc(5.5 * var(--u)); padding: calc(4 * var(--u)) calc(9 * var(--u)); border-radius: calc(9 * var(--u) * var(--rk)); background: #fff; box-shadow: 0 calc(3.5 * var(--u)) calc(12.5 * var(--u)) calc(-5.5 * var(--u)) rgba(0,0,0,.3); font-size: calc(11 * var(--u)); font-weight: 650; color: var(--ink); }
+.map-area i { width: calc(10 * var(--u)); height: calc(10 * var(--u)); border-radius: 50%; background: color-mix(in oklab, var(--brand) 22%, white); border: 1.5px solid var(--brand); }

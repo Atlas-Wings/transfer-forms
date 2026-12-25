@@ -1,14 +1,13 @@
 // The small route map (from A → to B, km and minutes from the quote).
 // Google Maps when PUBLIC_GOOGLE_MAPS_KEY is set; else OpenStreetMap (Leaflet). In "pick" mode a click drops
 // the pin of that end (the no-key fallback for an address, and "Can't find it? Drop a pin on the map").
-// The served zones of the type are shaded in the accent (polygons for Airport / In the city, rings for City to city /
-// Golf). If Google fails during the visit (lib/maps.ts), the map is built again on OpenStreetMap with the same pins.
+// The served zones are shaded in the accent: a product's own zones (polygons for Airport / In the city, rings for City
+// to city / Golf), else the service area rings. If Google fails during the visit (lib/maps.ts), the map is built again on OpenStreetMap with the same pins.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { loadGoogle, useGoogle } from '../../lib/maps';
-import type { Zone } from '../../lib/types';
-import { zonesBox } from '../../lib/zones';
+import { zonesBox, type Zone } from '../../lib/zones';
 import { Ic } from './Icon';
 import { currentLook } from '../../lib/appearance';
 
@@ -23,7 +22,7 @@ const CENTER = { lat: 31.63, lng: -8.0 };
 
 export const duration = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`);
 
-export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], showArea = false }: {
+export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], showArea = false, areaLabel }: {
 	a: Pt;
 	b: Pt;
 	info: { km: number; minutes: number } | null;
@@ -34,6 +33,8 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 	zones?: Zone[];
 	/** A place is outside the zones: keep the whole served area in view with the pins. */
 	showArea?: boolean;
+	/** A tag for the shaded area (golf: the ring only marks where the car picks up). */
+	areaLabel?: string;
 }) {
 	const el = useRef<HTMLDivElement>(null);
 	const api = useRef<{ draw: (a: Pt, b: Pt) => void; setPick: (p: 'from' | 'to' | null) => void; setZones: (z: Zone[]) => void } | null>(null);
@@ -142,6 +143,7 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 		<div className={`map${small ? ' sm' : ''}${pick ? ' picking' : ''}`} aria-label={info ? `Route: ${info.km} km, about ${duration(info.minutes)}` : 'Route map'}>
 			{/* A new element when the map switches to OpenStreetMap (Google leaves its own nodes behind). */}
 			<div key={google ? 'g' : 'osm'} ref={el} className="map-el" />
+			{areaLabel && !pick && <span className="map-area"><i />{areaLabel}</span>}
 			{pick && <span className="map-pick"><Ic n="Location" size={13.5} />Click the map to drop the {pick === 'from' ? 'pickup' : 'drop-off'} pin</span>}
 			{info && !pick && (
 				<span className="map-info"><Ic n="Routing2" size={13.5} /><b className="num">{info.km} km</b><span>· about {duration(info.minutes)}</span></span>
