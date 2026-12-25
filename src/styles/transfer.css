@@ -171,8 +171,8 @@ button { font: inherit; color: inherit; }
 /* summary (receipt shape, like the booking form) */
 .rshape { --t: calc(9 * var(--u)); filter: drop-shadow(0 0 .6px rgba(60, 30, 10, .45)) drop-shadow(0 calc(9 * var(--u)) calc(16 * var(--u)) rgba(60, 30, 10, .10)); }
 .sum { background: #fff;
-  -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(14.5 * var(--u)) var(--t) repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(14.5 * var(--u)) var(--t) repeat-x, linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--t)) no-repeat;
-  mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(14.5 * var(--u)) var(--t) repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(14.5 * var(--u)) var(--t) repeat-x, linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--t)) no-repeat; }
+  -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(14.5 * var(--u)) var(--t) repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(14.5 * var(--u)) var(--t) repeat-x, linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--t) + 2px) no-repeat;
+  mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(14.5 * var(--u)) var(--t) repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(14.5 * var(--u)) var(--t) repeat-x, linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--t) + 2px) no-repeat; }
 .sum-top { padding: calc(23.5 * var(--u)) calc(18 * var(--u)) calc(14.5 * var(--u)); background: linear-gradient(160deg, var(--brand-soft), #fff 80%); border-bottom: 1px dashed color-mix(in oklab, var(--accent) 22%, white); }
 .sum-k { display: inline-flex; align-items: center; gap: calc(5.5 * var(--u)); font-size: calc(11 * var(--u)); font-weight: 700; color: var(--brand-d); text-transform: uppercase; letter-spacing: .05em; }
 .sum-route { position: relative; display: flex; flex-direction: column; gap: calc(9 * var(--u)); margin-top: calc(11 * var(--u)); }
@@ -454,6 +454,8 @@ html[data-bg=grey] { --page: #f3f4f6; }
 .cnt.sm b { min-width: calc(14 * var(--u)); text-align: center; font-size: calc(13 * var(--u)); color: var(--ink); }
 .tbx-card { margin-top: 0; padding: calc(14.5 * var(--u)) calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; }
 .tbx-card .lines-h b { font-size: calc(14.5 * var(--u)); color: var(--ink); }
+/* Owner, 25 Dec: the receipt's body overlaps the torn edges by 1px each side, so no zoom or scroll position leaves a
+   rounding gap that the outline draws as a grey line above the teeth. */
 /* Owner, 25 Dec (with F2): the car's panel is drawn by us behind a plain car image, in the accent. A 3:2 box centred in
    the photo frame; the panel 15.1667%–62.3333% across, full height, corners 9.894% / 7%; the image fits the box. */
 .car-pic { position: relative; height: 100%; aspect-ratio: 3 / 2; max-width: 100%; overflow: hidden; }
