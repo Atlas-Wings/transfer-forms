@@ -24,7 +24,7 @@
   --ink: #1d1d1f; --text: #3d3d42; --muted: #6b6b73; --faint: #a1a1aa;
   --line: #e4e4e7; --line-2: #f4f4f5; --bg: #ffffff; --field-line: #d9d9de; --sand: #faf7f3;
   --page: var(--sand); --rk: 1; /* appearance: background (warm = this form's own) and corners (soft = 1) */
-  --good: color-mix(in oklab, var(--accent) 88%, black); --good-soft: color-mix(in oklab, var(--accent) 8%, white); /* owner, 25 Dec: the 'good' notes follow the accent */ --bad: #c62828;
+  --good: #008768; --good-soft: color-mix(in oklab, #008768 9%, white); /* owner, 25 Dec: a fixed green (our #008768) for free cancellation and other good notes, as on the booking form */ --bad: #c62828;
   --r-in: calc(9 * var(--u) * var(--rk)); --r-btn: calc(11 * var(--u) * var(--rk)); --r-card: calc(16 * var(--u) * var(--rk));
   --ring: color-mix(in oklab, var(--brand) 30%, transparent);
   --shadow-pop: 0 calc(16 * var(--u)) calc(39.5 * var(--u)) calc(-12.5 * var(--u)) rgba(40, 20, 10, .3);
@@ -463,3 +463,6 @@ html[data-bg=grey] { --page: #f3f4f6; }
 .car-pic .car-img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
 .carc.dis .car-pic::before { background: var(--line); }
 .car-ph:has(.car-pic) { background: none; }
+/* Owner, 25 Dec: only "good" notes (free cancellation) are the fixed green; the step ticks and "Best for you" follow the accent. */
+.st.past i { color: var(--brand); } .st-line.past { background: var(--brand); }
+.car-tag.good { background: var(--brand); color: #fff; }
