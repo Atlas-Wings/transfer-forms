@@ -146,14 +146,23 @@ function Top({ step, phone, brand, onGo }: { step: Step | null; phone: boolean; 
 	);
 }
 
-function Stepper({ t, s, n, min = 0, max = 60, ic, onChange }: { t: string; s: string; n: number; min?: number; max?: number; ic: IconName; onChange: (n: number) => void }) {
+/** Owner, 25 Dec: the passengers and bags in the receipt, as the booking form's "Tickets" (name, then − N +);
+ *  phone: the same block as a card in step 1, after the date and time. */
+type CountRow = { k: string; t: string; s: string; n: number; min?: number; max?: number; set: (n: number) => void };
+function Counters({ rows, card }: { rows: CountRow[]; card?: boolean }) {
 	return (
-		<div className="stp">
-			<span className="stp-ic"><Ic n={ic} size={18} /></span>
-			<span className="two grow"><b>{t}</b><small>{s}</small></span>
-			<button type="button" className="rb" disabled={n <= min} aria-label={`Less ${t.toLowerCase()}`} onClick={() => onChange(n - 1)}><Ic n="Minus" v="Linear" size={14.5} /></button>
-			<b className="stp-n num" aria-live="polite">{n}</b>
-			<button type="button" className="rb on" disabled={n >= max} aria-label={`More ${t.toLowerCase()}`} onClick={() => onChange(n + 1)}><Ic n="Add" v="Linear" size={14.5} /></button>
+		<div className={`tbx${card ? ' tbx-card' : ''}`} role="group" aria-label="Passengers and bags">
+			<div className="lines-h"><b>Passengers and bags</b></div>
+			{rows.map((r) => (
+				<div key={r.k} className="tln">
+					<span className="tl">{r.t} <small>{r.s}</small></span>
+					<span className="cnt sm">
+						<button type="button" className="cb" disabled={r.n <= (r.min ?? 0)} aria-label={`Fewer ${r.t.toLowerCase()}`} onClick={() => r.set(r.n - 1)}><Ic n="Minus" v="Linear" size={12.5} /></button>
+						<b className="num" aria-live="polite">{r.n}</b>
+						<button type="button" className="cb plus" disabled={r.n >= (r.max ?? 60)} aria-label={`More ${r.t.toLowerCase()}`} onClick={() => r.set(r.n + 1)}><Ic n="Add" v="Linear" size={12.5} /></button>
+					</span>
+				</div>
+			))}
 		</div>
 	);
 }
@@ -197,6 +206,28 @@ const NOTE_MAX = 500;
 
 export default function TransferApp() {
 	const phone = useIsPhone();
+	// Owner, 25 Dec: the receipt and the map under it stay in view together. Taller than the window: the column
+	// scrolls with the page until its bottom shows, then stays (as the booking form's receipt), so the map never
+	// slides under the receipt.
+	const [sideTop, setSideTop] = useState<number | null>(null);
+	const sideObs = useRef<ResizeObserver | null>(null);
+	const sideRef = useCallback((el: HTMLDivElement | null) => {
+		sideObs.current?.disconnect();
+		if (!el) return;
+		const check = () => {
+			const kids = [...el.children] as HTMLElement[];
+			const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+			const h = kids.reduce((n, k) => n + k.offsetHeight, 0) + gap * Math.max(0, kids.length - 1);
+			// The sticky top in px (CSS keeps it in scroll-margin-top, resolved; `top` may hold our own inline value).
+			const base = parseFloat(getComputedStyle(el).scrollMarginTop) || 86;
+			setSideTop(h > window.innerHeight - base - 16 ? Math.round(window.innerHeight - h - 16) : null);
+		};
+		const ro = new ResizeObserver(check);
+		for (const k of el.children) ro.observe(k);
+		window.addEventListener('resize', check);
+		sideObs.current = { disconnect: () => { ro.disconnect(); window.removeEventListener('resize', check); } } as ResizeObserver;
+		check();
+	}, []);
 	const arrival = useRef<Arrival>({ brand: null, channel: {} });
 	const [load, setLoad] = useState<{ status: 'loading' } | Awaited<ReturnType<typeof getSettings>>>({ status: 'loading' });
 	const s = load.status === 'ok' ? load.settings : null;
@@ -633,27 +664,18 @@ export default function TransferApp() {
 			</div>
 		);
 	};
-	// The trust line: the owner's text (Settings › Texts › trustLine), items split on "·". Empty = only what the data
-	// proves. A known item gets its icon and a short line under it (from the settings when it depends on them).
-	const trustSub = (t: string): [IconName, string] => {
-		const k = t.toLowerCase();
-		if (k.includes('price')) return ['TagRight', 'Set before you go'];
-		if (k.includes('cancel')) return ['ShieldTick', S.rules.freeCancellationHours ? `Up to ${S.rules.freeCancellationHours} h before` : ''];
-		if (k.includes('meet') || k.includes('greet') || k.includes('sign')) return ['Profile2User', 'Your name on a sign'];
-		if (k.includes('driver')) return ['Star1', 'Clean, air-conditioned cars'];
-		return ['TickCircle', ''];
-	};
-	const trustItems = (S.texts.trustLine ?? '').split('·').map((x) => x.trim()).filter(Boolean).slice(0, 6);
-	const trust: [IconName, string, string][] = (trustItems.length ? trustItems : ['Fixed price', ...(S.rules.freeCancellationHours ? ['Free cancellation'] : [])]).map((t) => {
-		const [ic, sub] = trustSub(t);
-		return [ic, t, sub];
-	});
+	const countRows: CountRow[] = [
+		{ k: 'adults', t: 'Adults', s: 'Age 12+', n: trip.adults, min: 1, set: (n) => set({ adults: n }) },
+		{ k: 'children', t: 'Children', s: 'Age 0–11', n: trip.children, set: (n) => set({ children: n }) },
+		{ k: 'bags', t: 'Bags', s: 'Suitcases', n: trip.bags, set: (n) => set({ bags: n }) },
+		...(trip.type === 'golf' ? [{ k: 'golf', t: 'Golf bags', s: 'Full size', n: trip.golfBags, set: (n: number) => set({ golfBags: n }) }] : []),
+	];
+	const counters = (card?: boolean) => <Counters rows={countRows} card={card} />;
 	const tripStep = (
 		<>
 			<div className="hero">
 				<h1>{product ? product.name : 'Book a private transfer'}</h1>
 				<p>{product?.shortDescription || S.texts.intro || 'A fixed price for your trip, not a meter. Your driver meets you and helps with your bags.'}</p>
-				<div className="trust">{trust.map(([ic, t, sub]) => <span key={t} className="tr"><span className="tr-i"><Ic n={ic} size={16} /></span><span className="two"><b>{t}</b>{sub && <small>{sub}</small>}</span></span>)}</div>
 			</div>
 			{S.texts.infoBox && <p className="info-box"><Ic n="InfoCircle" size={14.5} />{S.texts.infoBox}</p>}
 			<section className="card trip">
@@ -679,17 +701,12 @@ export default function TransferApp() {
 						{placeField('to')}
 						{golfPrice == null && <button type="button" className="swap" aria-label="Swap from and to" onClick={() => { set({ from: trip.to, to: trip.from }); setReasons({}); }}><Ic n="ArrowSwapVertical" v="Linear" size={16} /></button>}
 					</div>
-					{!phone && map()}
 				</div>
+				{/* Owner, 25 Dec: the map is under the receipt (desktop); on phone right after From / To. */}
 				{phone && map(true)}
 				<div className={`when${trip.round ? ' two-legs' : ''}`}>{dateTime(false)}{trip.round && dateTime(true)}</div>
 				{trip.type === 'airport' && <div className={trip.round && retAtAirport ? 'when two-legs' : ''}>{flightBox(false)}{retAtAirport && flightBox(true)}</div>}
-				<div className="who">
-					<Stepper t="Adults" s="Age 12+" n={trip.adults} min={1} ic="Profile2User" onChange={(n) => set({ adults: n })} />
-					<Stepper t="Children" s="Age 0–11" n={trip.children} ic="Happyemoji" onChange={(n) => set({ children: n })} />
-					<Stepper t="Bags" s="Suitcases and big bags" n={trip.bags} ic="Bag2" onChange={(n) => set({ bags: n })} />
-					{trip.type === 'golf' && <Stepper t="Golf bags" s="Full-size golf bags" n={trip.golfBags} ic="Flag" onChange={(n) => set({ golfBags: n })} />}
-				</div>
+				{phone && counters(true)}
 				{quoteFailed && <Err>We could not get the price. Check your connection; it tries again when you change the trip.</Err>}
 				{reasons.tickets && <Err>{reasonText('tickets', reasons.tickets, S)}</Err>}
 			</section>
@@ -867,9 +884,10 @@ export default function TransferApp() {
 					<ul className="ilines">
 						<li><Ic n="Calendar" size={14.5} /><span>{trip.date ? <>{whenText}<b className="num">{trip.time}</b>{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">Date and time: not chosen</span>}</span></li>
 						{trip.round && <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retDate ? <>Return {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}</> : <span className="muted">Return: not chosen</span>}</span></li>}
-						<li><Ic n="Profile2User" size={14.5} /><span>{peopleText}</span></li>
+						{step === 3 && <li><Ic n="Profile2User" size={14.5} /><span>{peopleText}</span></li>}
 						<li><Ic n="Car" size={14.5} /><span>{step !== 1 && car ? `${car.name} · up to ${car.capacity}` : <span className="muted">Car: next step</span>}</span></li>
 					</ul>
+					{step !== 3 && counters()}
 					{freeText && <span className="free"><Ic n="ShieldTick" v="Bold" size={14.5} />Free cancellation <span>{freeText}</span></span>}
 					{step !== 1 && car ? (
 						<>
@@ -979,7 +997,12 @@ export default function TransferApp() {
 					{step !== 1 && !phone && <button type="button" className="back" onClick={() => go(step === 2 ? 1 : 2)}><Ic n="ArrowLeft" v="Linear" size={14.5} />{step === 2 ? 'Trip' : 'Car'}</button>}
 					{stepBody}
 				</div>
-				{!phone && <div className="side">{summary}</div>}
+				{!phone && (
+					<div ref={sideRef} className="side" style={sideTop != null ? { top: sideTop } : undefined}>
+						{summary}
+						{step === 1 && <div className="side-map">{map()}</div>}
+					</div>
+				)}
 			</div>
 			{phone && (
 				<div className="pbar">

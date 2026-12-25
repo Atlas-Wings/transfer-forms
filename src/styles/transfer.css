@@ -438,3 +438,19 @@ html[data-bg=grey] { --page: #f3f4f6; }
 .prod-fp { display: inline-flex; align-items: baseline; gap: calc(7 * var(--u)); } .prod-fp b { font-size: calc(20 * var(--u)); color: var(--ink); font-weight: 750; } .prod-fp small { font-size: calc(12 * var(--u)); color: var(--muted); }
 .map-area { position: absolute; z-index: 500; right: calc(9 * var(--u)); top: calc(9 * var(--u)); display: inline-flex; align-items: center; gap: calc(5.5 * var(--u)); padding: calc(4 * var(--u)) calc(9 * var(--u)); border-radius: calc(9 * var(--u) * var(--rk)); background: #fff; box-shadow: 0 calc(3.5 * var(--u)) calc(12.5 * var(--u)) calc(-5.5 * var(--u)) rgba(0,0,0,.3); font-size: calc(11 * var(--u)); font-weight: 650; color: var(--ink); }
 .map-area i { width: calc(10 * var(--u)); height: calc(10 * var(--u)); border-radius: 50%; background: color-mix(in oklab, var(--brand) 22%, white); border: 1.5px solid var(--brand); }
+/* Owner, 25 Dec: the From / To box takes the whole card; the map sits under the receipt (desktop), and both stay in
+   view together (taller than the window: the column sticks once its bottom shows, set in TransferApp). */
+.route { grid-template-columns: minmax(0, 1fr); }
+.side { display: flex; flex-direction: column; gap: calc(14.5 * var(--u)); scroll-margin-top: calc(86.5 * var(--u)); }
+.side-map .map { height: calc(220 * var(--u)); box-shadow: var(--shadow-card); }
+/* The passengers and bags, as the booking form's Tickets in its receipt: "Adults Age 12+  [−] 2 [+]". */
+.tbx { display: flex; flex-direction: column; gap: calc(7 * var(--u)); padding: calc(12.5 * var(--u)) 0; border-top: 1px dashed var(--line); margin-top: calc(11 * var(--u)); }
+.tbx .lines-h b { font-size: calc(11.5 * var(--u)); color: var(--muted); font-weight: 600; }
+.tbx .tln { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(9 * var(--u)); font-size: calc(13 * var(--u)); color: var(--ink); }
+.tbx .tl { min-width: 0; font-weight: 600; } .tbx .tl small { font-weight: 500; color: var(--muted); font-size: calc(11.5 * var(--u)); }
+.cnt.sm { display: inline-flex; align-items: center; gap: calc(7 * var(--u)); }
+.cnt.sm .cb { width: calc(24 * var(--u)); height: calc(24 * var(--u)); border-radius: 50%; border: 0; background: var(--line-2); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.cnt.sm .cb:disabled { color: var(--faint); cursor: default; } .cnt.sm .cb.plus { background: var(--brand-soft); color: var(--brand); } .cnt.sm .cb.plus:disabled { background: var(--line-2); color: var(--faint); }
+.cnt.sm b { min-width: calc(14 * var(--u)); text-align: center; font-size: calc(13 * var(--u)); color: var(--ink); }
+.tbx-card { margin-top: 0; padding: calc(14.5 * var(--u)) calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; }
+.tbx-card .lines-h b { font-size: calc(14.5 * var(--u)); color: var(--ink); }
