@@ -454,3 +454,10 @@ html[data-bg=grey] { --page: #f3f4f6; }
 .cnt.sm b { min-width: calc(14 * var(--u)); text-align: center; font-size: calc(13 * var(--u)); color: var(--ink); }
 .tbx-card { margin-top: 0; padding: calc(14.5 * var(--u)) calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; }
 .tbx-card .lines-h b { font-size: calc(14.5 * var(--u)); color: var(--ink); }
+/* Owner, 25 Dec (with F2): the car's panel is drawn by us behind a plain car image, in the accent. A 3:2 box centred in
+   the photo frame; the panel 15.1667%–62.3333% across, full height, corners 9.894% / 7%; the image fits the box. */
+.car-pic { position: relative; height: 100%; aspect-ratio: 3 / 2; max-width: 100%; overflow: hidden; }
+.car-pic::before { content: ""; position: absolute; left: 15.1667%; width: 47.1667%; top: 0; height: 100%; border-radius: 9.894% / 7%; background: var(--accent); }
+.car-pic .car-img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+.carc.dis .car-pic::before { background: var(--line); }
+.car-ph:has(.car-pic) { background: none; }

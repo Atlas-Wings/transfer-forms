@@ -8,6 +8,11 @@ import { KIND_TYPE, zoneAnswerOf, zoneSides } from './zones';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
 
+// Owner, 25 Dec: plain car drawings (the form draws the accent panel behind them, as the back office does).
+const svgUrl = (x: string) => `data:image/svg+xml,${encodeURIComponent(x)}`;
+const IMG_CAR = svgUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 150'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#d9efe7'/><stop offset='1' stop-color='#a9d8c6'/></linearGradient></defs><g transform='translate(0 22)'><ellipse cx='120' cy='100' rx='108' ry='6' fill='#000' opacity='.18'/><path d='M14 78c0-12 6-19 18-21l38-6 30-22c6-4 12-6 20-6h46c9 0 16 3 22 9l20 20 16 3c8 2 12 7 12 15v10c0 4-3 7-7 7H21c-4 0-7-3-7-7z' fill='#f4f5f7' stroke='#c7ccd3' stroke-width='2'/><path d='M80 52l26-19c4-3 9-4 14-4h22v23zM150 29h18c6 0 11 2 15 6l17 17h-50z' fill='#2b3440'/><circle cx='62' cy='88' r='16' fill='#23272e'/><circle cx='62' cy='88' r='7' fill='#aab1bb'/><circle cx='186' cy='88' r='16' fill='#23272e'/><circle cx='186' cy='88' r='7' fill='#aab1bb'/><rect x='214' y='62' width='10' height='6' rx='2' fill='#f2c94c'/></g></svg>");
+const IMG_VAN = svgUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 150'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#d9efe7'/><stop offset='1' stop-color='#a9d8c6'/></linearGradient></defs><g transform='translate(0 22)'><ellipse cx='120' cy='100' rx='110' ry='6' fill='#000' opacity='.18'/><path d='M12 84V30c0-9 6-15 15-15h132c8 0 14 3 19 9l26 30 16 4c7 2 10 7 10 14v12c0 4-3 7-7 7H19c-4 0-7-3-7-7z' fill='#f4f5f7' stroke='#c7ccd3' stroke-width='2'/><path d='M26 26h34v24H26zM68 26h34v24H68zM110 26h34v24h-34zM152 26h10c5 0 9 2 12 6l17 18h-39z' fill='#2b3440'/><circle cx='58' cy='88' r='15' fill='#23272e'/><circle cx='58' cy='88' r='6.5' fill='#aab1bb'/><circle cx='190' cy='88' r='15' fill='#23272e'/><circle cx='190' cy='88' r='6.5' fill='#aab1bb'/><rect x='216' y='64' width='10' height='6' rx='2' fill='#f2c94c'/></g></svg>");
+
 const SETTINGS: TransferSettings = {
 	brand: { name: 'Atlas Wings', websiteUrl: 'https://atlaswings.ma' },
 	currency: 'EUR',
@@ -29,9 +34,9 @@ const SETTINGS: TransferSettings = {
 		{ name: 'Casablanca', lat: 33.57, lng: -7.59, radiusKm: 30 },
 	],
 	vehicleClasses: [
-		{ id: 'vc-sedan', name: 'Sedan', description: 'Toyota Corolla or similar', capacity: 3, maxBags: 3, imageUrl: null },
-		{ id: 'vc-premium', name: 'Premium sedan', description: 'Mercedes E-Class or similar', capacity: 3, maxBags: 3, imageUrl: null },
-		{ id: 'vc-van', name: 'Van', description: 'Mercedes Vito or similar', capacity: 7, maxBags: 7, imageUrl: null },
+		{ id: 'vc-sedan', name: 'Sedan', description: 'Toyota Corolla or similar', capacity: 3, maxBags: 3, imageUrl: IMG_CAR },
+		{ id: 'vc-premium', name: 'Premium sedan', description: 'Mercedes E-Class or similar', capacity: 3, maxBags: 3, imageUrl: IMG_CAR },
+		{ id: 'vc-van', name: 'Van', description: 'Mercedes Vito or similar', capacity: 7, maxBags: 7, imageUrl: IMG_VAN },
 		{ id: 'vc-minibus', name: 'Minibus', description: 'Mercedes Sprinter or similar', capacity: 16, maxBags: 16, imageUrl: null },
 	],
 	extras: [
@@ -92,8 +97,8 @@ const PRODUCTS: TransferProduct[] = [
 ];
 // zones-contract draft 3 §6: what the public GET adds (type, cars, round-trip switches, rules). Made-up prices.
 const CARS = (one: number) => [
-	{ vehicleClassId: 'vc-sedan', name: 'Sedan', imageUrl: null, capacity: 3, maxBags: 3, oneWay: one, roundTrip: one * 2 - 5 },
-	{ vehicleClassId: 'vc-van', name: 'Van', imageUrl: null, capacity: 7, maxBags: 7, oneWay: one + 15, roundTrip: (one + 15) * 2 - 5 },
+	{ vehicleClassId: 'vc-sedan', name: 'Sedan', imageUrl: IMG_CAR, capacity: 3, maxBags: 3, oneWay: one, roundTrip: one * 2 - 5 },
+	{ vehicleClassId: 'vc-van', name: 'Van', imageUrl: IMG_VAN, capacity: 7, maxBags: 7, oneWay: one + 15, roundTrip: (one + 15) * 2 - 5 },
 ];
 for (const x of PRODUCTS) Object.assign(x, {
 	type: KIND_TYPE[x.kind], nightExtraOn: true, roundTripOn: true, roundTripOnly: x.kind === 'GOLF',

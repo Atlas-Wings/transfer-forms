@@ -186,7 +186,8 @@ const Err = ({ children }: { children: ReactNode }) => <p className="err" role="
 
 /** Car picture: the class's cover photo, else a drawing by size. */
 function CarArt({ v }: { v: Pick<QuoteVehicle, 'capacity' | 'imageUrl' | 'name'> }) {
-	if (v.imageUrl) return <img className="car-img" src={v.imageUrl} alt="" loading="lazy" />;
+	// Owner, 25 Dec (with F2): a plain car image over a panel we draw in the accent (3:2 box, as the back office).
+	if (v.imageUrl) return <span className="car-pic"><img className="car-img" src={v.imageUrl} alt="" loading="lazy" /></span>;
 	const k = v.capacity <= 4 ? 'sedan' : v.capacity <= 8 ? 'van' : 'bus';
 	const body = {
 		sedan: 'M14 52 L26 38 Q31 32 40 32 L92 32 Q100 32 107 38 L120 48 Q134 50 136 56 L136 62 L14 62 Z',
