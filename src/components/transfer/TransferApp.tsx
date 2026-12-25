@@ -27,6 +27,9 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
  *  show the summary. Session storage only (this tab), removed once the booking is confirmed. */
 const PAY_KEY = 'aw_transfer_pay';
 type Saved = { trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; lang: string; note: string }; choice: PayChoice; refs: { reference: string; returnReference: string | null }; amount: number | null; promo?: Promo | null };
+/** Owner, 25 Dec: set when a paid booking comes back. A page the browser brings back from its back/forward cache
+ *  with that trip still filled in sees it and loads again, empty. */
+const DONE_KEY = 'aw_transfer_done';
 const readSaved = (): Saved | null => { try { return JSON.parse(sessionStorage.getItem(PAY_KEY) ?? 'null') as Saved | null; } catch { return null; } };
 /** "paid" / "cancelled" return from Stripe (read once, then removed from the address bar). */
 // A payment link from the back office (or a "paid" return in another browser) has no saved trip here: it lands on
@@ -206,6 +209,17 @@ const NOTE_MAX = 500;
 
 export default function TransferApp() {
 	const phone = useIsPhone();
+	// The saved trip of a paid booking, kept in memory for the "Booked" page once it left sessionStorage.
+	const paidSaved = useRef<Saved | null>(null);
+	useEffect(() => {
+		const show = (e: PageTransitionEvent) => {
+			let finished = false;
+			try { finished = sessionStorage.getItem(DONE_KEY) === '1'; } catch { /* ignore */ }
+			if (e.persisted && finished) location.reload();
+		};
+		window.addEventListener('pageshow', show);
+		return () => window.removeEventListener('pageshow', show);
+	}, []);
 	// Owner, 25 Dec: the receipt and the map under it stay in view together. Taller than the window: the column
 	// scrolls with the page until its bottom shows, then stays (as the booking form's receipt), so the map never
 	// slides under the receipt.
@@ -263,6 +277,7 @@ export default function TransferApp() {
 		arrival.current = captureArrival();
 		setWho((w) => ({ ...w, country: detectCountry(), lang: (navigator.language ?? 'en').slice(0, 2) in Object.fromEntries(LANGS) ? navigator.language.slice(0, 2) : 'en' }));
 		const saved = readSaved();
+		try { sessionStorage.removeItem(DONE_KEY); } catch { /* ignore */ }
 		const ret = readBack(saved?.refs.reference ?? null);
 		const slug = (new URLSearchParams(location.search).get('p') ?? '').trim().slice(0, 120);
 		Promise.all([getSettings(arrival.current.brand), slug ? getProduct(arrival.current.brand, slug) : Promise.resolve(null)]).then(([r, found]) => {
@@ -293,6 +308,9 @@ export default function TransferApp() {
 				setStep('done');
 			} else if (ret?.kind === 'paid') {
 				setBack({ kind: 'paid', ref: ret.ref, state: 'wait' });
+				// The trip is on screen now: nothing of it stays saved (Back or a reload starts an empty form).
+				paidSaved.current = saved && saved.refs.reference === ret.ref ? saved : null;
+				try { sessionStorage.removeItem(PAY_KEY); sessionStorage.setItem(DONE_KEY, '1'); } catch { /* ignore */ }
 				setSent(saved && saved.refs.reference === ret.ref ? { ...saved.refs, payment: null } : { reference: ret.ref, returnReference: null, payment: null });
 				setStep('done');
 			} else if (ret?.kind === 'cancelled') {
@@ -936,7 +954,7 @@ export default function TransferApp() {
 	if (step === 'done' && sent) {
 		const first = who.name.trim().split(/\s+/)[0];
 		const paid = back?.kind === 'paid' ? back.state : null;
-		const savedPay = paid ? readSaved() : null;
+		const savedPay = paid ? paidSaved.current : null;
 		if (paid === 'wait' || paid === 'failed') {
 			return (
 				<div className="tf">
@@ -946,7 +964,7 @@ export default function TransferApp() {
 						<h1>{paid === 'wait' ? 'Confirming your payment…' : 'Payment not completed'}</h1>
 						<p>{paid === 'wait' ? 'This takes a few seconds. Please keep this page open.' : 'The time to pay ran out, or the payment did not go through. Nothing was charged. You can book again.'}</p>
 						<div className="ref"><small>Your reference</small><b className="mono">{sent.reference}</b></div>
-						{paid === 'failed' && <button type="button" className="btn-main" onClick={() => { setBack(null); setSent(null); setStep(savedPay ? 3 : 1); sessionStorage.removeItem(PAY_KEY); }}><Ic n="ArrowLeft" v="Linear" size={16} />Try again</button>}
+						{paid === 'failed' && <button type="button" className="btn-main" onClick={() => { setBack(null); setSent(null); setStep(savedPay ? 3 : 1); try { sessionStorage.removeItem(PAY_KEY); sessionStorage.removeItem(DONE_KEY); } catch { /* ignore */ } }}><Ic n="ArrowLeft" v="Linear" size={16} />Try again</button>}
 					</main>
 				</div>
 			);
