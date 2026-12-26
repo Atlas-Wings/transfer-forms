@@ -630,3 +630,58 @@ html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 
    the receipt (it stays still while the page scrolls). */
 .trip-map .map { height: calc(300 * var(--u)); }
 @media (max-width: 767px) { .trip-map .map { height: calc(240 * var(--u)); } }
+
+/* ---- Owner, 26 Dec: NO card UI (as the booking form). The content sits on the page: booking's section headings,
+   spacing and thin separators. Real controls (fields, the From/To group, chips, the payment choice, the map) and the
+   receipt keep their look. ---- */
+.tf .card, .tf .tbx-card, .tf .d-card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.tf .col { gap: calc(29 * var(--u)); }
+/* Section headings: booking's h2 (20 px, 700). */
+.tf .sec-h, .tf .h2r h2, .tf .h3r h3, .tf .tbx-card .lines-h b { margin: 0; font-size: calc(20 * var(--u)); font-weight: 700; color: var(--ink); letter-spacing: -.015em; }
+.tf .h3r { padding: 0 0 calc(5.5 * var(--u)); }
+.tf .trip { gap: calc(14.5 * var(--u)); }
+.tf .tbx-card { gap: calc(9 * var(--u)); }
+.tf .tbx-card .lines-h { margin-bottom: calc(5.5 * var(--u)); }
+/* The info line: an icon and the text, no box. */
+.tf .info-box { padding: 0; border: 0; background: none; border-radius: 0; color: var(--text); }
+/* Step 2: booking's "Choose your car" rows: straight separators, the chosen row tinted, the radio on the top row. */
+.tf .cars { gap: 0; }
+.tf .carc, .tf .carc.on { padding: calc(14.5 * var(--u)) calc(12.5 * var(--u)); border: 0; border-radius: 0; background: none; box-shadow: none; gap: calc(18 * var(--u)); }
+.tf .carc + .carc { border-top: 1px solid var(--line); }
+.tf .carc:hover:not(.dis):not(.on) { background: var(--line-2); }
+.tf .carc.on { background: color-mix(in oklab, var(--brand-soft) 70%, #fff); }
+.tf .carc.dis { background: none; }
+.tf .carc:focus-within { outline-offset: calc(-2 * var(--u)); }
+.tf .carc .car-ph { width: calc(210 * var(--u)); height: calc(140 * var(--u)); border-radius: 0; background: none; }
+.tf .carc .car-t b { font-size: calc(17 * var(--u)); }
+.tf .carc > .radio { align-self: flex-start; margin-top: calc(10 * var(--u)); }
+/* Extras: booking's add-on rows (dashed separators). */
+.tf .extras { padding: 0; }
+.tf .extras .ex { border-top: 1px dashed var(--line); }
+.tf .extras .h3r + .ex { border-top: 0; }
+.tf .ex b { font-size: calc(14.5 * var(--u)); font-weight: 600; }
+/* Step 3: the details and the payment straight on the page. */
+.tf .pay-now { padding-top: 0; }
+.tf .pay-later { background: none; }
+/* Done page: no card around the trip. */
+.tf .d-card { gap: calc(11 * var(--u)); }
+/* Phone: booking's bar ("View details") and sheet with the whole receipt. */
+.vd, .scrim, .sheet { display: none; }
+@media (max-width: 767px) {
+	.tf .col { gap: calc(25 * var(--u)); }
+	.tf .sec-h, .tf .h2r h2, .tf .h3r h3, .tf .tbx-card .lines-h b { font-size: calc(18 * var(--u)); }
+	.tf .carc, .tf .carc.on { padding: calc(12.5 * var(--u)) calc(7 * var(--u)); gap: calc(12.5 * var(--u)); }
+	.tf .carc .car-ph { width: calc(124 * var(--u)); height: calc(83 * var(--u)); }
+	.tf .carc .car-t b { font-size: calc(16 * var(--u)); }
+	.vd { display: inline-flex; align-items: center; gap: calc(3.5 * var(--u)); padding: 0; border: 0; background: none; font: inherit; font-size: calc(12 * var(--u)); font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: calc(2.5 * var(--u)); cursor: pointer; }
+	.scrim { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(15, 15, 20, .45); }
+	.sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 86vh; overflow: auto; overscroll-behavior: contain; padding: calc(7 * var(--u)) calc(14.5 * var(--u)) calc(calc(21.5 * var(--u)) + env(safe-area-inset-bottom)); border-radius: calc(18 * var(--u) * var(--rk)) calc(18 * var(--u) * var(--rk)) 0 0; background: #f6f4f1; }
+	.sheet .grab { display: block; width: calc(36 * var(--u)); height: calc(3.5 * var(--u)); margin: calc(3.5 * var(--u)) auto calc(7 * var(--u)); border-radius: calc(2 * var(--u)); background: #d4d4d8; }
+	.sheet-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: calc(9 * var(--u)); }
+	.sheet-h h3 { margin: calc(5.5 * var(--u)) 0 calc(3.5 * var(--u)); font-size: calc(16 * var(--u)); color: var(--ink); }
+	.sheet-h .x { border: 0; background: none; color: var(--muted); cursor: pointer; padding: calc(3.5 * var(--u)); display: grid; place-items: center; }
+	.sheet .rshape { margin: 0; }
+}
+/* The line under a heading, as booking's .sub (not on the heading's right). */
+.tf .h2r { flex-direction: column; align-items: flex-start; gap: calc(5 * var(--u)); }
+.tf .h2r > .muted { font-size: calc(12.5 * var(--u)); }

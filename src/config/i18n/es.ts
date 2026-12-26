@@ -204,6 +204,7 @@ export const ES: Copy = {
 	promoNext: 'Se descuenta de cada vehículo en el siguiente paso. Los traslados están incluidos en este código.',
 	nextCar: 'Siguiente: tu vehículo',
 	nextDetails: 'Siguiente: tus datos',
+	viewDetails: 'Ver detalles',
 	edit: 'Editar',
 
 	thankYou: 'Gracias',

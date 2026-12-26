@@ -335,6 +335,16 @@ export default function TransferApp() {
 	// Back from Stripe: the "Booked" wait page, or "Payment cancelled" on step 3 (the trip kept).
 	const [back, setBack] = useState<{ kind: 'paid'; ref: string; state: 'wait' | 'ok' | 'late' | 'failed' } | { kind: 'cancelled'; ref: string } | { kind: 'other'; ref: string; ok: boolean } | null>(null);
 	const startedAt = useRef(new Date().toISOString());
+	// Owner, 26 Dec (as the booking form): the phone's "View details" sheet with the whole receipt.
+	const [sheet, setSheet] = useState(false);
+	useEffect(() => {
+		if (!sheet) return;
+		const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setSheet(false); };
+		document.addEventListener('keydown', k);
+		const html = document.documentElement, before = html.style.overflow;
+		html.style.overflow = 'hidden';
+		return () => { document.removeEventListener('keydown', k); html.style.overflow = before; };
+	}, [sheet]);
 	// Dev only: ?mock_loading=1 keeps the loading screen (to look at it).
 	const [holdLoad, setHoldLoad] = useState(false);
 	useEffect(() => { if (import.meta.env.DEV && new URLSearchParams(location.search).has('mock_loading')) setHoldLoad(true); }, []);
@@ -785,6 +795,7 @@ export default function TransferApp() {
 			)}
 			{S.texts.infoBox && <p className="info-box"><Ic n="InfoCircle" size={14.5} />{S.texts.infoBox}</p>}
 			<section className="card trip">
+				<h2 className="sec-h">{T.yourTrip}</h2>
 				{/* Owner, 26 Dec: a product link names its type (and the golf fixed price) on the receipt only; the card
 				    starts with One way / Round trip, or with From / To. A link without a product chooses the type here. */}
 				{!product && <div className="types" role="radiogroup" aria-label={T.typeAria}>
@@ -923,7 +934,6 @@ export default function TransferApp() {
 				<input className="hp" tabIndex={-1} autoComplete="off" aria-hidden value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} name="website" />
 			</section>
 			{/* Batch 17: phone has no summary panel: the promo code is a card here, above the pay choice. */}
-			{phone && <section className="card pc-card"><PromoBox {...promoProps} total={total0} off={promo && total0 != null ? promoOff(total0, promo) : null} /></section>}
 			{pay && payNow ? (
 				<section className="card pay-now" aria-labelledby="tf-pay-h">
 					<div className="h3r"><h3 id="tf-pay-h">{T.howPay}</h3></div>
@@ -1100,12 +1110,6 @@ export default function TransferApp() {
 	return (
 		<div className="tf">
 			<Top step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (!isUiLang(c)) return; changeLang(c); setWho((w) => ({ ...w, lang: c })); } }} />
-			{phone && step !== 1 && (
-				<div className="ph-sum">
-					<span className="two"><b className="ell"><bdi>{trip.from?.label}</bdi> {T.arrow} <bdi>{trip.to?.label}</bdi></b><small>{trip.date && dayText(trip.date)} · {trip.time} · {T.peopleN(people)}</small></span>
-					<button type="button" className="lnk" onClick={() => go(1)}>{T.edit}</button>
-				</div>
-			)}
 			<div className="wrap">
 				<div className="col">
 					{step !== 1 && !phone && <button type="button" className="back" onClick={() => go(step === 2 ? 1 : 2)}><Ic n="ArrowLeft" v="Linear" size={14.5} />{step === 2 ? T.stepTrip : T.stepCar}</button>}
@@ -1119,12 +1123,22 @@ export default function TransferApp() {
 			</div>
 			{phone && (
 				<div className="pbar">
-					<span className="two"><small>{step === 1 ? (golfPrice != null ? T.fixedPrice : T.fromPrice) : T.total}</small><b className="num">{step === 1 && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b></span>
+					<span className="two"><small>{step === 1 ? (golfPrice != null ? T.fixedPrice : T.fromPrice) : T.total}</small><b className="num">{step === 1 && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b><button type="button" className="vd" onClick={() => setSheet(true)} aria-haspopup="dialog">{T.viewDetails}<Ic n="ArrowUp2" size={11.5} v="Linear" /></button></span>
 					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 2 && !car)}>
 						{step === 1 ? T.chooseCar : step === 2 ? T.nextDetails : sending ? (pay ? T.opening : T.sending) : pay && amountNow != null ? T.pay(eur(amountNow)) : T.sendRequest}
 						<Ic n={step === 3 ? (pay ? 'Lock1' : 'Send2') : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={16} />
 					</button>
 				</div>
+			)}
+			{phone && sheet && (
+				<>
+					<div className="scrim" onClick={() => setSheet(false)} />
+					<div className="sheet" role="dialog" aria-modal="true" aria-label={T.yourTrip}>
+						<span className="grab" aria-hidden />
+						<div className="sheet-h"><h3>{T.yourTrip}</h3><button type="button" className="x" onClick={() => setSheet(false)} aria-label={T.close} autoFocus><Ic n="CloseCircle" size={20} /></button></div>
+						{summary}
+					</div>
+				</>
 			)}
 			{pop && <div className="pop-bd" onClick={() => setPop('')} />}
 		</div>

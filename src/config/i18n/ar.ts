@@ -214,6 +214,7 @@ export const AR: Copy = {
 	promoNext: 'يُخصم من كل سيارة في الخطوة التالية. خدمات النقل مشمولة بهذا الرمز.',
 	nextCar: 'التالي: اختر سيارتك',
 	nextDetails: 'التالي: بياناتك',
+	viewDetails: 'عرض التفاصيل',
 	edit: 'تعديل',
 
 	thankYou: 'شكرًا لك',

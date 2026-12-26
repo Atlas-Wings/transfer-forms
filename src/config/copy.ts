@@ -223,6 +223,7 @@ export const EN = {
 	promoNext: 'Taken off every car in the next step. Transfers are included in this code.',
 	nextCar: 'Next: choose your car',
 	nextDetails: 'Next: your details',
+	viewDetails: 'View details',
 	edit: 'Edit',
 
 	// ---- done ----
