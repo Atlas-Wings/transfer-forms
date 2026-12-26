@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { resolvePlace, searchPlaces, useGoogle, usingGoogle, type Suggestion } from '../../lib/maps';
 import { countries, countryOf } from '../../lib/phone';
 import { Ic, type IconName } from './Icon';
+import { intlLocale, T, uiLang } from '../../config/copy';
 
 // ---------------- small parts ----------------
 export function usePopover<T extends HTMLElement>() {
@@ -28,14 +29,21 @@ export function Flag({ iso }: { iso: string }) {
 }
 
 // ---------------- dates ----------------
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Owner, 26 Dec: names in the form's language (English keeps its own short form: "Sat 19 Dec").
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MON = MONTHS.map((m) => m.slice(0, 3));
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthTitle = (y: number, m: number) => new Intl.DateTimeFormat(intlLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m, 15)));
+/** M T W T F S S in the form's language (Monday first; 1 Jan 2024 was a Monday). */
+const weekInitials = () => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(intlLocale(), { weekday: 'narrow', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i))));
 export const parseDay = (iso: string) => new Date(`${iso}T12:00:00Z`);
 export const isoOf = (d: Date) => d.toISOString().slice(0, 10);
 export const addDays = (iso: string, n: number) => isoOf(new Date(parseDay(iso).getTime() + n * 864e5));
 /** "Sat 19 Dec" (+ " 2026" when `year`). */
-export const dayText = (iso: string, year = false) => { const d = parseDay(iso); return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}${year ? ` ${d.getUTCFullYear()}` : ''}`; };
+export const dayText = (iso: string, year = false) => {
+	const d = parseDay(iso);
+	if (uiLang() !== 'en') return new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(d);
+	return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}${year ? ` ${d.getUTCFullYear()}` : ''}`;
+};
 
 /** The month grid. Days before `min` or after `max` can't be picked. */
 export function DatePop({ value, min, max, note, onPick }: { value: string | null; min: string; max: string; note: ReactNode; onPick: (iso: string) => void }) {
@@ -48,14 +56,14 @@ export function DatePop({ value, min, max, note, onPick }: { value: string | nul
 	const move = (n: number) => { const d = new Date(Date.UTC(y, m + n, 1)); setYm(isoOf(d).slice(0, 7)); };
 	const canBack = ym > min.slice(0, 7), canNext = ym < max.slice(0, 7);
 	return (
-		<div className="pop date-pop" role="dialog" aria-label="Choose a date">
+		<div className="pop date-pop" role="dialog" aria-label={T.chooseDate}>
 			<div className="dp-h">
-				<button type="button" className="rb" disabled={!canBack} onClick={() => move(-1)} aria-label="Previous month"><Ic n="ArrowLeft2" v="Linear" size={13.5} /></button>
-				<b>{MONTHS[m]} {y}</b>
-				<button type="button" className="rb" disabled={!canNext} onClick={() => move(1)} aria-label="Next month"><Ic n="ArrowRight2" v="Linear" size={13.5} /></button>
+				<button type="button" className="rb" disabled={!canBack} onClick={() => move(-1)} aria-label={T.prevMonth}><Ic n="ArrowLeft2" v="Linear" size={13.5} /></button>
+				<b>{monthTitle(y, m)}</b>
+				<button type="button" className="rb" disabled={!canNext} onClick={() => move(1)} aria-label={T.nextMonth}><Ic n="ArrowRight2" v="Linear" size={13.5} /></button>
 			</div>
 			<div className="dp-g">
-				{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <small key={i}>{d}</small>)}
+				{weekInitials().map((d, i) => <small key={i}>{d}</small>)}
 				{Array.from({ length: lead }, (_, i) => <span key={`e${i}`} />)}
 				{Array.from({ length: len }, (_, i) => {
 					const iso = `${ym}-${String(i + 1).padStart(2, '0')}`;
@@ -81,19 +89,19 @@ export function TimePop({ value, from, to, note, onDone }: { value: string | nul
 	const hourRef = useRef<HTMLDivElement>(null);
 	useEffect(() => { hourRef.current?.querySelector('.on')?.scrollIntoView({ block: 'center' }); }, []);
 	return (
-		<div className="pop time-pop" role="dialog" aria-label="Choose a time">
+		<div className="pop time-pop" role="dialog" aria-label={T.chooseTime}>
 			<div className="tp-cols">
 				<div ref={hourRef} className="tp-h">
-					<small>Hour</small>
+					<small>{T.hour}</small>
 					{hours.map((x) => <button type="button" key={x} className={`tp-c${x === h ? ' on' : ''}`} onClick={() => setH(x)} aria-pressed={x === h}>{x}</button>)}
 				</div>
 				<div>
-					<small>Minutes</small>
+					<small>{T.minutes}</small>
 					{['00', '15', '30', '45'].map((x) => <button type="button" key={x} disabled={!ok(h, x)} className={`tp-c${x === mm ? ' on' : ''}`} onClick={() => setMm(x)} aria-pressed={x === mm}>{x}</button>)}
 				</div>
 			</div>
 			<p className="tp-n"><Ic n="InfoCircle" size={12.5} />{note}</p>
-			<button type="button" className="btn-main sm" disabled={!ok(h, mm)} onClick={() => onDone(`${h}:${mm}`)}>Done · {h}:{mm}</button>
+			<button type="button" className="btn-main sm" disabled={!ok(h, mm)} onClick={() => onDone(`${h}:${mm}`)}>{T.done(`${h}:${mm}`)}</button>
 		</div>
 	);
 }
@@ -134,7 +142,7 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 		return () => clearTimeout(t);
 	}, [q, editing, isList, google]); // eslint-disable-line react-hooks/exhaustive-deps
 
-	const label = side === 'from' ? 'From' : 'To';
+	const label = side === 'from' ? T.from : T.to;
 	const dot = <span className={`pl-dot ${side === 'from' ? 'a' : 'b'}`} />;
 
 	if (isList) {
@@ -145,7 +153,7 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 					{dot}
 					<span className="two grow">
 						<small className="pl-l">{label}</small>
-						{value ? <b className="ell" title={value.label}>{value.label}</b> : <b className="ph">{listLabel === 'golf' ? 'Choose a golf course' : 'Choose an airport'}</b>}
+						{value ? <b className="ell" title={value.label}>{value.label}</b> : <b className="ph">{listLabel === 'golf' ? T.chooseGolf : T.chooseAirport}</b>}
 						{value && <small className="ell muted">{value.sub}</small>}
 					</span>
 					<span className="pl-ic"><Ic n="ArrowDown2" size={14.5} /></span>
@@ -169,7 +177,7 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 	const startEdit = () => { setEditing(true); setQ(value?.kind === 'address' ? value.label : ''); setActive(0); p.setOpen(true); setTimeout(() => input.current?.focus(), 0); };
 	const finishText = () => {
 		const t = q.trim();
-		if (!google) onChange(t ? { kind: 'address', label: t, sub: value?.kind === 'address' && value.label === t ? value.sub : 'Address', lat: value?.kind === 'address' ? value.lat : undefined, lng: value?.kind === 'address' ? value.lng : undefined, icon: 'Location' } : null);
+		if (!google) onChange(t ? { kind: 'address', label: t, sub: value?.kind === 'address' && value.label === t ? value.sub : T.address, lat: value?.kind === 'address' ? value.lat : undefined, lng: value?.kind === 'address' ? value.lng : undefined, icon: 'Location' } : null);
 		setEditing(false);
 		p.setOpen(false);
 	};
@@ -178,7 +186,7 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 		p.setOpen(false);
 		const r = await resolvePlace(s).catch(() => null);
 		// Google failed on this pick: keep the name the client chose; they drop the pin on the map.
-		if (!r && !usingGoogle()) { onChange({ kind: 'address', label: s.name, sub: 'Address', icon: KIND_ICON[s.kind] }); return; }
+		if (!r && !usingGoogle()) { onChange({ kind: 'address', label: s.name, sub: T.address, icon: KIND_ICON[s.kind] }); return; }
 		if (r) onChange({ kind: 'address', label: r.label, sub: r.sub, lat: r.lat, lng: r.lng, placeId: r.placeId, icon: KIND_ICON[s.kind] });
 	};
 	const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -202,8 +210,8 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 							onChange={(e) => { setQ(e.target.value); setActive(0); }}
 							onKeyDown={onKey}
 							onBlur={() => { if (!google) finishText(); }}
-							placeholder={google ? 'Hotel, riad or address' : 'Type the address'}
-							aria-label={`${label}: hotel, riad or address`}
+							placeholder={google ? T.addressPh : T.typeAddress}
+							aria-label={T.addressAria(label)}
 							role="combobox"
 							aria-expanded={found.length > 0}
 							aria-controls={`${uid}-l`}
@@ -213,9 +221,9 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 					) : value ? (
 						<b className="ell" title={value.label}>{value.label}</b>
 					) : (
-						<b className="ph">Hotel, riad or address</b>
+						<b className="ph">{T.addressPh}</b>
 					)}
-					{!editing && value && <small className={`ell ${needsPin ? 'warn' : 'muted'}`}>{needsPin ? 'Drop a pin on the map' : value.sub}</small>}
+					{!editing && value && <small className={`ell ${needsPin ? 'warn' : 'muted'}`}>{needsPin ? T.dropPin : value.sub}</small>}
 				</span>
 				<span className="pl-ic"><Ic n={value?.icon ?? 'Location'} size={16} /></span>
 			</div>
@@ -227,17 +235,17 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 							<span className="two"><b>{s.name}</b><small className="muted">{s.sub}</small></span>
 						</button>
 					))}
-					{!google && <div className="pp-note"><Ic n="InfoCircle" size={12.5} />Type the address, then drop a pin on the map.</div>}
+					{!google && <div className="pp-note"><Ic n="InfoCircle" size={12.5} />{T.typeThenPin}</div>}
 					<div className="pp-f">
 						<Ic n="Map1" size={13.5} />
-						{google ? "Can't find it?" : 'Then'}{' '}
-						<button type="button" className="lnk" onClick={() => { if (!google) finishText(); else { setEditing(false); p.setOpen(false); if (!value && q.trim()) onChange({ kind: 'address', label: q.trim(), sub: 'Address', icon: 'Location' }); } onDropPin(); }}>
-							Drop a pin on the map
+						{google ? T.cantFind : T.then}{' '}
+						<button type="button" className="lnk" onClick={() => { if (!google) finishText(); else { setEditing(false); p.setOpen(false); if (!value && q.trim()) onChange({ kind: 'address', label: q.trim(), sub: T.address, icon: 'Location' }); } onDropPin(); }}>
+							{T.dropPin}
 						</button>
 					</div>
 				</div>
 			)}
-			{dropping && <span className="pl-pinning"><Ic n="Location" size={12.5} />Click the map</span>}
+			{dropping && <span className="pl-pinning"><Ic n="Location" size={12.5} />{T.clickMap}</span>}
 			{error}
 		</div>
 	);
@@ -281,21 +289,21 @@ export function CountrySelect({ value, onChange }: { value: string; onChange: (i
 	);
 	return (
 		<div className="cc-w" ref={p.wrapRef}>
-			<button type="button" ref={p.triggerRef} className={`cc${p.open ? ' on' : ''}`} aria-haspopup="listbox" aria-expanded={p.open} aria-label={`Country: ${c.name} ${c.dial}`} onClick={() => p.setOpen(!p.open)}>
+			<button type="button" ref={p.triggerRef} className={`cc${p.open ? ' on' : ''}`} aria-haspopup="listbox" aria-expanded={p.open} aria-label={T.country(c.name, c.dial)} onClick={() => p.setOpen(!p.open)}>
 				<Flag iso={c.iso} /><span className="num">{c.dial}</span><Ic n="ArrowDown2" size={11.5} />
 			</button>
 			{p.open && (
 				<div className="pop ccl">
 					<label className="ccl-s">
 						<Ic n="SearchNormal1" v="Linear" size={14.5} />
-						<input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder="Search a country" aria-label="Search a country" role="combobox" aria-expanded="true" aria-controls={`${uid}-cl`} aria-activedescendant={rows.length ? `${uid}-c${active}` : undefined} />
+						<input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder={T.searchCountry} aria-label={T.searchCountry} role="combobox" aria-expanded="true" aria-controls={`${uid}-cl`} aria-activedescendant={rows.length ? `${uid}-c${active}` : undefined} />
 					</label>
-					<div className="ccl-list" role="listbox" id={`${uid}-cl`} aria-label="Country">
-						{top.length > 0 && <small className="ccl-h">Popular</small>}
+					<div className="ccl-list" role="listbox" id={`${uid}-cl`} aria-label={T.countryAria}>
+						{top.length > 0 && <small className="ccl-h">{T.popular}</small>}
 						{top.map((x, i) => <Row key={`p${x.iso}`} x={x} i={i} />)}
-						{top.length > 0 && <small className="ccl-h">All countries</small>}
+						{top.length > 0 && <small className="ccl-h">{T.allCountries}</small>}
 						{found.map((x, n) => <Row key={x.iso} x={x} i={n + top.length} />)}
-						{found.length === 0 && <small className="ccl-h">No country found</small>}
+						{found.length === 0 && <small className="ccl-h">{T.noCountry}</small>}
 					</div>
 				</div>
 			)}

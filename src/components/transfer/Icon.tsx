@@ -15,7 +15,11 @@ const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 /** `size` in real px (owner: the form at 90%, done in the code: the call sites give the 90% sizes). */
+const DIR = new Set<string>(['ArrowLeft', 'ArrowRight', 'ArrowLeft2', 'ArrowRight2', 'Send2']);
+
 export function Ic({ n, size = 14.5, v = 'Bulk', className }: { n: IconName; size?: number; v?: 'Bulk' | 'Bold' | 'Linear'; className?: string }) {
 	const C = ICONS[n];
-	return <C variant={v} size={size} color="currentColor" className={className ? `ic ${className}` : 'ic'} style={{ '--ic': size } as CSSProperties} aria-hidden />;
+	// Owner, 26 Dec: icons that point a direction are mirrored in right-to-left (Arabic): CSS flips .ic-dir there.
+	const cls = ['ic', DIR.has(n) ? 'ic-dir' : '', className ?? ''].filter(Boolean).join(' ');
+	return <C variant={v} size={size} color="currentColor" className={cls} style={{ '--ic': size } as CSSProperties} aria-hidden />;
 }

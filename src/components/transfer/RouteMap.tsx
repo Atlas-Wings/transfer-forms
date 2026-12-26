@@ -9,6 +9,7 @@ import 'leaflet/dist/leaflet.css';
 import { loadGoogle, useGoogle } from '../../lib/maps';
 import { zonesBox, type Zone } from '../../lib/zones';
 import { Ic } from './Icon';
+import { T } from '../../config/copy';
 import { currentLook } from '../../lib/appearance';
 
 type Pt = { lat: number; lng: number } | null;
@@ -20,7 +21,7 @@ const INK = '#1d1d1f';
 const brand = () => currentLook().accent;
 const CENTER = { lat: 31.63, lng: -8.0 };
 
-export const duration = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`);
+export const duration = (min: number) => T.duration(Math.floor(min / 60), min % 60);
 
 export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], showArea = false, areaLabel }: {
 	a: Pt;
@@ -140,13 +141,13 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 	useEffect(() => { api.current?.setZones(zones); if (!a && !b) api.current?.draw(null, null); }, [zonesKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	return (
-		<div className={`map${small ? ' sm' : ''}${pick ? ' picking' : ''}`} aria-label={info ? `Route: ${info.km} km, about ${duration(info.minutes)}` : 'Route map'}>
+		<div className={`map${small ? ' sm' : ''}${pick ? ' picking' : ''}`} aria-label={info ? T.routeAria(info.km, duration(info.minutes)) : T.routeMap}>
 			{/* A new element when the map switches to OpenStreetMap (Google leaves its own nodes behind). */}
 			<div key={google ? 'g' : 'osm'} ref={el} className="map-el" />
 			{areaLabel && !pick && <span className="map-area"><i />{areaLabel}</span>}
-			{pick && <span className="map-pick"><Ic n="Location" size={13.5} />Click the map to drop the {pick === 'from' ? 'pickup' : 'drop-off'} pin</span>}
+			{pick && <span className="map-pick"><Ic n="Location" size={13.5} />{T.clickToPin(pick === 'from')}</span>}
 			{info && !pick && (
-				<span className="map-info"><Ic n="Routing2" size={13.5} /><b className="num">{info.km} km</b><span>· about {duration(info.minutes)}</span></span>
+				<span className="map-info"><Ic n="Routing2" size={13.5} /><b className="num">{T.km(info.km)}</b><span>{T.about(duration(info.minutes))}</span></span>
 			)}
 		</div>
 	);

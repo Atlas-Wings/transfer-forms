@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cleanLegalHtml, getLegalList, getLegalPage, pickLegal, type LegalRef } from '../../lib/legal';
 import { Ic } from './Icon';
+import { T } from '../../config/copy';
 
 export function LegalLine({ brandName, brandId, paying }: { brandName: string; brandId: string | null; paying: boolean }) {
 	const [pages, setPages] = useState<ReturnType<typeof pickLegal> | null>(null);
@@ -13,7 +14,7 @@ export function LegalLine({ brandName, brandId, paying }: { brandName: string; b
 	const link = (ref: LegalRef | null | undefined, text: string) => (ref ? <button type="button" className="legal-l" onClick={() => setOpen(ref)}>{text}</button> : <span>{text}</span>);
 	return (
 		<small className="legal">
-			By {paying ? 'paying' : 'sending'}, you agree to the {link(pages?.terms, 'Terms and Conditions')} and the {link(pages?.privacy, 'Privacy Policy')} of {brandName}.
+			{T.agreePre(paying)}{link(pages?.terms, T.terms)}{T.agreeMid}{link(pages?.privacy, T.privacy)}{T.agreePost(brandName)}
 			{open && <LegalModal page={open} brandId={brandId} onClose={() => setOpen(null)} />}
 		</small>
 	);
@@ -38,10 +39,10 @@ function LegalModal({ page, brandId, onClose }: { page: LegalRef; brandId: strin
 		<>
 			<div className="legal-scrim" onClick={onClose} />
 			<div className="legal-m" role="dialog" aria-modal="true" aria-label={title} ref={box} tabIndex={-1}>
-				<div className="legal-mh"><h3>{title}</h3><button type="button" className="x" onClick={onClose} aria-label="Close"><Ic n="CloseCircle" size={20} /></button></div>
+				<div className="legal-mh"><h3>{title}</h3><button type="button" className="x" onClick={onClose} aria-label={T.close}><Ic n="CloseCircle" size={20} /></button></div>
 				<div className="legal-mb">
-					{doc === 'loading' ? <p className="legal-wait"><span className="spin sm" aria-hidden />Loading…</p>
-						: doc === 'failed' ? <p className="legal-wait">This page could not be loaded. Try again in a moment.</p>
+					{doc === 'loading' ? <p className="legal-wait"><span className="spin sm" aria-hidden />{T.loadingDots}</p>
+						: doc === 'failed' ? <p className="legal-wait">{T.legalFail}</p>
 							: <div className="legal-doc" dangerouslySetInnerHTML={{ __html: doc.html }} />}
 				</div>
 			</div>

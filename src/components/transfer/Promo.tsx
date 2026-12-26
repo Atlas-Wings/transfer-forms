@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import type { Promo, PromoError } from '../../lib/types';
 import { Ic } from './Icon';
+import { intlLocale, T } from '../../config/copy';
 
 /** What the promo takes off a total (percent of it, or a fixed amount; never below €0). Like the server: the whole
  *  total (the car + extras). */
@@ -17,20 +18,20 @@ export function promoOff(total: number, p: Promo | null | undefined): number {
 }
 export const afterPromo = (total: number, p: Promo | null | undefined): number => Math.round((total - promoOff(total, p)) * 100) / 100;
 
-const promoDate = (iso: string) => { const d = new Date(`${iso.slice(0, 10)}T12:00:00`); return Number.isNaN(+d) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+const promoDate = (iso: string) => { const d = new Date(`${iso.slice(0, 10)}T12:00:00`); return Number.isNaN(+d) ? iso : d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }); };
 
 /** The error under the field: the text before and after the code (shown in bold). */
 function errText(e: PromoError, money: (n: number) => string, total: number | null): [string, string] {
 	switch (e.reason) {
-		case 'not_started': return ['', e.from ? ` starts on ${promoDate(e.from)}.` : " isn't active yet."];
-		case 'too_many': return ['Too many tries. Wait a few minutes, then try ', ' again.'];
-		case 'expired': return ['', e.until ? ` ended on ${promoDate(e.until)}.` : ' has ended.'];
-		case 'not_for_this_trip': return ['', ` is not for this trip.${e.appliesTo ? ` It works on ${e.appliesTo} only.` : ''}`];
-		case 'minimum_not_reached': return ['', e.min ? ` needs a total of ${money(e.min)} or more.${total !== null ? ` Your total is ${money(total)}.` : ''}` : ' needs a higher total.'];
-		case 'already_used': return ['', ` was already used${e.email ? ` with ${e.email}` : ''}. It works once per email.`];
-		case 'used_up': return ['', ' has been used up.'];
-		case 'failed': return ['We could not check ', '. Check your connection and try again.'];
-		default: return ["We don't know the code ", '. Check the spelling.'];
+		case 'not_started': return T.pNotStarted(e.from ? promoDate(e.from) : null);
+		case 'too_many': return T.pTooMany;
+		case 'expired': return T.pExpired(e.until ? promoDate(e.until) : null);
+		case 'not_for_this_trip': return T.pNotForTrip(e.appliesTo ?? null);
+		case 'minimum_not_reached': return T.pMinimum(e.min ? money(e.min) : null, total !== null ? money(total) : null);
+		case 'already_used': return T.pUsed(e.email ?? null);
+		case 'used_up': return T.pUsedUp;
+		case 'failed': return T.pFailed;
+		default: return T.pUnknown;
 	}
 }
 
@@ -55,8 +56,8 @@ export function PromoBox({ promo, err, onApply, onRemove, money, total, off, not
 		return (
 			<div className="pc">
 				<div className="pc-ln">
-					<span className="pc-tag"><Ic n="TicketDiscount" size={15} />Promo <b>{promo.code}</b> <small>{tag}</small>
-						<button type="button" className="pc-x" aria-label="Remove the promo code" title="Remove the promo code" disabled={disabled} onClick={onRemove}>×</button></span>
+					<span className="pc-tag"><Ic n="TicketDiscount" size={15} />{T.promo} <b>{promo.code}</b> <small>{tag}</small>
+						<button type="button" className="pc-x" aria-label={T.promoRemove} title={T.promoRemove} disabled={disabled} onClick={onRemove}>×</button></span>
 					<span className="num pc-amt">{off !== null ? `−${money(off)}` : tag}</span>
 				</div>
 				{note && <small className="pc-n">{note}</small>}
@@ -72,16 +73,16 @@ export function PromoBox({ promo, err, onApply, onRemove, money, total, off, not
 		setShown(e);
 		if (!e) { setOpen(false); setCode(''); }
 	};
-	if (!open) return <div className="pc"><button type="button" className="pc-link" disabled={disabled} onClick={() => setOpen(true)}><Ic n="TicketDiscount" size={15} />Have a promo code?</button></div>;
+	if (!open) return <div className="pc"><button type="button" className="pc-link" disabled={disabled} onClick={() => setOpen(true)}><Ic n="TicketDiscount" size={15} />{T.promoHave}</button></div>;
 	const [pre, post] = shown ? errText(shown, money, total) : ['', ''];
 	return (
 		<div className="pc">
-			<div className="pc-l"><label htmlFor="tf-pc">Promo code</label><button type="button" className="lnk" onClick={() => { setOpen(false); setShown(null); setCode(''); }}>Cancel</button></div>
+			<div className="pc-l"><label htmlFor="tf-pc">{T.promoCode}</label><button type="button" className="lnk" onClick={() => { setOpen(false); setShown(null); setCode(''); }}>{T.cancel}</button></div>
 			<div className="pc-row">
-				<input id="tf-pc" className={`pc-in${shown ? ' err' : ''}`} value={code} autoFocus={!shown} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={20} placeholder="e.g. SUMMER10"
+				<input id="tf-pc" className={`pc-in${shown ? ' err' : ''}`} value={code} autoFocus={!shown} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={20} placeholder={T.promoPh}
 					aria-invalid={!!shown || undefined} aria-describedby={shown ? 'tf-pc-err' : undefined} disabled={disabled || busy}
 					onChange={(e) => { setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '')); setShown(null); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void apply(); } }} />
-				<button type="button" className="pc-apply" disabled={disabled || busy || !code.trim()} onClick={() => void apply()}>{busy ? <span className="spin sm" aria-hidden /> : 'Apply'}</button>
+				<button type="button" className="pc-apply" disabled={disabled || busy || !code.trim()} onClick={() => void apply()}>{busy ? <span className="spin sm" aria-hidden /> : T.apply}</button>
 			</div>
 			{shown && <p className="pc-err" id="tf-pc-err" role="alert"><Ic n="Danger" size={14.5} /><span>{pre}<b>{shown.code}</b>{post}</span></p>}
 		</div>

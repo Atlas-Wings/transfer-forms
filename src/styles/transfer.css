@@ -542,3 +542,41 @@ html[data-bg=grey] { --page: #f3f4f6; }
   .top-steps { display: flex; justify-content: center; padding: calc(8 * var(--u)) calc(14.5 * var(--u)) calc(10 * var(--u)); border-top: 1px solid var(--line); }
   .top-steps .s1 { justify-content: center; } .s1-ln { width: calc(22 * var(--u)); margin: 0 calc(6 * var(--u)); }
 }
+
+/* Owner, 26 Dec: Arabic, right to left. Rows and grids mirror on their own; these are the pieces placed from one side:
+   the swap button, field icons, pop-ups, tags, the dashed route line, the country code, arrows, and the brand's own
+   texts (place, car and extra names from the back office: each line keeps its own direction). The map stays as maps are. */
+html[dir=rtl] .ic-dir { transform: scaleX(-1); }
+html[dir=rtl] .top-r { margin-left: 0; margin-right: auto; }
+html[dir=rtl] .swap { right: auto; left: calc(11 * var(--u)); }
+html[dir=rtl] :is(.pl, .pp-r, .fld, .d-card) { text-align: right; }
+html[dir=rtl] .fld > svg, html[dir=rtl] .in.sel svg { right: auto; left: calc(12.5 * var(--u)); }
+html[dir=rtl] .in.sel select { padding: 0 calc(12.5 * var(--u)) 0 calc(36 * var(--u)); }
+html[dir=rtl] .in.pre { padding-left: revert; padding-right: 0; }
+html[dir=rtl] .cc { border-right: 0; border-left: 1px solid var(--field-line); border-radius: 0 var(--r-in) var(--r-in) 0; }
+html[dir=rtl] .date-pop, html[dir=rtl] .ccl { left: auto; right: 0; }
+html[dir=rtl] .time-pop, html[dir=rtl] .pop-anchor.r .time-pop { right: auto; left: 0; }
+html[dir=rtl] .tp-h { padding-right: 0; padding-left: calc(2 * var(--u)); }
+html[dir=rtl] .pl-pinning { right: auto; left: calc(50.5 * var(--u)); }
+html[dir=rtl] .car-tag { left: auto; right: calc(7 * var(--u)); }
+html[dir=rtl] .car-p { text-align: left; }
+html[dir=rtl] .sr-line { left: auto; right: calc(4 * var(--u)); border-left: 0; border-right: 1.5px dashed color-mix(in oklab, var(--accent) 30%, white); }
+html[dir=rtl] .tf .cnt { text-align: left; }
+html[dir=rtl] .tf .pc-x { margin-left: 0; margin-right: calc(2 * var(--u)); }
+html[dir=rtl] :is(.tf .tot b s, .tf .car-p b s, .tf .pbar b s) { margin-right: 0; margin-left: calc(6 * var(--u)); }
+html[dir=rtl] .lang-m { right: auto; left: 0; }
+html[dir=rtl] .legal-doc :is(ul, ol) { padding-left: 0; padding-right: calc(20 * var(--u)); }
+html[dir=rtl] .legal-doc blockquote { padding-left: 0; padding-right: calc(12 * var(--u)); border-left: 0; border-right: calc(3 * var(--u)) solid var(--line); }
+html[dir=rtl] .map-el { direction: ltr; }
+html[dir=rtl] :is(.pl b, .pl small, .pp-r b, .pp-r small, .sr b, .sr small, .car-t b, .car-t small, .ex b, .ln > span:first-child, .ilines li, .ph-sum b, .hero h1, .ccl-r .ell) { unicode-bidi: plaintext; }
+html[dir=rtl] :is(.num, .fld b.num, .pc-in, .flight input, #tf-phone, #tf-email) { direction: ltr; unicode-bidi: isolate; }
+html[dir=rtl] #tf-phone, html[dir=rtl] #tf-email, html[dir=rtl] .flight input { text-align: right; }
+@media (max-width: 767px) {
+	html[dir=rtl] .radio { right: auto; left: calc(11 * var(--u)); }
+	html[dir=rtl] .car-tag { left: auto; right: calc(3.5 * var(--u)); }
+	html[dir=rtl] .car-t { padding-right: 0; padding-left: calc(25 * var(--u)); }
+	html[dir=rtl] .pop-anchor.r .time-pop { left: 0; right: 0; }
+	html[dir=rtl] .date-pop, html[dir=rtl] .time-pop { left: 0; right: 0; }
+	html[dir=rtl] .ccl { left: 0; right: 0; }
+}
+html[dir=rtl] :is(.car-t b, .car-t small, .ex b, .pl b, .pl small, .sr b, .sr small, .pp-r b, .pp-r small, .hero h1) { text-align: right; } /* plaintext would put English names on the left */
