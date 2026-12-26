@@ -12,6 +12,7 @@ import { afterPromo, promoOff, PromoBox } from './Promo';
 import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
 import { RouteMap } from './RouteMap';
+import { LegalLine } from './Legal';
 
 type Step = 1 | 2 | 3 | 'done';
 const TYPES: [TransferType, string, IconName][] = [['airport', 'Airport', 'Airplane'], ['cityToCity', 'City to city', 'Routing2'], ['inCity', 'In the city', 'Building'], ['golf', 'Golf', 'Flag']];
@@ -892,7 +893,7 @@ export default function TransferApp() {
 						{sending ? <span className="spin sm" /> : <Ic n={pay ? 'Lock1' : 'Send2'} size={16} />}
 						{sending ? (pay ? 'Opening the payment…' : 'Sending…') : pay && amountNow != null ? `Pay ${eur(amountNow)}` : `Send request · ${total != null ? eur(total) : ''}`}
 					</button>
-					<small className="legal">By {pay ? 'paying' : 'sending'}, you agree to the {S.texts.termsUrl ? <a href={S.texts.termsUrl} target="_blank" rel="noreferrer">terms</a> : 'terms'} of {brand}.</small>
+					<LegalLine brandName={brand} brandId={arrival.current.brand} paying={pay} />
 				</>
 			)}
 		</>
