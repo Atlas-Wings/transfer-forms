@@ -625,3 +625,8 @@ html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 
    which never shrinks. */
 .btn-main > svg, .btn-main > .ic { flex: none; }
 .sum .btn-main { height: auto; min-height: calc(48.5 * var(--u)); padding: calc(7 * var(--u)) calc(16 * var(--u)); white-space: normal; text-align: center; line-height: 1.2; }
+
+/* Owner, 26 Dec: the map after the trip section, the full width of the left column; the receipt column holds only
+   the receipt (it stays still while the page scrolls). */
+.trip-map .map { height: calc(300 * var(--u)); }
+@media (max-width: 767px) { .trip-map .map { height: calc(240 * var(--u)); } }

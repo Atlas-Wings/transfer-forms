@@ -808,16 +808,17 @@ export default function TransferApp() {
 						{golfPrice == null && <button type="button" className="swap" aria-label={T.swap} onClick={() => { set({ from: trip.to, to: trip.from }); setReasons({}); }}><Ic n="ArrowSwapVertical" v="Linear" size={16} /></button>}
 					</div>
 				</div>
-				{/* Owner, 25 Dec: the map is under the receipt (desktop); on phone right after From / To. */}
-				{phone && map(true)}
 				<div className={`when${trip.round ? ' two-legs' : ''}`}>{dateTime(false)}{trip.round && dateTime(true)}</div>
 				{trip.type === 'airport' && <div className={trip.round && retAtAirport ? 'when two-legs' : ''}>{flightBox(false)}{retAtAirport && flightBox(true)}</div>}
-				{phone && counters(true)}
 				{quoteFailed && <Err>{T.quoteFail}</Err>}
 				{reasons.tickets && <Err>{reasonText('tickets', reasons.tickets, S)}</Err>}
 				{reasons.type && <Err>{reasonText('type', reasons.type, S)}</Err>}
 				{reasons.tripType && <Err>{reasonText('tripType', reasons.tripType, S)}</Err>}
 			</section>
+			{/* Owner, 26 Dec: the map is its own block right after the trip section (desktop and phone); the receipt
+			    column holds only the receipt. Phone: then the passengers and bags. */}
+			<div className="trip-map">{map()}</div>
+			{phone && counters(true)}
 		</>
 	);
 
@@ -1113,7 +1114,6 @@ export default function TransferApp() {
 				{!phone && (
 					<div ref={sideRef} className="side" style={sideTop != null ? { top: sideTop } : undefined}>
 						{summary}
-						{step === 1 && <div className="side-map">{map()}</div>}
 					</div>
 				)}
 			</div>
