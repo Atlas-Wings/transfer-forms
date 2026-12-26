@@ -772,10 +772,14 @@ export default function TransferApp() {
 	const counters = (card?: boolean) => <Counters rows={countRows} card={card} />;
 	const tripStep = (
 		<>
-			<div className="hero">
-				<h1>{product ? product.name : T.heroTitle}</h1>
-				<p>{product?.shortDescription || S.texts.intro || T.heroText}</p>
-			</div>
+			{/* Owner, 26 Dec: a product link starts with the trip card (its name stays as the page's h1 for screen readers);
+			    a link without a product keeps the title and the intro. */}
+			{product ? <h1 className="sr-only">{product.name}</h1> : (
+				<div className="hero">
+					<h1>{T.heroTitle}</h1>
+					<p>{S.texts.intro || T.heroText}</p>
+				</div>
+			)}
 			{S.texts.infoBox && <p className="info-box"><Ic n="InfoCircle" size={14.5} />{S.texts.infoBox}</p>}
 			<section className="card trip">
 				{product ? (
