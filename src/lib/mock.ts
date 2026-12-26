@@ -72,6 +72,8 @@ export async function mockSettings(brand: string | null = null): Promise<LoadRes
 	await wait(350);
 	SETTINGS.payment = payRule();
 	SETTINGS.brand = { ...SETTINGS.brand, name: (brand && MOCK_BRANDS[brand]) || 'Atlas Wings' };
+	// ?mock_wa=1: a Help number (as the booking form's mock).
+	SETTINGS.helpWhatsapp = new URLSearchParams(location.search).get('mock_wa') === '1' ? '+212600000000' : null;
 	if (new URLSearchParams(location.search).get('mock_off') === '1') return { status: 'off', message: 'We are not taking new transfer requests online right now. Write to us on WhatsApp and we will help you.' };
 	return { status: 'ok', settings: SETTINGS };
 }

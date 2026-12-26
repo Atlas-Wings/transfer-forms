@@ -33,6 +33,8 @@ export interface TransferSettings {
 	/** Batch 16c: {accent "#RRGGBB", size 50..150 (steps of 5), font} (lib/appearance.ts); left out = today's look. */
 	appearance?: { accent?: string; size?: number; font?: string } | null;
 	brand: { name: string; websiteUrl: string | null };
+	/** Form settings › Help: the WhatsApp number (E.164) or null = no Help button (as the booking form). */
+	helpWhatsapp?: string | null;
 	currency: 'EUR';
 	types: TransferType[];
 	roundTrip: boolean;

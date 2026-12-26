@@ -23,7 +23,9 @@ const LANGS: [string, string][] = [['en', 'English'], ['fr', 'Français'], ['es'
 /** Owner, 26 Dec: the flag before each language in the menu (Arabic → Morocco). */
 const LANG_FLAG: Record<string, string> = { en: 'GB', fr: 'FR', es: 'ES', de: 'DE', it: 'IT', ar: 'MA' };
 const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
-const waLink = WHATSAPP ? `https://wa.me/${WHATSAPP}` : null;
+/** Owner, 26 Dec: the Help number is Form settings › Help (transfer settings helpWhatsapp, as the booking form);
+ *  PUBLIC_WHATSAPP_NUMBER is only a fallback. No number = no WhatsApp buttons. */
+const waLinkOf = (n: string | null | undefined): string | null => { const d = (n ?? '').replace(/\D/g, '') || WHATSAPP; return d ? `https://wa.me/${d}` : null; };
 // Money in the form's language (English: €51, €51.50; French: 51 €, 51,50 €).
 const eur = (n: number) => new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 /** Owner, 26 Dec: this visit's interface language (sessionStorage). */
@@ -189,7 +191,7 @@ function LangButton({ value, onChange }: { value: string; onChange: (code: strin
 	);
 }
 
-function Top({ step, phone, brand, onGo, provider = null, lang }: { step: Step | null; phone: boolean; brand: string; onGo?: (n: 1 | 2 | 3) => void; provider?: Provider | null; lang?: { value: string; onChange: (c: string) => void } }) {
+function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null }: { step: Step | null; phone: boolean; brand: string; onGo?: (n: 1 | 2 | 3) => void; provider?: Provider | null; lang?: { value: string; onChange: (c: string) => void }; waLink?: string | null }) {
 	return (
 		<header className="top">
 			<div className="top-in">
@@ -227,7 +229,7 @@ function Counters({ rows, card }: { rows: CountRow[]; card?: boolean }) {
 }
 
 /** The pin is outside every zone of the product (the server's answer): a rose notice, no price. */
-const ZoneOut = ({ side }: { side: 'from' | 'to' }) => (
+const ZoneOut = ({ side, waLink }: { side: 'from' | 'to'; waLink: string | null }) => (
 	<p className="zone-out" role="alert">
 		<Ic n="Location" size={14.5} />
 		<span><b>{side === 'from' ? T.zoneNoPickup : T.zoneNoDrop}</b> {T.zoneArea}{waLink && <> {T.askOnPre} <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a>{T.askOnPost}</>}</span>
@@ -304,6 +306,7 @@ export default function TransferApp() {
 	const arrival = useRef<Arrival>({ brand: null, channel: {} });
 	const [load, setLoad] = useState<{ status: 'loading' } | Awaited<ReturnType<typeof getSettings>>>({ status: 'loading' });
 	const s = load.status === 'ok' ? load.settings : null;
+	const waLink = waLinkOf(s?.helpWhatsapp);
 	const [step, setStep] = useState<Step>(1);
 	const [trip, setTrip] = useState<Trip>({ type: 'airport', round: false, from: null, to: null, date: null, time: null, retDate: null, retTime: null, flight: '', retFlight: '', adults: 2, children: 0, bags: 2, golfBags: 0 });
 	const [pop, setPop] = useState<'' | 'pd' | 'pt' | 'rd' | 'rt'>('');
@@ -629,7 +632,7 @@ export default function TransferApp() {
 		const off = load.status === 'off';
 		return (
 			<div className="tf">
-				<Top step={null} phone={phone} brand={brand} provider={provider} />
+				<Top step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
 				<main className="done">
 					<span className="done-ic off"><Ic n={off ? 'PauseCircle' : 'Danger'} size={39.5} /></span>
 					<h1>{off ? T.paused : load.status === 'inactive' ? T.notAvailable : T.loadFail}</h1>
@@ -675,7 +678,7 @@ export default function TransferApp() {
 
 	// ---- step 1: trip ----
 	const placeErr = (k: 'from' | 'to') => {
-		if (outside[k]) return <ZoneOut side={k} />;
+		if (outside[k]) return <ZoneOut side={k} waLink={waLink} />;
 		const t = (tried && errs1[k]) || serverErr(k);
 		return t ? <Err>{t}{reasons[k] === 'outside_area' && waLink && <> <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a></>}</Err> : null;
 	};
@@ -1032,7 +1035,7 @@ export default function TransferApp() {
 	if (step === 'done' && sent && back?.kind === 'other') {
 		return (
 			<div className="tf">
-				<Top step={null} phone={phone} brand={brand} provider={provider} />
+				<Top step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
 				<main className="done">
 					{back.ok ? <span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span> : <span className="done-ic off"><Ic n="InfoCircle" size={39.5} /></span>}
 					<h1>{back.ok ? T.thankYou : T.payCancelled}</h1>
@@ -1050,7 +1053,7 @@ export default function TransferApp() {
 		if (paid === 'wait' || paid === 'failed') {
 			return (
 				<div className="tf">
-					<Top step={null} phone={phone} brand={brand} provider={provider} />
+					<Top step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
 					<main className="done">
 						{paid === 'wait' ? <span className="spin" aria-hidden /> : <span className="done-ic off"><Ic n="CloseCircle" size={39.5} /></span>}
 						<h1>{paid === 'wait' ? T.confirming : T.notCompleted}</h1>
@@ -1065,7 +1068,7 @@ export default function TransferApp() {
 		const paidAmount = savedPay?.amount ?? amountNow;
 		return (
 			<div className="tf">
-				<Top step="done" phone={phone} brand={brand} provider={provider} />
+				<Top step="done" phone={phone} brand={brand} waLink={waLink} provider={provider} />
 				<main className="done">
 					<span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span>
 					{/* Owner, 23 Dec: never "Booked" or "confirmed": the team confirms the request. */}
@@ -1095,7 +1098,7 @@ export default function TransferApp() {
 	const stepBody = step === 1 ? tripStep : step === 2 ? carStep : detailsStep;
 	return (
 		<div className="tf">
-			<Top step={step} phone={phone} brand={brand} onGo={go} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (!isUiLang(c)) return; changeLang(c); setWho((w) => ({ ...w, lang: c })); } }} />
+			<Top step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (!isUiLang(c)) return; changeLang(c); setWho((w) => ({ ...w, lang: c })); } }} />
 			{phone && step !== 1 && (
 				<div className="ph-sum">
 					<span className="two"><b className="ell"><bdi>{trip.from?.label}</bdi> {T.arrow} <bdi>{trip.to?.label}</bdi></b><small>{trip.date && dayText(trip.date)} · {trip.time} · {T.peopleN(people)}</small></span>
