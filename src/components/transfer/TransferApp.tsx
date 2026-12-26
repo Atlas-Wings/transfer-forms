@@ -835,10 +835,13 @@ export default function TransferApp() {
 		</>
 	);
 
+	// Owner, 26 Dec: steps 2 and 3: back = our chevron alone, on the title's line (mirrored in Arabic).
+	const backBtn = (to: 1 | 2) => <button type="button" className="back-ic" aria-label={T.back} onClick={() => go(to)}><Ic n="ArrowLeft2" v="Linear" size={20} /></button>;
+
 	// ---- step 2: car ----
 	const carStep = q && (
 		<>
-			<div className="h2r"><h2>{T.chooseCar}</h2><span className="muted">{T.forGroup(people, bagsAll)}{golfPrice != null ? ` · ${T.oneFixedPrice}` : ` · ${T.km(legKm ?? 0)}`}</span></div>
+			<div className="h2r"><div className="h2-row">{backBtn(1)}<h2>{T.chooseCar}</h2></div><span className="muted">{T.forGroup(people, bagsAll)}{golfPrice != null ? ` · ${T.oneFixedPrice}` : ` · ${T.km(legKm ?? 0)}`}</span></div>
 			<div className="cars" role="radiogroup" aria-label={T.carAria}>
 				{[...q.vehicles].sort((x, y) => Number(!x.fits) - Number(!y.fits)).map((v) => {
 					const on = v.vehicleClassId === carId, small = !v.fits;
@@ -903,7 +906,7 @@ export default function TransferApp() {
 					<span className="two"><b>{T.payCancelledTitle}</b><small className="muted">{T.payCancelledText}</small></span>
 				</div>
 			)}
-			<div className="h2r"><h2>{T.yourDetails}</h2><span className="muted">{T.yourDetailsSub}</span></div>
+			<div className="h2r"><div className="h2-row">{backBtn(2)}<h2>{T.yourDetails}</h2></div><span className="muted">{T.yourDetailsSub}</span></div>
 			<section className="card det">
 				<div className="grid">
 					<div className={`f${bad3('name') ? ' bad' : ''}`}>
@@ -1121,7 +1124,6 @@ export default function TransferApp() {
 			<Top step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (!isUiLang(c)) return; changeLang(c); setWho((w) => ({ ...w, lang: c })); } }} />
 			<div className="wrap">
 				<div className="col">
-					{step !== 1 && !phone && <button type="button" className="back" onClick={() => go(step === 2 ? 1 : 2)}><Ic n="ArrowLeft" v="Linear" size={14.5} />{step === 2 ? T.stepTrip : T.stepCar}</button>}
 					{stepBody}
 				</div>
 				{!phone && (

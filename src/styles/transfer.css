@@ -690,3 +690,8 @@ html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 
 .trip-opt { display: flex; flex-direction: column; gap: calc(11 * var(--u)); }
 .trip-opt .tbx { margin-top: 0; padding-top: 0; border-top: 0; max-width: calc(420 * var(--u)); }
 .trip-opt .when { margin-top: calc(4 * var(--u)); }
+/* Owner, 26 Dec: the back chevron on the step title's line (a 40 px tap area, the icon centred with the title). */
+.tf .h2-row { display: flex; align-items: center; gap: calc(4 * var(--u)); margin-left: calc(-11 * var(--u)); }
+.back-ic { all: unset; box-sizing: border-box; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink); cursor: pointer; }
+.back-ic:hover { background: var(--line-2); } .back-ic:focus-visible { outline: calc(2 * var(--u)) solid var(--brand); outline-offset: 0; }
+html[dir=rtl] .tf .h2-row { margin-left: 0; margin-right: calc(-11 * var(--u)); }

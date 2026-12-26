@@ -228,6 +228,7 @@ export const EN = {
 	nextCar: 'Next: choose your car',
 	nextDetails: 'Next: your details',
 	viewDetails: 'View details',
+	back: 'Back',
 	edit: 'Edit',
 
 	// ---- done ----

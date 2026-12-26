@@ -218,6 +218,7 @@ export const AR: Copy = {
 	nextCar: 'التالي: اختر سيارتك',
 	nextDetails: 'التالي: بياناتك',
 	viewDetails: 'عرض التفاصيل',
+	back: 'رجوع',
 	edit: 'تعديل',
 
 	thankYou: 'شكرًا لك',

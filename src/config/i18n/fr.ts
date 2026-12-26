@@ -208,6 +208,7 @@ export const FR: Copy = {
 	nextCar: 'Suivant : votre véhicule',
 	nextDetails: 'Suivant : vos coordonnées',
 	viewDetails: 'Voir le détail',
+	back: 'Retour',
 	edit: 'Modifier',
 
 	thankYou: 'Merci',
