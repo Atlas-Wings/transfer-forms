@@ -44,7 +44,9 @@ export interface Wallet {
 	pay: () => Promise<boolean>;
 }
 
-export function PayOnPage({ pay, onChoice, cancelled, cardError, onCardError, cardRef, disabled, stripeKey, testMode, method, onMethod, wallets }: {
+export function PayOnPage({ pay, onChoice, cancelled, cardError, onCardError, cardRef, disabled, stripeKey, testMode, method, onMethod, wallets, holdNote = true }: {
+	/** Transfer, 26 Dec: false when the hold box (with its countdown) is on the page. */
+	holdNote?: boolean;
 	pay: PayInfo; onChoice: (c: PayChoice) => void; cancelled: boolean; cardError: string | null; onCardError: (m: string | null) => void;
 	cardRef: Ref<CardPay>; disabled: boolean;
 	/** The server's publishable key (null in the dev mock: lookalike fields). */
@@ -109,7 +111,7 @@ export function PayOnPage({ pay, onChoice, cancelled, cardError, onCardError, ca
 					</span>
 				</div>
 			</div>
-			<small className="note"><Ic n="Clock" size={12.5} />{T.payHold(pay.minutes)}</small>
+			{holdNote && <small className="note"><Ic n="Clock" size={12.5} />{T.payHold(pay.minutes)}</small>}
 		</section>
 	);
 }

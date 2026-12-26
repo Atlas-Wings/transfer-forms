@@ -687,9 +687,9 @@ html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 
 .tf .h2r > .muted { font-size: calc(12.5 * var(--u)); }
 .tf .info-box span { white-space: pre-line; } .tf .info-box svg { flex: none; margin-top: calc(2 * var(--u)); color: var(--brand); }
 /* Owner, 26 Dec: step 2's optional trip details (bags, golf bags, flight number), no card. */
-.trip-opt { display: flex; flex-direction: column; gap: calc(11 * var(--u)); }
-.trip-opt .tbx { margin-top: 0; padding-top: 0; border-top: 0; max-width: calc(420 * var(--u)); }
-.trip-opt .when { margin-top: calc(4 * var(--u)); }
+.trip-opt .flight { padding-top: calc(12.5 * var(--u)); border-top: 1px dashed var(--line); }
+.trip-opt .when .flight + .flight { border-top: 0; }
+@media (max-width: 767px) { .trip-opt .ex { flex-wrap: nowrap; } .trip-opt .ex .two { flex-basis: auto; } }
 /* Owner, 26 Dec: the back chevron on the step title's line (a 40 px tap area, the icon centred with the title). */
 .tf .h2-row { display: flex; align-items: center; gap: calc(4 * var(--u)); margin-left: calc(-11 * var(--u)); }
 .back-ic { all: unset; box-sizing: border-box; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink); cursor: pointer; }
@@ -823,3 +823,4 @@ label.pr { cursor: pointer; } .pr.on { background: var(--brand-soft); } .pr.on .
 .tf-pay .sec-h { margin-bottom: calc(14.5 * var(--u)); }
 .tf .tf-pay small.note, .tf .tf-pay small.pm-sec { display: flex; align-items: center; gap: calc(5.5 * var(--u)); }
 .tf .tf-pay small.pm-sec { justify-content: flex-start; margin-top: calc(11 * var(--u)); }
+.hint.soft { color: var(--warn, #b45309); } .hint.soft svg { color: var(--warn, #b45309); }

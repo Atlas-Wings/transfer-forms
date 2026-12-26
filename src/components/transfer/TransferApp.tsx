@@ -629,8 +629,9 @@ export default function TransferApp() {
 		const req: RequestBody = {
 			...body,
 			vehicleClassId: car.vehicleClassId,
-			...(trip.type === 'airport' && flightOk(trip.flight) ? { flight: trip.flight.trim() } : {}),
-			...(retAtAirport && flightOk(trip.retFlight) ? { returnFlight: trip.retFlight.trim() } : {}),
+			// Pilot, 26 Dec: what the visitor typed always goes to the driver (trimmed, upper case), even an odd format.
+			...(trip.type === 'airport' && trip.flight.trim() ? { flight: trip.flight.trim().toUpperCase() } : {}),
+			...(retAtAirport && trip.retFlight.trim() ? { returnFlight: trip.retFlight.trim().toUpperCase() } : {}),
 			fullName: who.name.trim(),
 			phone: { country: who.country, e164: e164! },
 			email: who.email.trim(),
@@ -836,6 +837,7 @@ export default function TransferApp() {
 	const flightBox = (ret: boolean) => {
 		const v = ret ? trip.retFlight : trip.flight;
 		const ok = v.trim() && flightOk(v);
+		const odd = !!v.trim() && !ok && v.trim().length >= 3; // a soft hint, never blocks
 		return (
 			<div className="flight">
 				<label className={`fld wide in-fld${ok ? ' ok' : ''}`}>
@@ -843,7 +845,7 @@ export default function TransferApp() {
 					<input value={v} onChange={(e) => set(ret ? { retFlight: cleanFlight(e.target.value) } : { flight: cleanFlight(e.target.value) })} placeholder={T.flightPh} maxLength={8} autoComplete="off" spellCheck={false} />
 					{ok ? <Ic n="TickCircle" v="Bold" size={16} /> : <Ic n="Airplane" size={16} />}
 				</label>
-				<p className="hint"><Ic n={ok ? 'TickCircle' : 'Airplane'} size={12.5} />{ok ? T.flightOk : ret ? T.flightRetHint : T.flightHint}</p>
+				<p className={`hint${odd ? ' soft' : ''}`}><Ic n={ok ? 'TickCircle' : odd ? 'InfoCircle' : 'Airplane'} size={12.5} />{ok ? T.flightOk : odd ? T.flightCheck : ret ? T.flightRetHint : T.flightHint}</p>
 			</div>
 		);
 	};
@@ -936,9 +938,19 @@ export default function TransferApp() {
 			</div>
 			{carPick && !carPick.fits && <Err>{T.carTooSmallPick(carPick.name)}</Err>}
 			{/* Owner, 26 Dec: the optional trip details: bags (golf bags for golf) and the flight number (airport). */}
-			<section className="trip-opt" aria-labelledby="tf-opt-h">
-				<div className="h3r"><h3 id="tf-opt-h">{T.tripDetailsOpt}</h3></div>
-				<Counters rows={bagRows} label={null} />
+			{/* Pilot, 26 Dec: rows and title exactly as the Extras below (dashed lines, stepper at the right edge). */}
+			<section className="card extras trip-opt" aria-labelledby="tf-opt-h">
+				<div className="h3r"><h3 id="tf-opt-h">{T.tripDetails}</h3><small className="muted">{T.optionalCap}</small></div>
+				{bagRows.map((r) => (
+					<div key={r.k} className="ex">
+						<span className="two grow"><b>{r.t}</b><small>{r.s}</small></span>
+						<span className="mini-stp">
+							<button type="button" className="rb sm" disabled={r.n <= 0} aria-label={T.fewer(r.t)} onClick={() => r.set(r.n - 1)}><Ic n="Minus" v="Linear" size={12.5} /></button>
+							<b className="num" aria-live="polite">{r.n}</b>
+							<button type="button" className="rb sm on" disabled={r.n >= (r.max ?? 60)} aria-label={T.more(r.t)} onClick={() => r.set(r.n + 1)}><Ic n="Add" v="Linear" size={12.5} /></button>
+						</span>
+					</div>
+				))}
 				{trip.type === 'airport' && <div className={trip.round && retAtAirport ? 'when two-legs' : ''}>{flightBox(false)}{retAtAirport && flightBox(true)}</div>}
 			</section>
 			{S.extras.length > 0 && (
@@ -1020,7 +1032,7 @@ export default function TransferApp() {
 			{/* Batch 17: phone has no summary panel: the promo code is a card here, above the pay choice. */}
 			{payInfo ? (
 				<PayOnPage pay={payInfo} onChoice={setChoice} cancelled={false} cardError={cardError} onCardError={setCardError} cardRef={cardRef} disabled={sending}
-					stripeKey={rule?.publishableKey ?? null} testMode={rule?.mode === 'test' || USE_MOCK} method={method} onMethod={(m) => { setMethod(m); setCardError(null); }}
+					holdNote={false} stripeKey={rule?.publishableKey ?? null} testMode={rule?.mode === 'test' || USE_MOCK} method={method} onMethod={(m) => { setMethod(m); setCardError(null); }}
 					wallets={{ apay: walletFor(apayRef), gpay: walletFor(gpayRef) }} />
 			) : pay && payNow ? (
 				<section className="card pay-now" aria-labelledby="tf-pay-h">
@@ -1054,7 +1066,7 @@ export default function TransferApp() {
 							</span>
 						</p>
 					)}
-					<small className="pay-note"><Ic n="Clock" size={12.5} />{T.held(rule?.timeToPayMinutes ?? 30)}</small>
+					{/* Pilot, 26 Dec: no "held for N minutes" line: the hold box above says it, with its countdown. */}
 				</section>
 			) : (
 				<section className="card pay-later">

@@ -137,6 +137,7 @@ export const EN = {
 	flightPh: 'e.g. AT 805',
 	flightOk: 'Format looks right. It helps your driver know when you land.',
 	flightRetHint: 'Your flight home, so we plan the pickup.',
+	flightCheck: 'Check the number, e.g. AT 805. We\'ll send it as typed.',
 	flightHint: 'It helps your driver know when you land.',
 	heroTitle: 'Book a private transfer',
 	heroText: 'A fixed price for your trip, not a meter. Your driver meets you and helps with your bags.',
@@ -153,7 +154,7 @@ export const EN = {
 	forGroup: (people: number, bags: number) => `For ${people} ${s(people, 'person', 'people')}${bags ? ` and ${bags} ${s(bags, 'bag', 'bags')}` : ''}`,
 	// Owner, 26 Dec: the receipt's people block; the optional step-2 section; a chosen car too small for the added bags.
 	passengers: 'Passengers',
-	tripDetailsOpt: 'Trip details (optional)',
+	tripDetails: 'Trip details',
 	carTooSmallPick: (car: string) => `The ${car} is too small for your bags now. Choose another car.`,
 	oneFixedPrice: 'one fixed price',
 	km: (n: number) => `${n} km`,
