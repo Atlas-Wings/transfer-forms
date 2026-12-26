@@ -17,7 +17,7 @@ export type SizeKey = number;
 export type HeaderKey = 'logo_name' | 'logo_only';
 /** Owner, 23 Dec: corners "sharp" | "soft" (= the radii as they were) | "round" (larger, pill buttons): <html
  *  data-corners>, the CSS multiplies every radius by --rk. Background "white" | "warm" | "grey" (the page; cards stay
- *  white): <html data-bg>; null = the form's own (booking white, transfer warm). */
+ *  white): <html data-bg>; null = the form's own (white in both forms). */
 export type CornersKey = 'sharp' | 'soft' | 'round';
 export type BgKey = 'white' | 'warm' | 'grey';
 export interface Look { accent: string; size: SizeKey; font: FontKey; header: HeaderKey; corners: CornersKey; background: BgKey | null }

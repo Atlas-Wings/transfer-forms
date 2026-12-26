@@ -333,6 +333,9 @@ export default function TransferApp() {
 	// Back from Stripe: the "Booked" wait page, or "Payment cancelled" on step 3 (the trip kept).
 	const [back, setBack] = useState<{ kind: 'paid'; ref: string; state: 'wait' | 'ok' | 'late' | 'failed' } | { kind: 'cancelled'; ref: string } | { kind: 'other'; ref: string; ok: boolean } | null>(null);
 	const startedAt = useRef(new Date().toISOString());
+	// Dev only: ?mock_loading=1 keeps the loading screen (to look at it).
+	const [holdLoad, setHoldLoad] = useState(false);
+	useEffect(() => { if (import.meta.env.DEV && new URLSearchParams(location.search).has('mock_loading')) setHoldLoad(true); }, []);
 	// Owner, 26 Dec: the interface language. English on the server; right after mount: ?lang=, else this visit's
 	// choice, else the browser's language when we have it, else English.
 	const [uiLang, setUiLangState] = useState<UiLang>('en');
@@ -620,7 +623,9 @@ export default function TransferApp() {
 
 	// ---------------- screens ----------------
 	const brand = s?.brand.name ?? 'Atlas Wings';
-	if (load.status === 'loading') return <div className="tf"><Top step={null} phone={phone} brand={brand} provider={provider} /><main className="done"><span className="spin" aria-label={T.loading} /></main></div>;
+	// Owner, 26 Dec: while the form loads, only a small spinner in the accent, in the middle of the page (no header or
+	// steps), as the booking form. The no-flash script has already put the brand's accent on the page.
+	if (load.status === 'loading' || holdLoad) return <div className="page-load" role="status" aria-live="polite"><span className="page-spin" aria-hidden /><span className="sr-only">{T.loading}</span></div>;
 	if (load.status !== 'ok') {
 		const off = load.status === 'off';
 		return (
