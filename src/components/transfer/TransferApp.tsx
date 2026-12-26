@@ -13,6 +13,7 @@ import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
 import { RouteMap } from './RouteMap';
 import { LegalLine } from './Legal';
+import { useProviderName } from '../../lib/provider';
 
 type Step = 1 | 2 | 3 | 'done';
 const TYPES: [TransferType, string, IconName][] = [['airport', 'Airport', 'Airplane'], ['cityToCity', 'City to city', 'Routing2'], ['inCity', 'In the city', 'Building'], ['golf', 'Golf', 'Flag']];
@@ -121,32 +122,70 @@ function reasonText(field: string, code: string, s: TransferSettings | null): st
 }
 
 // ---------------- page parts ----------------
+// Owner, 26 Dec (as the booking form, Art direction's option 1): numbered dots; the label only on the current step;
+// done = a check on the accent (click = back), next = its number.
 function Steps({ s, onGo }: { s: Step; onGo?: (n: 1 | 2 | 3) => void }) {
 	return (
-		<nav className="steps" aria-label="Steps">
+		<ol className="s1" aria-label="Steps">
 			{(['Trip', 'Car', 'Details'] as const).map((t, i) => {
 				const n = (i + 1) as 1 | 2 | 3, on = n === s, past = s === 'done' || (typeof s === 'number' && n < s);
 				return (
-					<span key={t} className="st-w">
-						{i > 0 && <span className={`st-line${past || on ? ' past' : ''}`} />}
-						<button type="button" className={`st${on ? ' on' : past ? ' past' : ''}`} disabled={!past || s === 'done'} onClick={() => onGo?.(n)} aria-current={on ? 'step' : undefined}>
-							<i>{past ? <Ic n="TickCircle" v="Bold" size={16} /> : n}</i>{t}
+					<li key={t} className={`s1-i${past ? ' is-done' : ''}${on ? ' is-on' : ''}`}>
+						{i > 0 && <span className={`s1-ln${past || on ? ' is-done' : ''}`} aria-hidden />}
+						<button type="button" className="s1-b" disabled={!past || s === 'done'} onClick={() => onGo?.(n)} aria-current={on ? 'step' : undefined} title={t}>
+							<span className="s1-d" aria-hidden>{past ? <svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.4l2.9 2.9 6.1-6.3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg> : n}</span>
+							{on ? <b className="s1-l">{t}</b> : <span className="sr-only">{t}</span>}
 						</button>
-					</span>
+					</li>
 				);
 			})}
-		</nav>
+		</ol>
 	);
 }
 
-function Top({ step, phone, brand, onGo }: { step: Step | null; phone: boolean; brand: string; onGo?: (n: 1 | 2 | 3) => void }) {
+/** Owner, 26 Dec: the globe (no box) + the language code; a small menu of the languages we contact clients in. The form
+ *  text is English only for now, so a pick sets the contact language (the menu says so). */
+function LangButton({ value, onChange }: { value: string; onChange: (code: string) => void }) {
+	const [open, setOpen] = useState(false);
+	const wrap = useRef<HTMLSpanElement>(null);
+	useEffect(() => {
+		if (!open) return;
+		const out = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+		const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+		document.addEventListener('mousedown', out);
+		document.addEventListener('keydown', k);
+		return () => { document.removeEventListener('mousedown', out); document.removeEventListener('keydown', k); };
+	}, [open]);
+	const name = (c: string) => LANGS.find(([k]) => k === c)?.[1] ?? c.toUpperCase();
+	return (
+		<span className="lang" ref={wrap}>
+			<button type="button" className="lang-b" aria-haspopup="menu" aria-expanded={open} aria-label={`Language: ${name(value)}`} onClick={() => setOpen((o) => !o)}>
+				<Ic n="Global" size={18} v="Linear" /><span className="lang-c">{value.toUpperCase()}</span>
+			</button>
+			{open && (
+				<div className="lang-m" role="menu">
+					{LANGS.map(([c, t]) => (
+						<button type="button" key={c} role="menuitemradio" aria-checked={c === value} className={`lang-o${c === value ? ' on' : ''}`} onClick={() => { onChange(c); setOpen(false); }}>
+							<span>{t}</span>{c === value && <Ic n="TickCircle" size={14} v="Bold" />}
+						</button>
+					))}
+					<small className="lang-n">The form is in English for now. We contact you in the language you pick.</small>
+				</div>
+			)}
+		</span>
+	);
+}
+
+function Top({ step, phone, brand, onGo, provider = null, lang }: { step: Step | null; phone: boolean; brand: string; onGo?: (n: 1 | 2 | 3) => void; provider?: string | null; lang?: { value: string; onChange: (c: string) => void } }) {
+	// Owner, 26 Dec (lockup A): the brand with "by {provider}" under it (none for the provider itself or when unknown).
+	const by = provider && provider.trim().toLowerCase() !== brand.trim().toLowerCase() ? provider : null;
 	return (
 		<header className="top">
 			<div className="top-in">
-				<span className="brand"><span className="logo">{brand.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'AW'}</span><span className="two"><b>{brand}</b><small>Private transfers in Morocco</small></span></span>
+				<span className="brand"><span className="logo">{brand.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'AW'}</span><span className="two"><b className="lk-n" title={brand}>{brand}</b>{by && <small className="lk-by">by <b>{by}</b></small>}</span></span>
 				{!phone && step && <Steps s={step} onGo={onGo} />}
 				<span className="top-r">
-					{!phone && <span className="sec"><Ic n="Lock1" size={13.5} />Secure</span>}
+					{lang && <LangButton value={lang.value} onChange={lang.onChange} />}
 					{waLink && <a className="help" href={waLink} target="_blank" rel="noreferrer" aria-label="Help on WhatsApp"><Ic n="Whatsapp" size={15.5} />{!phone && 'Help'}</a>}
 				</span>
 			</div>
@@ -216,6 +255,8 @@ const NOTE_MAX = 500;
 
 export default function TransferApp() {
 	const phone = useIsPhone();
+	// Owner, 26 Dec: the provider under the brand ("by …"): the workspace's company name.
+	const provider = useProviderName();
 	// The saved trip of a paid booking, kept in memory for the "Booked" page once it left sessionStorage.
 	const paidSaved = useRef<Saved | null>(null);
 	useEffect(() => {
@@ -554,12 +595,12 @@ export default function TransferApp() {
 
 	// ---------------- screens ----------------
 	const brand = s?.brand.name ?? 'Atlas Wings';
-	if (load.status === 'loading') return <div className="tf"><Top step={null} phone={phone} brand={brand} /><main className="done"><span className="spin" aria-label="Loading" /></main></div>;
+	if (load.status === 'loading') return <div className="tf"><Top step={null} phone={phone} brand={brand} provider={provider} /><main className="done"><span className="spin" aria-label="Loading" /></main></div>;
 	if (load.status !== 'ok') {
 		const off = load.status === 'off';
 		return (
 			<div className="tf">
-				<Top step={null} phone={phone} brand={brand} />
+				<Top step={null} phone={phone} brand={brand} provider={provider} />
 				<main className="done">
 					<span className="done-ic off"><Ic n={off ? 'PauseCircle' : 'Danger'} size={39.5} /></span>
 					<h1>{off ? 'Transfers are paused' : load.status === 'inactive' ? 'This page is not available' : 'We could not load the form'}</h1>
@@ -958,7 +999,7 @@ export default function TransferApp() {
 	if (step === 'done' && sent && back?.kind === 'other') {
 		return (
 			<div className="tf">
-				<Top step={null} phone={phone} brand={brand} />
+				<Top step={null} phone={phone} brand={brand} provider={provider} />
 				<main className="done">
 					{back.ok ? <span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span> : <span className="done-ic off"><Ic n="InfoCircle" size={39.5} /></span>}
 					<h1>{back.ok ? 'Thank you' : 'Payment cancelled'}</h1>
@@ -976,7 +1017,7 @@ export default function TransferApp() {
 		if (paid === 'wait' || paid === 'failed') {
 			return (
 				<div className="tf">
-					<Top step={null} phone={phone} brand={brand} />
+					<Top step={null} phone={phone} brand={brand} provider={provider} />
 					<main className="done">
 						{paid === 'wait' ? <span className="spin" aria-hidden /> : <span className="done-ic off"><Ic n="CloseCircle" size={39.5} /></span>}
 						<h1>{paid === 'wait' ? 'Confirming your payment…' : 'Payment not completed'}</h1>
@@ -991,7 +1032,7 @@ export default function TransferApp() {
 		const paidAmount = savedPay?.amount ?? amountNow;
 		return (
 			<div className="tf">
-				<Top step="done" phone={phone} brand={brand} />
+				<Top step="done" phone={phone} brand={brand} provider={provider} />
 				<main className="done">
 					<span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span>
 					{/* Owner, 23 Dec: never "Booked" or "confirmed": the team confirms the request. */}
@@ -1021,7 +1062,7 @@ export default function TransferApp() {
 	const stepBody = step === 1 ? tripStep : step === 2 ? carStep : detailsStep;
 	return (
 		<div className="tf">
-			<Top step={step} phone={phone} brand={brand} onGo={go} />
+			<Top step={step} phone={phone} brand={brand} onGo={go} provider={provider} lang={{ value: who.lang, onChange: (c) => setWho((w) => ({ ...w, lang: c })) }} />
 			{phone && step !== 1 && (
 				<div className="ph-sum">
 					<span className="two"><b className="ell">{trip.from?.label} → {trip.to?.label}</b><small>{trip.date && dayText(trip.date)} · {trip.time} · {people} {people === 1 ? 'person' : 'people'}</small></span>
