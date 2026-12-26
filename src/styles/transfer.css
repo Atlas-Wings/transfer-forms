@@ -623,3 +623,8 @@ html[dir=rtl] :is(.car-t b, .car-t small, .ex b, .pl b, .pl small, .sr b, .sr sm
 html[dir=rtl] .lk-seal { right: auto; left: calc(-5.5 * var(--u)); }
 html[dir=rtl] .lk-tip { left: auto; right: calc(5 * var(--u)); } html[dir=rtl] .lk-tip::before { left: auto; right: calc(29 * var(--u)); }
 html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 18%, #dfe2e7 82%, transparent); }
+
+/* Owner, 26 Dec (French layout fixes): a long button label wraps onto two lines instead of squeezing its arrow,
+   which never shrinks. */
+.btn-main > svg, .btn-main > .ic { flex: none; }
+.sum .btn-main { height: auto; min-height: calc(48.5 * var(--u)); padding: calc(7 * var(--u)) calc(16 * var(--u)); white-space: normal; text-align: center; line-height: 1.2; }
