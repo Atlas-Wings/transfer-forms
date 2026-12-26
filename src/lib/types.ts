@@ -65,6 +65,10 @@ export interface PaymentRule {
 	depositType: 'none' | 'fixed' | 'percent';
 	depositValue: number | null;
 	allowFullPayment: boolean;
+	/** Owner, 26 Dec (transfer-hold-pay contract): the hold's minutes, and Stripe for the in-page payment. */
+	holdMinutes?: number;
+	publishableKey?: string | null;
+	mode?: 'test' | 'live' | null;
 }
 export type PayChoice = 'deposit' | 'full';
 /** The Stripe Checkout the server opened (201 of a request with `payment`). */
@@ -212,7 +216,15 @@ export type SendError =
 	| { kind: 'off'; message: string }
 	| { kind: 'paymentUnavailable' } // 502: Stripe could not open the payment (the booking was cancelled)
 	| { kind: 'promo'; error: PromoError } // batch 17: 409 promo_invalid {reason}: the code no longer works
+	| { kind: 'holdExpired' } // owner, 26 Dec: 409 hold_expired (design/transfer-hold-pay/contract.md)
+	| { kind: 'holdMismatch' } // 409 hold_mismatch: the trip, the car or the promo differ from the held ones
 	| { kind: 'failed' };
+
+/** Owner, 26 Dec (design/transfer-hold-pay/contract.md): the quote body + the chosen car, held on the last step. */
+export interface HoldBody extends QuoteBody { vehicleClassId: string; promoCode?: string; replaceToken?: string }
+export interface Hold { token: string; expiresAt: string; serverNow: string; holdMinutes: number; seatsLeft: number | null }
+/** The booking form's hold errors (notEnough / full never come from a transfer hold: no seat stock). */
+export type HoldError = { kind: 'notEnough'; seatsLeft: number } | { kind: 'full' } | { kind: 'tooMany' } | { kind: 'failed' };
 
 /** Batch 17 (design/batch-17/promo-codes-contract.md): a promo code the server accepted. */
 export interface Promo { code: string; type: 'percent' | 'fixed'; value: number;

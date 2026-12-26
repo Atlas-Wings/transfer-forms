@@ -13,6 +13,8 @@ import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, Flag, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
 import { RouteMap } from './RouteMap';
 import { LegalLine } from './Legal';
+import { HoldBar } from './HoldBar';
+import { useHold } from './useHold';
 import { useProvider, type Provider } from '../../lib/provider';
 import { Lockup } from './Lockup';
 import { intlLocale, isUiLang, setUiLang, T, type UiLang } from '../../config/copy';
@@ -524,6 +526,16 @@ export default function TransferApp() {
 	const fullOk = pay && !!rule?.allowFullPayment && payNow!.full > payNow!.deposit!;
 	const payChoice: PayChoice = fullOk && choice === 'full' ? 'full' : 'deposit';
 	const amountNow = pay ? (payChoice === 'full' ? payNow!.full : payNow!.deposit!) : null;
+	// Owner, 26 Dec (design/transfer-hold-pay/contract.md): the booking form's hold on the last step, when the client
+	// pays online: the car, the price, the trip and the promo are held; any change of them makes a new hold.
+	const holdMinutes = rule?.holdMinutes ?? 15;
+	const holdOn = step === 3 && pay && !!car && !!body;
+	const holdBody = useMemo(() => (holdOn && body && car ? { ...body, vehicleClassId: car.vehicleClassId, ...(promo ? { promoCode: promo.code } : {}) } : null), [holdOn, body, car?.vehicleClassId, promo?.code]); // eslint-disable-line react-hooks/exhaustive-deps
+	const hold = useHold({ on: holdOn, brandId: arrival.current.brand ?? '', body: holdBody, minutes: holdMinutes });
+	// The hold line: a rose box above the receipt (desktop and the "View details" sheet), above the Pay bar (phone).
+	const holdLine = (up: boolean, className = '') => step === 3 && pay && <HoldBar state={hold.state} left={hold.left} minutes={holdMinutes} onAgain={hold.again} className={className} up={up} />;
+	// Pay waits for an active hold ("Send request" has no hold).
+	const payBlocked = pay && step === 3 && hold.state.s !== 'active';
 	const fromPrice = fitting.length ? Math.min(...fitting.map((v) => v.price.total - v.price.extras)) : null;
 	// Batch 17: check the code (Apply), and again (debounced) when the trip, the car or the email changes.
 	// Final API: {code, kind, total (before the promo), email?}.
@@ -628,6 +640,8 @@ export default function TransferApp() {
 			else if (e.kind === 'off') setLoad({ status: 'off', message: e.message });
 			else if (e.kind === 'paymentUnavailable') setSendErr(T.sendPayUnavailable);
 			else if (e.kind === 'promo') { setPromo(null); setPromoErr(e.error); setSendErr(T.sendPromoGone); }
+			else if (e.kind === 'holdExpired') { hold.expire(); document.querySelector('.hold')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+			else if (e.kind === 'holdMismatch') { hold.again(); setSendErr(`${T.holdMismatchT}. ${T.holdMismatchP}`); }
 			else setSendErr(T.sendFailNet);
 		}
 		setSending(false);
@@ -989,7 +1003,7 @@ export default function TransferApp() {
 			{sendErr && <Err>{sendErr}</Err>}
 			{!phone && (
 				<>
-					<button type="button" className="btn-main w big" onClick={() => void send()} disabled={sending}>
+					<button type="button" className="btn-main w big" onClick={() => void send()} disabled={sending || payBlocked}>
 						{sending ? <span className="spin sm" /> : <Ic n={pay ? 'Lock1' : 'Send2'} size={16} />}
 						{sending ? (pay ? T.openingPay : T.sending) : pay && amountNow != null ? T.pay(eur(amountNow)) : `${T.sendRequest} · ${total != null ? eur(total) : ''}`}
 					</button>
@@ -1128,14 +1142,16 @@ export default function TransferApp() {
 				</div>
 				{!phone && (
 					<div ref={sideRef} className="side" style={sideTop != null ? { top: sideTop } : undefined}>
+						{holdLine(false)}
 						{summary}
 					</div>
 				)}
 			</div>
 			{phone && (
 				<div className="pbar">
+					{holdLine(true)}
 					<span className="two"><small>{step === 1 ? (golfPrice != null ? T.fixedPrice : T.fromPrice) : T.total}</small><b className="num">{step === 1 && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b><button type="button" className="vd" onClick={() => setSheet(true)} aria-haspopup="dialog">{T.viewDetails}<Ic n="ArrowUp2" size={11.5} v="Linear" /></button></span>
-					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 2 && !car)}>
+					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 2 && !car) || (step === 3 && payBlocked)}>
 						{step === 1 ? T.chooseCar : step === 2 ? T.nextDetails : sending ? (pay ? T.opening : T.sending) : pay && amountNow != null ? T.pay(eur(amountNow)) : T.sendRequest}
 						<Ic n={step === 3 ? (pay ? 'Lock1' : 'Send2') : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={16} />
 					</button>
@@ -1147,6 +1163,7 @@ export default function TransferApp() {
 					<div className="sheet" role="dialog" aria-modal="true" aria-label={T.yourTrip}>
 						<span className="grab" aria-hidden />
 						<div className="sheet-h"><h3>{T.yourTrip}</h3><button type="button" className="x" onClick={() => setSheet(false)} aria-label={T.close} autoFocus><Ic n="CloseCircle" size={20} /></button></div>
+						{holdLine(false)}
 						{summary}
 					</div>
 				</>

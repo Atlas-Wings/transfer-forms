@@ -3,8 +3,8 @@
 //   POST /api/public/transfer/quote?brand=…
 //   POST /api/public/transfer/requests?brand=…
 // Local dev without a back office: PUBLIC_USE_MOCK=true uses src/lib/mock.ts (a production build never does).
-import { mockCancelPayment, mockCheckPromo, mockPaymentStatus, mockQuote, mockProduct, mockSend, mockSettings, mockZoneCheck } from './mock';
-import type { LoadResult, PaymentState, Promo, PromoCheck, PromoError, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult, TransferProduct, ZoneAnswer } from './types';
+import { mockCancelPayment, mockCheckPromo, mockCreateHold, mockGetHold, mockPaymentStatus, mockQuote, mockProduct, mockReleaseHold, mockSend, mockSettings, mockZoneCheck } from './mock';
+import type { Hold, HoldBody, HoldError, LoadResult, PaymentState, Promo, PromoCheck, PromoError, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult, TransferProduct, ZoneAnswer } from './types';
 
 export const USE_MOCK = import.meta.env.DEV && import.meta.env.PUBLIC_USE_MOCK === 'true';
 // Empty (the default): same-origin /api, which vercel.json rewrites to api.atlaswings.ma (no CORS needed).
@@ -103,6 +103,8 @@ export async function sendRequest(brand: string | null, body: RequestBody): Prom
 	}
 	if (b?.error === 'transfer_form_off') throw { kind: 'off', message: String(b.message ?? '') } satisfies SendError;
 	if (b?.error === 'payment_unavailable') throw { kind: 'paymentUnavailable' } satisfies SendError;
+	if (res.status === 409 && b?.error === 'hold_expired') throw { kind: 'holdExpired' } satisfies SendError;
+	if (res.status === 409 && b?.error === 'hold_mismatch') throw { kind: 'holdMismatch' } satisfies SendError;
 	// Batch 17: the promo code no longer works (the server checks it again).
 	if (b?.error === 'promo_invalid') throw { kind: 'promo', error: promoError(b, body.promoCode ?? '', body.email) } satisfies SendError;
 	if (res.status === 400) throw { kind: 'validation', reasons: reasonsOf(b) } satisfies SendError;
@@ -158,4 +160,46 @@ export async function checkPromo(brand: string | null, body: PromoCheck): Promis
 	if (res.status === 429) return { ok: false, error: { reason: 'too_many', code: body.code } };
 	if (res.status === 409 || res.status === 400 || res.status === 404) return { ok: false, error: promoError(b, body.code, body.email) };
 	return { ok: false, error: { reason: 'failed', code: body.code } };
+}
+
+// ---- Owner, 26 Dec: the hold on the last step (design/transfer-hold-pay/contract.md), as the booking form's. ----
+
+const body0 = (res: Response) => res.json().catch(() => null) as Promise<Record<string, unknown> | null>;
+
+/** POST /api/public/transfer/holds?brand=…: holds the car, the price, the trip and the promo. Throws a HoldError. */
+export async function createHold(brand: string, body: HoldBody): Promise<Hold> {
+	if (USE_MOCK) return mockCreateHold(body);
+	let res: Response;
+	try {
+		res = await call(`/api/public/transfer/holds${brandQ(brand || null)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+	} catch {
+		throw { kind: 'failed' } satisfies HoldError;
+	}
+	const b = await body0(res);
+	if (res.ok) {
+		const token = typeof b?.token === 'string' ? b.token : '';
+		const exp = typeof b?.expiresAt === 'string' ? b.expiresAt : '';
+		if (!token || !Number.isFinite(Date.parse(exp))) throw { kind: 'failed' } satisfies HoldError;
+		const now = typeof b?.serverNow === 'string' && Number.isFinite(Date.parse(b.serverNow)) ? b.serverNow : new Date().toISOString();
+		const mins = typeof b?.holdMinutes === 'number' && b.holdMinutes > 0 ? b.holdMinutes : 15;
+		return { token, expiresAt: exp, serverNow: now, holdMinutes: mins, seatsLeft: null };
+	}
+	if (res.status === 429 && String(b?.error ?? '') === 'too_many_holds') throw { kind: 'tooMany' } satisfies HoldError;
+	throw { kind: 'failed' } satisfies HoldError;
+}
+/** GET /api/public/transfer/holds/{token} (when the countdown reaches 0). Throws on any failure. */
+export async function getHold(token: string): Promise<{ status: string; expiresAt: string; serverNow: string }> {
+	if (USE_MOCK) return mockGetHold(token);
+	const res = await call(`/api/public/transfer/holds/${encodeURIComponent(token)}`);
+	const b = await body0(res);
+	if (!res.ok || !b) throw new Error(`hold ${res.status}`);
+	return { status: String(b.status ?? ''), expiresAt: String(b.expiresAt ?? ''), serverNow: String(b.serverNow ?? new Date().toISOString()) };
+}
+/** Frees a hold (leaving the page: sendBeacon, so it still goes out while the page closes). */
+export function releaseHold(token: string): void {
+	if (USE_MOCK) { mockReleaseHold(token); return; }
+	const url = `${API}/api/public/transfer/holds/${encodeURIComponent(token)}/release`;
+	try {
+		if (!navigator.sendBeacon?.(url)) void fetch(url, { method: 'POST', credentials: 'omit', keepalive: true });
+	} catch { /* the hold ends on its own */ }
 }

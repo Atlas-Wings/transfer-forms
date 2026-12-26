@@ -695,3 +695,40 @@ html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 
 .back-ic { all: unset; box-sizing: border-box; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink); cursor: pointer; }
 .back-ic:hover { background: var(--line-2); } .back-ic:focus-visible { outline: calc(2 * var(--u)) solid var(--brand); outline-offset: 0; }
 html[dir=rtl] .tf .h2-row { margin-left: 0; margin-right: calc(-11 * var(--u)); }
+
+/* Owner, 26 Dec: the booking form's spot hold, copied as it is (booking.css). */
+.hold { position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: calc(3.5 * var(--u)) calc(5.5 * var(--u)); margin: 0; padding: 0 calc(4 * var(--u)); color: #8f1747; font-size: calc(13 * var(--u)); line-height: 1.4; text-align: center; }
+.hold-i { flex: none; display: grid; place-items: center; color: #c2185b; }
+.hold-t { min-width: 0; } .hold-t b { font-weight: 700; color: #7a0f3a; } .hold-t b.num { font-size: calc(14 * var(--u)); }
+.hold-low .hold-t b.num, .hold-low .hold-i { color: var(--bad); }
+.hold-new .hold-t { animation: hold-flash 1.1s ease-out 1; }
+@keyframes hold-flash { 0% { color: #e0115f; text-shadow: 0 0 calc(9 * var(--u)) rgb(232 120 159 / .7); } 100% { color: #8f1747; text-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .hold-new .hold-t { animation: none; } }
+.hold-x { color: var(--bad); align-items: flex-start; } .hold-x .hold-i { color: var(--bad); margin-top: 1.5px; } .hold-x .hold-t b { color: var(--bad); }
+.hold-x .hold-t { color: var(--text); font-size: calc(12.5 * var(--u)); }
+.hold-again { all: unset; display: inline; color: var(--bad); font-weight: 700; text-decoration: underline; text-underline-offset: calc(2.5 * var(--u)); cursor: pointer; white-space: nowrap; }
+.hold-again:hover { color: #8b1a1a; } .hold-again:focus-visible { outline: calc(2 * var(--u)) solid var(--bad); outline-offset: calc(2 * var(--u)); border-radius: calc(3 * var(--u) * var(--rk)); }
+.hold-info { position: relative; flex: none; display: inline-flex; }
+.hold-btn { display: grid; place-items: center; width: calc(24 * var(--u)); height: calc(24 * var(--u)); border: 0; border-radius: calc(6 * var(--u) * var(--rk)); background: none; color: #c2185b; cursor: pointer; }
+.hold-btn:hover, .hold-btn[aria-expanded="true"] { background: #f9d3e1; }
+.hold-pop { position: absolute; z-index: 45; top: calc(100% + calc(7 * var(--u))); right: calc(-6 * var(--u)); width: calc(270 * var(--u)); max-width: calc(100vw - calc(32 * var(--u))); display: flex; flex-direction: column; gap: calc(9 * var(--u)); padding: calc(12.5 * var(--u)) calc(14.5 * var(--u)) calc(14.5 * var(--u)); border-radius: calc(11 * var(--u) * var(--rk)); background: #fff; color: var(--text); border: 1px solid var(--line); box-shadow: 0 calc(9 * var(--u)) calc(27 * var(--u)) calc(-9 * var(--u)) rgba(0, 0, 0, .18), 0 calc(2 * var(--u)) calc(5 * var(--u)) rgba(0, 0, 0, .05); text-align: left; }
+.hold-pop.up { top: auto; bottom: calc(100% + calc(7 * var(--u))); }
+.hold-pop-h { font-size: calc(13 * var(--u)); font-weight: 600; color: var(--ink); margin-bottom: calc(2 * var(--u)); }
+.hold-row { display: flex; align-items: flex-start; gap: calc(9 * var(--u)); font-size: calc(12 * var(--u)); line-height: 1.4; }
+.hold-row i { flex: none; display: grid; place-items: center; width: calc(22 * var(--u)); height: calc(17 * var(--u)); color: #c2185b; font-style: normal; }
+/* Desktop: under the receipt (the Why card keeps its distance from the line). */
+.side > .rshape + .hold { margin-top: calc(-3.5 * var(--u)); }
+/* Phone: inside the sticky Pay bar, above its row; and under the receipt in the "View details" sheet. */
+.pbar:has(> .hold) { flex-wrap: wrap; row-gap: calc(7 * var(--u)); }
+.pbar > .hold { flex: 0 0 100%; order: -1; margin: calc(-3.5 * var(--u)) 0 1px; font-size: calc(12.5 * var(--u)); }
+.sheet > .hold { margin-top: calc(12.5 * var(--u)); }
+@media (max-width: 767px) { .hold { font-size: calc(12.5 * var(--u)); } .hold-pop { right: calc(-4 * var(--u)); } }
+.pbar .hold b { font-size: inherit; } .pbar .hold b.num { font-size: calc(13.5 * var(--u)); } .pbar .hold-pop-h { color: var(--ink); font-size: calc(13 * var(--u)); }
+.hold-x { display: block; } .hold-x .hold-i { display: inline-grid; vertical-align: calc(-2.5 * var(--u)); margin: 0 calc(4 * var(--u)) 0 0; }
+.hold { --hold-bg: #fdf1f5; --hold-line: #f6d2df; justify-content: flex-start; text-align: left; padding: calc(9 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u)) calc(12.5 * var(--u)); border: 1px solid var(--hold-line); border-radius: calc(11 * var(--u) * var(--rk)); background: var(--hold-bg); }
+.hold-x { --hold-bg: #fdf0f0; --hold-line: #f3caca; }
+.hold-t { flex: 1; }
+.side > .hold + .rshape { margin-top: calc(-3.5 * var(--u)); }
+.side > .rshape + .it-card { margin-top: calc(14.5 * var(--u)); }
+.sheet > .hold { margin: calc(5.5 * var(--u)) 0 calc(12.5 * var(--u)); }
+.pbar > .hold { margin: calc(-2 * var(--u)) 0 0; padding-top: calc(7 * var(--u)); padding-bottom: calc(7 * var(--u)); }

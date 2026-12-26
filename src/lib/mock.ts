@@ -2,7 +2,7 @@
 // Distances are the straight line × 1.3 at 60 km/h (the backend's no-key estimate). Example fares, not real ones.
 // ?mock_off=1 shows the "form paused" answer. Payment (batch 11): ?mock_pay=none | fixed (default: 30 % deposit + full
 // allowed). "Pay" goes straight to ?paid=REF (a stand-in for Stripe's page); the status turns CONFIRMED on the 3rd ask.
-import type { End, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferProduct, TransferSettings, ZoneAnswer } from './types';
+import type { End, Hold, HoldBody, HoldError, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferProduct, TransferSettings, ZoneAnswer } from './types';
 import { KIND_TYPE, zoneAnswerOf, zoneSides } from './zones';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -276,4 +276,30 @@ export async function mockCheckPromo(b: PromoCheck): Promise<{ ok: true; promo: 
 	if (code === 'TENOFF') return { ok: true, promo: { code, type: 'fixed', value: 10, discount: Math.min(10, b.total), forTotal: b.total } };
 	if (['SUMMER10', 'BIG20', 'WELCOME10'].includes(code)) return { ok: true, promo: { code, type: 'percent', value: 10, discount: Math.round(b.total * 10 + 1e-6) / 100, forTotal: b.total } };
 	return fail('unknown');
+}
+
+// ---- Owner, 26 Dec: transfer holds (the server keeps them; here in memory), as the booking form's mock.
+//   ?mock_hold=short (2:10 left), =ending (3 s left: "Your time ran out"), =toomany, =failed.
+const mockHolds = new Map<string, { expiresAt: number; released: boolean }>();
+export async function mockCreateHold(body: HoldBody): Promise<Hold> {
+	await wait(450);
+	const m = new URLSearchParams(location.search).get('mock_hold');
+	if (m === 'toomany') throw { kind: 'tooMany' } satisfies HoldError;
+	if (m === 'failed') throw { kind: 'failed' } satisfies HoldError;
+	if (body.replaceToken) mockReleaseHold(body.replaceToken);
+	const mins = 15;
+	const left = m === 'short' && !body.replaceToken ? 130_000 : m === 'ending' && !body.replaceToken ? 3_000 : mins * 60_000;
+	const token = `thold_${Math.random().toString(36).slice(2, 12)}`;
+	mockHolds.set(token, { expiresAt: Date.now() + left, released: false });
+	return { token, expiresAt: new Date(Date.now() + left).toISOString(), serverNow: new Date().toISOString(), holdMinutes: mins, seatsLeft: null };
+}
+export async function mockGetHold(token: string): Promise<{ status: string; expiresAt: string; serverNow: string }> {
+	await wait(250);
+	const h = mockHolds.get(token);
+	const status = !h ? 'EXPIRED' : h.released ? 'RELEASED' : h.expiresAt <= Date.now() ? 'EXPIRED' : 'ACTIVE';
+	return { status, expiresAt: new Date(h?.expiresAt ?? Date.now()).toISOString(), serverNow: new Date().toISOString() };
+}
+export function mockReleaseHold(token: string): void {
+	const h = mockHolds.get(token);
+	if (h) h.released = true;
 }
