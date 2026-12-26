@@ -182,7 +182,9 @@ export async function createHold(brand: string, body: HoldBody): Promise<Hold> {
 		if (!token || !Number.isFinite(Date.parse(exp))) throw { kind: 'failed' } satisfies HoldError;
 		const now = typeof b?.serverNow === 'string' && Number.isFinite(Date.parse(b.serverNow)) ? b.serverNow : new Date().toISOString();
 		const mins = typeof b?.holdMinutes === 'number' && b.holdMinutes > 0 ? b.holdMinutes : 15;
-		return { token, expiresAt: exp, serverNow: now, holdMinutes: mins, seatsLeft: null };
+		const pt = (b?.price as { total?: unknown } | undefined)?.total;
+		const total = typeof pt === 'number' ? pt : null;
+		return { token, expiresAt: exp, serverNow: now, holdMinutes: mins, seatsLeft: null, total };
 	}
 	if (res.status === 429 && String(b?.error ?? '') === 'too_many_holds') throw { kind: 'tooMany' } satisfies HoldError;
 	throw { kind: 'failed' } satisfies HoldError;

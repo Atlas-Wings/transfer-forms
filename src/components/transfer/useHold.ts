@@ -10,7 +10,7 @@ import type { HoldBody, HoldError } from '../../lib/types';
 export type HoldState =
 	| { s: 'off' }
 	| { s: 'holding' }
-	| { s: 'active'; token: string; endsAt: number; minutes: number; fresh: boolean }
+	| { s: 'active'; token: string; endsAt: number; minutes: number; fresh: boolean; total?: number | null }
 	| { s: 'expired'; minutes: number }
 	| { s: 'notEnough'; left: number }
 	| { s: 'full' }
@@ -39,7 +39,7 @@ export function useHold({ on, brandId, body, minutes, keepFresh = false }: { on:
 			heldKey.current = k;
 			// The end on the device clock: the server's expiresAt, moved by how far the device clock is from the server's.
 			const offset = Date.parse(h.serverNow) - Date.now();
-			setState({ s: 'active', token: h.token, endsAt: Date.parse(h.expiresAt) - offset, minutes: h.holdMinutes || minutes, fresh });
+			setState({ s: 'active', token: h.token, endsAt: Date.parse(h.expiresAt) - offset, minutes: h.holdMinutes || minutes, fresh, total: h.total ?? null });
 			setNow(Date.now());
 		} catch (e) {
 			if (id !== run.current) return;

@@ -320,6 +320,7 @@ export default function TransferApp() {
 	const [quote, setQuote] = useState<{ q: Quote; key: string; trip: string } | null>(null);
 	const [quoteBusy, setQuoteBusy] = useState(false);
 	const [quoteFailed, setQuoteFailed] = useState(false);
+	const [quoteNonce, setQuoteNonce] = useState(0); // asks again for the same trip (the hold's price moved)
 	const [reasons, setReasons] = useState<Reasons>({});
 	// The zone check of each address end: "type|lat|lng" → inside (the server's answer; missing = not known yet).
 	const [zoneOk, setZoneOk] = useState<Record<string, boolean>>({});
@@ -508,7 +509,7 @@ export default function TransferApp() {
 				.finally(() => live && setQuoteBusy(false));
 		}, 350);
 		return () => { live = false; clearTimeout(t); };
-	}, [bodyKey]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [bodyKey, quoteNonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const q = quote && quote.trip === tripKey ? quote.q : null;
 	const qFresh = quote?.key === bodyKey; // false while a new total (extras) is loading
@@ -539,6 +540,15 @@ export default function TransferApp() {
 	const holdLine = (up: boolean, className = '') => step === 3 && pay && <HoldBar state={hold.state} left={hold.left} minutes={holdMinutes} onAgain={hold.again} className={className} up={up} />;
 	// Pay waits for an active hold ("Send request" has no hold).
 	const payBlocked = pay && step === 3 && hold.state.s !== 'active';
+	// Real-backend test, 26 Dec: a new hold (Hold again, a change) is priced now. When the back office changed the price
+	// since the quote on screen, ask for the quote again, so the page shows what will be charged (once per hold).
+	const priceChecked = useRef<string | null>(null);
+	useEffect(() => {
+		const st = hold.state;
+		if (st.s !== 'active' || st.total == null || !car || !qFresh || priceChecked.current === st.token) return;
+		priceChecked.current = st.token;
+		if (Math.abs(st.total - car.price.total) > 0.005) setQuoteNonce((n) => n + 1);
+	}, [hold.state, car, qFresh]);
 	// Owner, 26 Dec (transfer-hold-pay contract §2): pay on this page, as the booking form (card fields, Apple Pay,
 	// Google Pay), when the server gives a publishable key (or the dev mock). Else Stripe's page, as before.
 	const onPage = pay && onPagePay(s);

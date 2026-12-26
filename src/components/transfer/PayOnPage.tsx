@@ -141,16 +141,17 @@ function StripeCard({ stripeKey, cardRef, amount, currency, disabled, onEdit }: 
 				wallets: { applePay: 'never', googlePay: 'never', link: 'never' },
 			});
 			pe.on('ready', () => live && setState('ok'));
+			pe.on('loaderror', () => live && setState('fail')); // e.g. a wrong key or Stripe blocked: say so, no endless skeleton
 			pe.on('change', () => onEdit());
 			pe.mount(box.current);
 			els.current = e; el.current = pe;
 		});
-		return () => { live = false; el.current?.destroy(); el.current = null; els.current = null; };
+		return () => { live = false; try { el.current?.destroy(); } catch { /* Stripe already removed it (load error) */ } el.current = null; els.current = null; };
 	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 	// The amount follows Deposit / Full price.
 	const shown = useRef(amount);
-	useEffect(() => { shown.current = amount; els.current?.update({ amount }); }, [amount]);
-	useEffect(() => { el.current?.update({ readOnly: disabled }); }, [disabled]);
+	useEffect(() => { shown.current = amount; try { els.current?.update({ amount }); } catch { /* removed after a load error */ } }, [amount]);
+	useEffect(() => { try { el.current?.update({ readOnly: disabled }); } catch { /* removed after a load error */ } }, [disabled]);
 	useImperativeHandle(cardRef, () => ({
 		async check() {
 			if (!els.current) return T.cardNotReady;
@@ -280,10 +281,10 @@ function StripeWallet({ kind, stripeKey, wallet, amount, currency, onAvail }: { 
 			ece.mount(box.current);
 			els.current = e; el.current = ece;
 		});
-		return () => { live = false; el.current?.destroy(); el.current = null; els.current = null; };
+		return () => { live = false; try { el.current?.destroy(); } catch { /* Stripe already removed it (load error) */ } el.current = null; els.current = null; };
 	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 	const shown = useRef(amount);
-	useEffect(() => { shown.current = amount; els.current?.update({ amount }); }, [amount]);
+	useEffect(() => { shown.current = amount; try { els.current?.update({ amount }); } catch { /* removed after a load error */ } }, [amount]);
 	useImperativeHandle(wallet.ref, () => ({
 		async check() {
 			if (!els.current) return T.cardNotReady;

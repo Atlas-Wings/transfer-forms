@@ -228,7 +228,9 @@ export type SendError =
 
 /** Owner, 26 Dec (design/transfer-hold-pay/contract.md): the quote body + the chosen car, held on the last step. */
 export interface HoldBody extends QuoteBody { vehicleClassId: string; promoCode?: string; replaceToken?: string }
-export interface Hold { token: string; expiresAt: string; serverNow: string; holdMinutes: number; seatsLeft: number | null }
+export interface Hold { token: string; expiresAt: string; serverNow: string; holdMinutes: number; seatsLeft: number | null;
+	/** Transfer: the held car total (price.total, before a promo); compared with the price on screen. */
+	total?: number | null }
 /** The booking form's hold errors (notEnough / full never come from a transfer hold: no seat stock). */
 export type HoldError = { kind: 'notEnough'; seatsLeft: number } | { kind: 'full' } | { kind: 'tooMany' } | { kind: 'failed' };
 
