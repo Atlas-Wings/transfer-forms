@@ -166,7 +166,7 @@ export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 	const k = Math.max(1, Math.round(km(a, z) * 1.3 * 10) / 10);
 	const leg = { km: k, minutes: Math.max(5, Math.round(k)), source: 'estimate' as const };
 	const round = b.tripType === 'roundTrip';
-	const people = b.adults + b.children, bags = b.bags + b.golfBags;
+	const people = b.adults + b.children, bags = (b.bags ?? 0) + (b.golfBags ?? 0);
 	const airportLeg = b.from.kind === 'airport' || b.to.kind === 'airport';
 	const night = (t: string) => minutesOf(t) >= 22 * 60 || minutesOf(t) < 6 * 60;
 	const extras = (b.extras ?? []).reduce((s, x) => s + (SETTINGS.extras.find((e) => e.id === x.id)?.price ?? 0) * x.quantity, 0);

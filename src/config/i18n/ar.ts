@@ -72,7 +72,7 @@ export const AR: Copy = {
 	golfBagsSub: 'الحجم الكامل',
 	peopleN: (n) => persons(n),
 	bagsN: (n) => bagsW(n),
-	group: (adults, children, bags) => `${adultsW(adults)}${children ? `، ${childrenW(children)}` : ''} · ${bagsW(bags)}`,
+	group: (adults, children, bags) => `${adultsW(adults)}${children ? `، ${childrenW(children)}` : ''}${bags ? ` · ${bagsW(bags)}` : ''}`,
 
 	zoneNoPickup: 'لا نستلم الركاب من هنا بعد.',
 	zoneNoDrop: 'لا نوصل الركاب إلى هنا بعد.',
@@ -143,7 +143,10 @@ export const AR: Copy = {
 	quoteFail: 'تعذّر الحصول على السعر. تحقّق من اتصالك؛ تتم المحاولة مجددًا عند تغيير الرحلة.',
 
 	chooseCar: 'اختر سيارتك',
-	forGroup: (people, bags) => `لـ${personsGen(people)} و${bagsGen(bags)}`,
+	forGroup: (people, bags) => `لـ${personsGen(people)}${bags ? ` و${bagsGen(bags)}` : ''}`,
+	passengers: 'الركاب',
+	tripDetailsOpt: 'تفاصيل الرحلة (اختياري)',
+	carTooSmallPick: (car) => `السيارة ${car} صغيرة جدًا لأمتعتك الآن. اختر سيارة أخرى.`,
 	oneFixedPrice: 'سعر ثابت واحد',
 	km: (n) => `${n} كم`,
 	carAria: 'السيارة',

@@ -130,8 +130,9 @@ export interface QuoteBody {
 	return?: { date: string; time: string };
 	adults: number;
 	children: number;
-	bags: number;
-	golfBags: number;
+	/** Optional (owner, 26 Dec): null = not given. */
+	bags: number | null;
+	golfBags: number | null;
 	extras?: { id: string; quantity: number }[];
 	/** §6: the transfer product (?p=…). The server prices it (golf: its fixed price). Left out = distance pricing. */
 	productSlug?: string;

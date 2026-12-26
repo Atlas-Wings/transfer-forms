@@ -62,7 +62,7 @@ export const ES: Copy = {
 	peopleN: (n) => `${n} ${s(n, 'persona', 'personas')}`,
 	bagsN: (n) => `${n} ${s(n, 'maleta', 'maletas')}`,
 	group: (adults, children, bags) =>
-		`${adults} ${s(adults, 'adulto', 'adultos')}${children ? `, ${children} ${s(children, 'niño', 'niños')}` : ''} · ${bags} ${s(bags, 'maleta', 'maletas')}`,
+		`${adults} ${s(adults, 'adulto', 'adultos')}${children ? `, ${children} ${s(children, 'niño', 'niños')}` : ''}${bags ? ` · ${bags} ${s(bags, 'maleta', 'maletas')}` : ''}`,
 
 	zoneNoPickup: 'Todavía no recogemos aquí.',
 	zoneNoDrop: 'Todavía no dejamos pasajeros aquí.',
@@ -133,7 +133,10 @@ export const ES: Copy = {
 	quoteFail: 'No hemos podido obtener el precio. Revisa tu conexión; se vuelve a intentar cuando cambias el trayecto.',
 
 	chooseCar: 'Elige tu vehículo',
-	forGroup: (people, bags) => `Para ${people} ${s(people, 'persona', 'personas')} y ${bags} ${s(bags, 'maleta', 'maletas')}`,
+	forGroup: (people, bags) => `Para ${people} ${s(people, 'persona', 'personas')}${bags ? ` y ${bags} ${s(bags, 'maleta', 'maletas')}` : ''}`,
+	passengers: 'Pasajeros',
+	tripDetailsOpt: 'Detalles del trayecto (opcional)',
+	carTooSmallPick: (car) => `El vehículo ${car} es demasiado pequeño para tu equipaje. Elige otro.`,
 	oneFixedPrice: 'un precio fijo',
 	km: (n) => `${n} km`,
 	carAria: 'Vehículo',

@@ -210,10 +210,10 @@ function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null }:
 /** Owner, 25 Dec: the passengers and bags in the receipt, as the booking form's "Tickets" (name, then − N +);
  *  phone: the same block as a card in step 1, after the date and time. */
 type CountRow = { k: string; t: string; s: string; n: number; min?: number; max?: number; set: (n: number) => void };
-function Counters({ rows, card }: { rows: CountRow[]; card?: boolean }) {
+function Counters({ rows, card, label = T.passengers }: { rows: CountRow[]; card?: boolean; label?: string | null }) {
 	return (
-		<div className={`tbx${card ? ' tbx-card' : ''}`} role="group" aria-label={T.paxBags}>
-			<div className="lines-h"><b>{T.paxBags}</b></div>
+		<div className={`tbx${card ? ' tbx-card' : ''}${label ? '' : ' no-h'}`} role="group" aria-label={label ?? T.bags}>
+			{label && <div className="lines-h"><b>{label}</b></div>}
 			{rows.map((r) => (
 				<div key={r.k} className="tln">
 					<span className="tl">{r.t} <small>{r.s}</small></span>
@@ -308,7 +308,7 @@ export default function TransferApp() {
 	const s = load.status === 'ok' ? load.settings : null;
 	const waLink = waLinkOf(s?.helpWhatsapp);
 	const [step, setStep] = useState<Step>(1);
-	const [trip, setTrip] = useState<Trip>({ type: 'airport', round: false, from: null, to: null, date: null, time: null, retDate: null, retTime: null, flight: '', retFlight: '', adults: 2, children: 0, bags: 2, golfBags: 0 });
+	const [trip, setTrip] = useState<Trip>({ type: 'airport', round: false, from: null, to: null, date: null, time: null, retDate: null, retTime: null, flight: '', retFlight: '', adults: 2, children: 0, bags: 0, golfBags: 0 });
 	const [pop, setPop] = useState<'' | 'pd' | 'pt' | 'rd' | 'rt'>('');
 	const [pin, setPin] = useState<'from' | 'to' | null>(null);
 	const [tried, setTried] = useState(false);
@@ -442,8 +442,6 @@ export default function TransferApp() {
 	const hours = s?.window.serviceHours ?? { from: '00:00', to: '23:59' };
 	const atAirport = trip.type === 'airport' && trip.from?.kind === 'airport'; // pickup AT the airport (arrival)
 	const retAtAirport = trip.type === 'airport' && trip.round && trip.to?.kind === 'airport';
-	// A product's own rule wins (zones-contract §6 rules.flightRequired).
-	const flightNeeded = product?.rules?.flightRequired ?? !!s?.rules.flightRequiredForAirportPickup;
 
 	// ---- zones: ask the server as soon as an address has its pin (before the date is chosen) ----
 	// Only with a product that has zones (zones-contract §3b), on the ends its kind checks; else the quote decides.
@@ -478,8 +476,9 @@ export default function TransferApp() {
 			...(trip.round ? { return: { date: trip.retDate!, time: trip.retTime! } } : {}),
 			adults: trip.adults,
 			children: trip.children,
-			bags: trip.bags,
-			golfBags: trip.type === 'golf' ? trip.golfBags : 0,
+			// Owner, 26 Dec: bags are optional (step 2): nothing is sent until the visitor adds some.
+			bags: trip.bags || null,
+			golfBags: trip.type === 'golf' && trip.golfBags ? trip.golfBags : null,
 			extras: Object.entries(extras).filter(([, q]) => q > 0).map(([id, quantity]) => ({ id, quantity })),
 			...(product ? { productSlug: product.slug } : {}),
 		};
@@ -511,8 +510,11 @@ export default function TransferApp() {
 	const fitting = q?.vehicles.filter((v) => v.fits) ?? [];
 	// "Best for you" = the smallest car that fits (then the cheapest).
 	const best = [...fitting].sort((a, b) => a.capacity - b.capacity || a.price.total - b.price.total)[0] ?? null;
-	const car = q?.vehicles.find((v) => v.vehicleClassId === carId && v.fits) ?? null;
-	useEffect(() => { if (q && !car && best) setCarId(best.vehicleClassId); }, [q, car, best]);
+	// The chosen car stays chosen: when added bags no longer fit it, it is flagged and the visitor picks another one
+	// (owner, 26 Dec: never switched silently). The best car is only picked when none is chosen yet.
+	const carPick = q?.vehicles.find((v) => v.vehicleClassId === carId) ?? null;
+	const car = carPick?.fits ? carPick : null;
+	useEffect(() => { if (q && !carPick && best) setCarId(best.vehicleClassId); }, [q, carPick, best]);
 	// ---- batch 11: pay now (Stripe) when the rule allows it; else "Send request" as before ----
 	const rule = s?.payment ?? null;
 	const ruleDeposit = (t: number) => (!rule || rule.depositType === 'none' ? null : rule.depositType === 'fixed' ? Math.min(t, rule.depositValue ?? 0) : Math.round(t * (rule.depositValue ?? 0)) / 100);
@@ -559,9 +561,7 @@ export default function TransferApp() {
 	if (!trip.time) errs1.time = T.eTime;
 	if (trip.round && !trip.retDate) errs1.retDate = T.eRetDate;
 	if (trip.round && !trip.retTime) errs1.retTime = T.eRetTime;
-	if (atAirport && (trip.flight.trim() ? !flightOk(trip.flight) : flightNeeded)) errs1.flight = trip.flight.trim() ? T.eFlightFormat('AT 805') : T.eFlight;
-	if (!atAirport && trip.flight.trim() && !flightOk(trip.flight)) errs1.flight = T.eFlightFormat('AT 805');
-	if (retAtAirport && trip.retFlight.trim() && !flightOk(trip.retFlight)) errs1.retFlight = T.eFlightFormat('AT 806');
+	// Owner, 26 Dec: the flight number is optional (step 2): never an error, never blocks Next.
 	const serverErr = (k: string) => (reasons[k] ? reasonText(k, reasons[k]!, s) : null);
 	const step1Ok = Object.keys(errs1).length === 0 && !anyOutside && !!q && qFresh && !Object.keys(reasons).length;
 
@@ -590,8 +590,8 @@ export default function TransferApp() {
 		const req: RequestBody = {
 			...body,
 			vehicleClassId: car.vehicleClassId,
-			...(trip.type === 'airport' && trip.flight.trim() ? { flight: trip.flight.trim() } : {}),
-			...(retAtAirport && trip.retFlight.trim() ? { returnFlight: trip.retFlight.trim() } : {}),
+			...(trip.type === 'airport' && flightOk(trip.flight) ? { flight: trip.flight.trim() } : {}),
+			...(retAtAirport && flightOk(trip.retFlight) ? { returnFlight: trip.retFlight.trim() } : {}),
 			fullName: who.name.trim(),
 			phone: { country: who.country, e164: e164! },
 			email: who.email.trim(),
@@ -659,7 +659,8 @@ export default function TransferApp() {
 	const legKm = q?.route.outbound.km ?? null;
 	const people = trip.adults + trip.children;
 	const bagsAll = trip.bags + (trip.type === 'golf' ? trip.golfBags : 0);
-	const peopleText = T.group(trip.adults, trip.children, bagsAll);
+	// Owner, 26 Dec: the bags are not on the receipt.
+	const peopleText = T.group(trip.adults, trip.children, 0);
 	const total0 = car && qFresh ? car.price.total : null;
 	// Batch 17: the total after the promo (what is paid); total0 = before it (shown struck).
 	const total = total0 != null ? afterPromo(total0, promo) : null;
@@ -762,27 +763,28 @@ export default function TransferApp() {
 	};
 	const flightBox = (ret: boolean) => {
 		const v = ret ? trip.retFlight : trip.flight;
-		const err = tried && (ret ? errs1.retFlight : errs1.flight);
 		const ok = v.trim() && flightOk(v);
-		const optional = ret || !atAirport || !flightNeeded;
 		return (
 			<div className="flight">
-				<label className={`fld wide in-fld${ok ? ' ok' : ''}${err ? ' bad' : ''}`}>
-					<small>{ret ? T.retFlight : T.flightNumber}{optional && <em> · {T.optional}</em>}</small>
-					<input value={v} onChange={(e) => set(ret ? { retFlight: cleanFlight(e.target.value) } : { flight: cleanFlight(e.target.value) })} placeholder={T.flightPh} maxLength={8} autoComplete="off" spellCheck={false} aria-invalid={!!err} />
+				<label className={`fld wide in-fld${ok ? ' ok' : ''}`}>
+					<small>{ret ? T.retFlight : T.flightNumber}<em> · {T.optional}</em></small>
+					<input value={v} onChange={(e) => set(ret ? { retFlight: cleanFlight(e.target.value) } : { flight: cleanFlight(e.target.value) })} placeholder={T.flightPh} maxLength={8} autoComplete="off" spellCheck={false} />
 					{ok ? <Ic n="TickCircle" v="Bold" size={16} /> : <Ic n="Airplane" size={16} />}
 				</label>
-				{err ? <Err>{err}</Err> : <p className="hint"><Ic n={ok ? 'TickCircle' : 'Airplane'} size={12.5} />{ok ? T.flightOk : ret ? T.flightRetHint : T.flightHint}</p>}
+				<p className="hint"><Ic n={ok ? 'TickCircle' : 'Airplane'} size={12.5} />{ok ? T.flightOk : ret ? T.flightRetHint : T.flightHint}</p>
 			</div>
 		);
 	};
 	const countRows: CountRow[] = [
 		{ k: 'adults', t: T.adults, s: T.adultsSub, n: trip.adults, min: 1, set: (n) => set({ adults: n }) },
 		{ k: 'children', t: T.children, s: T.childrenSub, n: trip.children, set: (n) => set({ children: n }) },
+	];
+	// Owner, 26 Dec: the bags are optional, on step 2 (golf bags for golf only).
+	const bagRows: CountRow[] = [
 		{ k: 'bags', t: T.bags, s: T.bagsSub, n: trip.bags, set: (n) => set({ bags: n }) },
 		...(trip.type === 'golf' ? [{ k: 'golf', t: T.golfBags, s: T.golfBagsSub, n: trip.golfBags, set: (n: number) => set({ golfBags: n }) }] : []),
 	];
-	const counters = (card?: boolean) => <Counters rows={countRows} card={card} />;
+	const counters = (card?: boolean) => <Counters rows={countRows} card={card} label={T.passengers} />;
 	const tripStep = (
 		<>
 			{/* Owner, 26 Dec: a product link starts with the trip card (its name stays as the page's h1 for screen readers);
@@ -821,7 +823,6 @@ export default function TransferApp() {
 					</div>
 				</div>
 				<div className={`when${trip.round ? ' two-legs' : ''}`}>{dateTime(false)}{trip.round && dateTime(true)}</div>
-				{trip.type === 'airport' && <div className={trip.round && retAtAirport ? 'when two-legs' : ''}>{flightBox(false)}{retAtAirport && flightBox(true)}</div>}
 				{quoteFailed && <Err>{T.quoteFail}</Err>}
 				{reasons.tickets && <Err>{reasonText('tickets', reasons.tickets, S)}</Err>}
 				{reasons.type && <Err>{reasonText('type', reasons.type, S)}</Err>}
@@ -840,7 +841,7 @@ export default function TransferApp() {
 			<div className="h2r"><h2>{T.chooseCar}</h2><span className="muted">{T.forGroup(people, bagsAll)}{golfPrice != null ? ` · ${T.oneFixedPrice}` : ` · ${T.km(legKm ?? 0)}`}</span></div>
 			<div className="cars" role="radiogroup" aria-label={T.carAria}>
 				{[...q.vehicles].sort((x, y) => Number(!x.fits) - Number(!y.fits)).map((v) => {
-					const on = v.vehicleClassId === car?.vehicleClassId, small = !v.fits;
+					const on = v.vehicleClassId === carId, small = !v.fits;
 					const vc = S.vehicleClasses.find((c) => c.id === v.vehicleClassId);
 					const why = v.tooSmall === 'bags' ? T.bagsN(bagsAll) : T.peopleN(people);
 					return (
@@ -858,6 +859,13 @@ export default function TransferApp() {
 					);
 				})}
 			</div>
+			{carPick && !carPick.fits && <Err>{T.carTooSmallPick(carPick.name)}</Err>}
+			{/* Owner, 26 Dec: the optional trip details: bags (golf bags for golf) and the flight number (airport). */}
+			<section className="trip-opt" aria-labelledby="tf-opt-h">
+				<div className="h3r"><h3 id="tf-opt-h">{T.tripDetailsOpt}</h3></div>
+				<Counters rows={bagRows} label={null} />
+				{trip.type === 'airport' && <div className={trip.round && retAtAirport ? 'when two-legs' : ''}>{flightBox(false)}{retAtAirport && flightBox(true)}</div>}
+			</section>
 			{S.extras.length > 0 && (
 				<section className="card extras">
 					<div className="h3r"><h3>{T.extras}</h3><small className="muted">{T.optionalCap}</small></div>

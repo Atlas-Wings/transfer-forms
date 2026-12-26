@@ -62,7 +62,7 @@ export const FR: Copy = {
 	peopleN: (n) => `${n} ${s(n, 'personne', 'personnes')}`,
 	bagsN: (n) => `${n} ${s(n, 'bagage', 'bagages')}`,
 	group: (adults, children, bags) =>
-		`${adults} ${s(adults, 'adulte', 'adultes')}${children ? `, ${children} ${s(children, 'enfant', 'enfants')}` : ''} · ${bags} ${s(bags, 'bagage', 'bagages')}`,
+		`${adults} ${s(adults, 'adulte', 'adultes')}${children ? `, ${children} ${s(children, 'enfant', 'enfants')}` : ''}${bags ? ` · ${bags} ${s(bags, 'bagage', 'bagages')}` : ''}`,
 
 	zoneNoPickup: 'Nous ne prenons pas encore en charge ici.',
 	zoneNoDrop: 'Nous ne déposons pas encore ici.',
@@ -133,7 +133,10 @@ export const FR: Copy = {
 	quoteFail: 'Nous n’avons pas pu obtenir le prix. Vérifiez votre connexion ; un nouvel essai a lieu quand vous modifiez le trajet.',
 
 	chooseCar: 'Choisissez votre véhicule',
-	forGroup: (people, bags) => `Pour ${people} ${s(people, 'personne', 'personnes')} et ${bags} ${s(bags, 'bagage', 'bagages')}`,
+	forGroup: (people, bags) => `Pour ${people} ${s(people, 'personne', 'personnes')}${bags ? ` et ${bags} ${s(bags, 'bagage', 'bagages')}` : ''}`,
+	passengers: 'Passagers',
+	tripDetailsOpt: 'Détails du trajet (facultatif)',
+	carTooSmallPick: (car) => `Le véhicule ${car} est trop petit pour vos bagages. Choisissez-en un autre.`,
 	oneFixedPrice: 'un prix fixe',
 	km: (n) => `${n} km`,
 	carAria: 'Véhicule',

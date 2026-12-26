@@ -72,7 +72,7 @@ export const EN = {
 	peopleN: (n: number) => `${n} ${s(n, 'person', 'people')}`,
 	bagsN: (n: number) => `${n} ${s(n, 'bag', 'bags')}`,
 	group: (adults: number, children: number, bags: number) =>
-		`${adults} ${s(adults, 'adult', 'adults')}${children ? `, ${children} ${s(children, 'child', 'children')}` : ''} · ${bags} ${s(bags, 'bag', 'bags')}`,
+		`${adults} ${s(adults, 'adult', 'adults')}${children ? `, ${children} ${s(children, 'child', 'children')}` : ''}${bags ? ` · ${bags} ${s(bags, 'bag', 'bags')}` : ''}`,
 
 	// ---- outside the zones ----
 	zoneNoPickup: "We don't pick up here yet.",
@@ -150,7 +150,11 @@ export const EN = {
 
 	// ---- step 2: car ----
 	chooseCar: 'Choose your car',
-	forGroup: (people: number, bags: number) => `For ${people} ${s(people, 'person', 'people')} and ${bags} ${s(bags, 'bag', 'bags')}`,
+	forGroup: (people: number, bags: number) => `For ${people} ${s(people, 'person', 'people')}${bags ? ` and ${bags} ${s(bags, 'bag', 'bags')}` : ''}`,
+	// Owner, 26 Dec: the receipt's people block; the optional step-2 section; a chosen car too small for the added bags.
+	passengers: 'Passengers',
+	tripDetailsOpt: 'Trip details (optional)',
+	carTooSmallPick: (car: string) => `The ${car} is too small for your bags now. Choose another car.`,
 	oneFixedPrice: 'one fixed price',
 	km: (n: number) => `${n} km`,
 	carAria: 'Car',
