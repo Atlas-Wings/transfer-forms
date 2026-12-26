@@ -1,11 +1,14 @@
 // Arrival params, as on book.atlaswings.ma: ?aw_brand=…&utm_*=…&aw_ch=…
-// Brand and channel are kept for 30 days (first-party localStorage), then removed from the address bar.
+// Brand and channel are kept for 30 days (first-party localStorage). Owner, 26 Dec: the brand STAYS in the address (put
+// back from this visit when the link had none) next to ?p=, so a copied address opens the same transfer on any device;
+// only the channel (utm_*, aw_ch) is removed.
 import type { Channel } from './types';
 
 const KEY = 'aw_transfer_arrival';
 const TTL_DAYS = 30;
 const CHANNEL_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'aw_ch'] as const;
-const ARRIVAL_KEYS = ['aw_brand', ...CHANNEL_KEYS];
+/** Removed from the address once read (not needed to open the form). */
+const DROP_KEYS = [...CHANNEL_KEYS];
 
 interface Saved {
 	brand: string | null;
@@ -47,9 +50,11 @@ export function captureArrival(): Arrival {
 			/* storage blocked: the values still work for this visit */
 		}
 	}
-	if (ARRIVAL_KEYS.some((k) => p.has(k))) {
-		for (const k of ARRIVAL_KEYS) p.delete(k);
-		history.replaceState(history.state, '', url.pathname + (p.toString() ? `?${p}` : '') + url.hash);
-	}
+	let changed = false;
+	for (const k of DROP_KEYS) if (p.has(k)) { p.delete(k); changed = true; }
+	// The brand of this visit (not the site's default, which needs no parameter) goes back in the address.
+	const own = newBrand ?? saved?.brand ?? null;
+	if (own && !p.has('aw_brand')) { p.set('aw_brand', own); changed = true; }
+	if (changed) history.replaceState(history.state, '', url.pathname + (p.toString() ? `?${p}` : '') + url.hash);
 	return { brand, channel };
 }
