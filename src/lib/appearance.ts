@@ -4,11 +4,12 @@
 //   --u = 1px × (--s / .9); so 100 % and 110 % are true layouts. Hairlines and breakpoints don't scale.
 // - accent: --accent; every brand colour is mixed from it in the CSS (color-mix). Red, the hold red and the
 //   WhatsApp green stay fixed.
-// - font: the six families are self-hosted (@fontsource, no Google request); a browser downloads only the one used.
+// - font: the sixteen families are self-hosted (@fontsource, no Google request); a browser downloads only the one used.
 // Before the first paint, Layout.astro's inline script puts back the last look this browser saw for the brand
 // (localStorage), so a returning visitor sees no flash of the default teal or font.
 
-export type FontKey = 'jakarta' | 'inter' | 'dm-sans' | 'manrope' | 'poppins' | 'outfit';
+export type FontKey = 'jakarta' | 'inter' | 'dm-sans' | 'manrope' | 'poppins' | 'outfit'
+	| 'figtree' | 'montserrat' | 'work-sans' | 'source-sans-3' | 'lexend' | 'nunito' | 'quicksand' | 'rubik' | 'lora' | 'playfair';
 /** Owner, 23 Dec: any size from 50 to 150 %, in steps of 5 (was 90 | 100 | 110). */
 export type SizeKey = number;
 /** Owner, 23 Dec: the header shows the logo and the brand name (default), or the logo only (the name stays for
@@ -32,6 +33,17 @@ export const FONTS: Record<FontKey, string> = {
 	manrope: "'Manrope Variable'",
 	poppins: "'Poppins'",
 	outfit: "'Outfit Variable'",
+	// Owner, 26 Dec: ten more.
+	figtree: "'Figtree Variable'",
+	montserrat: "'Montserrat Variable'",
+	'work-sans': "'Work Sans Variable'",
+	'source-sans-3': "'Source Sans 3 Variable'",
+	lexend: "'Lexend Variable'",
+	nunito: "'Nunito Variable'",
+	quicksand: "'Quicksand Variable'",
+	rubik: "'Rubik Variable'",
+	lora: "'Lora Variable'",
+	playfair: "'Playfair Display Variable'",
 };
 /** localStorage key (per brand) of the last look; Layout.astro's inline script reads the same key. */
 export const LOOK_KEY = 'aw-look:';

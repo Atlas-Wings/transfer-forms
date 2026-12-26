@@ -24,7 +24,7 @@ const { title = 'Atlas Wings transfers' } = Astro.props;
 		     this browser's last visit (lib/appearance.ts keeps it); dev: ?mock_accent / mock_size / mock_font / mock_header / mock_corners / mock_bg. -->
 		<script is:inline define:vars={{ dev: import.meta.env.DEV }}>
 			try {
-				var q = new URLSearchParams(location.search), F = { jakarta: "'Plus Jakarta Sans Variable'", inter: "'Inter Variable'", 'dm-sans': "'DM Sans Variable'", manrope: "'Manrope Variable'", poppins: "'Poppins'", outfit: "'Outfit Variable'" };
+				var q = new URLSearchParams(location.search), F = { jakarta: "'Plus Jakarta Sans Variable'", inter: "'Inter Variable'", 'dm-sans': "'DM Sans Variable'", manrope: "'Manrope Variable'", poppins: "'Poppins'", outfit: "'Outfit Variable'", figtree: "'Figtree Variable'", montserrat: "'Montserrat Variable'", 'work-sans': "'Work Sans Variable'", 'source-sans-3': "'Source Sans 3 Variable'", lexend: "'Lexend Variable'", nunito: "'Nunito Variable'", quicksand: "'Quicksand Variable'", rubik: "'Rubik Variable'", lora: "'Lora Variable'", playfair: "'Playfair Display Variable'" };
 				var b = q.get('aw_brand'), raw = (b && localStorage.getItem('aw-look:' + b)) || localStorage.getItem('aw-look:_'), l = raw ? JSON.parse(raw) : {};
 				if (dev) { if (q.get('mock_accent')) l.accent = q.get('mock_accent'); if (q.get('mock_size')) l.size = +q.get('mock_size'); if (q.get('mock_font')) l.font = q.get('mock_font'); if (q.get('mock_header')) l.header = q.get('mock_header'); if (q.get('mock_corners')) l.corners = q.get('mock_corners'); if (q.get('mock_bg')) l.background = q.get('mock_bg'); }
 				var r = document.documentElement.style;
