@@ -151,7 +151,7 @@ export const EN = {
 	// ---- step 2: car ----
 	chooseCar: 'Choose your car',
 	forGroup: (people: number, bags: number) => `For ${people} ${s(people, 'person', 'people')} and ${bags} ${s(bags, 'bag', 'bags')}`,
-	oneGolfPrice: 'one fixed golf price',
+	oneFixedPrice: 'one fixed price',
 	km: (n: number) => `${n} km`,
 	carAria: 'Car',
 	bestForYou: 'Best for you',

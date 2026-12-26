@@ -134,7 +134,7 @@ export const ES: Copy = {
 
 	chooseCar: 'Elige tu vehículo',
 	forGroup: (people, bags) => `Para ${people} ${s(people, 'persona', 'personas')} y ${bags} ${s(bags, 'maleta', 'maletas')}`,
-	oneGolfPrice: 'un precio fijo de golf',
+	oneFixedPrice: 'un precio fijo',
 	km: (n) => `${n} km`,
 	carAria: 'Vehículo',
 	bestForYou: 'El mejor para ti',

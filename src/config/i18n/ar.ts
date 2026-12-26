@@ -144,7 +144,7 @@ export const AR: Copy = {
 
 	chooseCar: 'اختر سيارتك',
 	forGroup: (people, bags) => `لـ${personsGen(people)} و${bagsGen(bags)}`,
-	oneGolfPrice: 'سعر غولف ثابت',
+	oneFixedPrice: 'سعر ثابت واحد',
 	km: (n) => `${n} كم`,
 	carAria: 'السيارة',
 	bestForYou: 'الأنسب لك',

@@ -782,9 +782,9 @@ export default function TransferApp() {
 			)}
 			{S.texts.infoBox && <p className="info-box"><Ic n="InfoCircle" size={14.5} />{S.texts.infoBox}</p>}
 			<section className="card trip">
-				{product ? (
-					<div className="prod-k"><span className="type on"><Ic n={typeMeta[2]} size={16} v="Bold" />{typeMeta[1]()}</span>{golfPrice != null && <span className="prod-fp"><b className="num">{eur(golfPrice)}</b><small>{T.fixedThereBack}</small></span>}</div>
-				) : <div className="types" role="radiogroup" aria-label={T.typeAria}>
+				{/* Owner, 26 Dec: a product link names its type (and the golf fixed price) on the receipt only; the card
+				    starts with One way / Round trip, or with From / To. A link without a product chooses the type here. */}
+				{!product && <div className="types" role="radiogroup" aria-label={T.typeAria}>
 					{TYPES.filter(([k]) => S.types.includes(k)).map(([k, t, ic]) => (
 						<button type="button" key={k} role="radio" aria-checked={k === trip.type} className={`type${k === trip.type ? ' on' : ''}`} onClick={() => { if (k !== trip.type) { set({ type: k, ...endsFor(k, S), flight: '', retFlight: '' }); setReasons({}); setPin(null); } }}>
 							<Ic n={ic} size={16} v={k === trip.type ? 'Bold' : 'Bulk'} />{t()}
@@ -821,7 +821,7 @@ export default function TransferApp() {
 	// ---- step 2: car ----
 	const carStep = q && (
 		<>
-			<div className="h2r"><h2>{T.chooseCar}</h2><span className="muted">{T.forGroup(people, bagsAll)}{golfPrice != null ? ` · ${T.oneGolfPrice}` : ` · ${T.km(legKm ?? 0)}`}</span></div>
+			<div className="h2r"><h2>{T.chooseCar}</h2><span className="muted">{T.forGroup(people, bagsAll)}{golfPrice != null ? ` · ${T.oneFixedPrice}` : ` · ${T.km(legKm ?? 0)}`}</span></div>
 			<div className="cars" role="radiogroup" aria-label={T.carAria}>
 				{[...q.vehicles].sort((x, y) => Number(!x.fits) - Number(!y.fits)).map((v) => {
 					const on = v.vehicleClassId === car?.vehicleClassId, small = !v.fits;
