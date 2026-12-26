@@ -91,7 +91,7 @@ const inArea = (p: { lat: number; lng: number }) => SETTINGS.serviceArea.some((s
 const JEMAA = { lat: 31.6295, lng: -7.9811, label: 'Jemaa el-Fna' };
 const MEDINA = [{ lat: 31.64, lng: -8.02 }, { lat: 31.64, lng: -7.97 }, { lat: 31.60, lng: -7.97 }, { lat: 31.60, lng: -8.02 }];
 const PRODUCTS: TransferProduct[] = [
-	{ slug: 'marrakech-airport-hotel', name: 'Marrakech Airport ↔ Hotel transfer', kind: 'AIRPORT', route: { airportId: 'ap-rak' }, zones: { mode: 'drawn', polygons: [
+	{ slug: 'marrakech-airport-hotel', name: 'Marrakech Airport ↔ Hotel transfer', kind: 'AIRPORT', infoBox: 'Your driver waits in the arrivals hall with a sign with your name, even if your flight is late.', route: { airportId: 'ap-rak' }, zones: { mode: 'drawn', polygons: [
 		{ id: 'z-medina', name: 'Medina and Gueliz', price: 0, points: MEDINA },
 		{ id: 'z-palmeraie', name: 'Palmeraie', price: 15, points: [{ lat: 31.68, lng: -7.99 }, { lat: 31.68, lng: -7.93 }, { lat: 31.65, lng: -7.93 }] },
 	] } },

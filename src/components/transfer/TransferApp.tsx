@@ -793,7 +793,8 @@ export default function TransferApp() {
 					<p>{S.texts.intro || T.heroText}</p>
 				</div>
 			)}
-			{S.texts.infoBox && <p className="info-box"><Ic n="InfoCircle" size={14.5} />{S.texts.infoBox}</p>}
+			{/* Owner, 26 Dec: the info line is the product's own (none without a product), shown as written. */}
+			{product?.infoBox?.trim() && <p className="info-box"><Ic n="InfoCircle" size={14.5} /><span>{product.infoBox.trim()}</span></p>}
 			<section className="card trip">
 				<h2 className="sec-h">{T.yourTrip}</h2>
 				{/* Owner, 26 Dec: a product link names its type (and the golf fixed price) on the receipt only; the card

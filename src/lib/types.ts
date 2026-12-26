@@ -94,6 +94,8 @@ export interface TransferProduct {
 	name: string;
 	kind: ProductKind;
 	shortDescription?: string | null;
+	/** Owner, 26 Dec: the product's own info line at the top of step 1 (at most 1000 characters; null = none), as written. */
+	infoBox?: string | null;
 	route: { airportId?: string | null; golfCourseId?: string | null; fromAreaId?: string | null; toAreaId?: string | null; areaId?: string | null };
 	zones: ProductZones | null;
 	/** GOLF: one fixed price (EUR) for the whole golf trip, there and back. null for the other kinds. */

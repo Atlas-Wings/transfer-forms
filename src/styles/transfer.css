@@ -685,3 +685,4 @@ html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 
 /* The line under a heading, as booking's .sub (not on the heading's right). */
 .tf .h2r { flex-direction: column; align-items: flex-start; gap: calc(5 * var(--u)); }
 .tf .h2r > .muted { font-size: calc(12.5 * var(--u)); }
+.tf .info-box span { white-space: pre-line; } .tf .info-box svg { flex: none; margin-top: calc(2 * var(--u)); color: var(--brand); }
