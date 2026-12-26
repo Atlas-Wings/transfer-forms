@@ -26,7 +26,9 @@
      --accent, --s and --font on <html> (before the first paint from the last visit, then from the server).
      --s: .9 | 1 | 1.1. Every size here is calc(N * var(--u)), N = the size at 90 % (today's look), so 100 % and
      110 % are real layouts (no zoom). --accent drives every brand colour; the rest is mixed from it. */
-  --accent: #008768; --s: .9; --u: calc(1px * var(--s) / .9);
+  /* Owner, 26 Dec: a neutral grey until the owner's accent is known (saved look or Form settings): never the old
+     default green on a first visit, a loader or an error page. */
+  --accent: #6b7280; --s: .9; --u: calc(1px * var(--s) / .9);
   --font: "Plus Jakarta Sans Variable";
   --brand: var(--accent);
   --brand-d: color-mix(in oklab, var(--accent) 80%, black);
