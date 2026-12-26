@@ -580,3 +580,8 @@ html[dir=rtl] #tf-phone, html[dir=rtl] #tf-email, html[dir=rtl] .flight input { 
 	html[dir=rtl] .ccl { left: 0; right: 0; }
 }
 html[dir=rtl] :is(.car-t b, .car-t small, .ex b, .pl b, .pl small, .sr b, .sr small, .pp-r b, .pp-r small, .hero h1) { text-align: right; } /* plaintext would put English names on the left */
+/* Owner, 26 Dec: a flag before each language; the menu keeps its width (a long name is cut with …). */
+.lang-l { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); min-width: 0; }
+.lang-l img.flag { width: calc(18 * var(--u)); height: calc(12.5 * var(--u)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+.lang-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lang-o { gap: calc(8 * var(--u)); }

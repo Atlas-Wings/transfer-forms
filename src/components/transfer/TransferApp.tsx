@@ -10,7 +10,7 @@ import { detectCountry, toE164 } from '../../lib/phone';
 import type { End, PayChoice, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteVehicle, Reasons, RequestBody, SendResult, TransferProduct, TransferSettings, TransferType } from '../../lib/types';
 import { afterPromo, promoOff, PromoBox } from './Promo';
 import { Ic, type IconName } from './Icon';
-import { CountrySelect, DatePop, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
+import { CountrySelect, DatePop, Flag, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
 import { RouteMap } from './RouteMap';
 import { LegalLine } from './Legal';
 import { useProviderName } from '../../lib/provider';
@@ -19,6 +19,8 @@ import { intlLocale, isUiLang, setUiLang, T, type UiLang } from '../../config/co
 type Step = 1 | 2 | 3 | 'done';
 const TYPES: [TransferType, () => string, IconName][] = [['airport', () => T.typeAirport, 'Airplane'], ['cityToCity', () => T.typeCity, 'Routing2'], ['inCity', () => T.typeInCity, 'Building'], ['golf', () => T.typeGolf, 'Flag']];
 const LANGS: [string, string][] = [['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['de', 'Deutsch'], ['it', 'Italiano'], ['ar', 'العربية']];
+/** Owner, 26 Dec: the flag before each language in the menu (Arabic → Morocco). */
+const LANG_FLAG: Record<string, string> = { en: 'GB', fr: 'FR', es: 'ES', de: 'DE', it: 'IT', ar: 'MA' };
 const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
 const waLink = WHATSAPP ? `https://wa.me/${WHATSAPP}` : null;
 // Money in the form's language (English: €51, €51.50; French: 51 €, 51,50 €).
@@ -171,13 +173,13 @@ function LangButton({ value, onChange }: { value: string; onChange: (code: strin
 	return (
 		<span className="lang" ref={wrap}>
 			<button type="button" className="lang-b" aria-haspopup="menu" aria-expanded={open} aria-label={T.language(name(value))} onClick={() => setOpen((o) => !o)}>
-				<Ic n="Global" size={18} v="Linear" /><span className="lang-c">{value.toUpperCase()}</span>
+				<Ic n="Global" /><span className="lang-c">{value.toUpperCase()}</span>
 			</button>
 			{open && (
 				<div className="lang-m" role="menu">
 					{LANGS.filter(([c]) => isUiLang(c)).map(([c, t]) => (
 						<button type="button" key={c} role="menuitemradio" aria-checked={c === value} className={`lang-o${c === value ? ' on' : ''}`} onClick={() => { onChange(c); setOpen(false); }}>
-							<span>{t}</span>{c === value && <Ic n="TickCircle" size={14} v="Bold" />}
+							<span className="lang-l">{LANG_FLAG[c] && <Flag iso={LANG_FLAG[c]} />}<span className="lang-t">{t}</span></span>{c === value && <Ic n="TickCircle" size={14} v="Bold" />}
 						</button>
 					))}
 				</div>
