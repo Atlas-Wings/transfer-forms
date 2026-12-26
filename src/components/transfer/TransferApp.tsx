@@ -984,16 +984,16 @@ export default function TransferApp() {
 						<li><Ic n="Calendar" size={14.5} /><span>{trip.date ? <>{whenText}<b className="num">{trip.time}</b>{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">{T.dateNotChosen}</span>}</span></li>
 						{trip.round && <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retDate ? <>{T.ret} {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}</> : <span className="muted">{T.retNotChosen}</span>}</span></li>}
 						{step === 3 && <li><Ic n="Profile2User" size={14.5} /><span>{peopleText}</span></li>}
-						<li><Ic n="Car" size={14.5} /><span>{step !== 1 && car ? T.carLine(car.name, car.capacity) : <span className="muted">{T.carNext}</span>}</span></li>
+						<li><Ic n="Car" size={14.5} /><span>{step !== 1 && car ? <><bdi>{car.name}</bdi>{T.carLine('', car.capacity)}</> : <span className="muted">{T.carNext}</span>}</span></li>
 					</ul>
 					{step !== 3 && counters()}
 					{freeText && <span className="free"><Ic n="ShieldTick" v="Bold" size={14.5} />{T.freeCancel} <span>{freeText}</span></span>}
 					{step !== 1 && car ? (
 						<>
 							<div className="lines">
-								<div className="ln">{golfPrice != null ? <span>{T.golfTrip}</span> : <span>{car.name} · {T.km(legKm ?? 0)}{trip.round && <small> × 2</small>}</span>}<span className="num">{eur(legsTotal)}</span></div>
+								<div className="ln">{golfPrice != null ? <span>{T.golfTrip}</span> : <span><bdi>{car.name}</bdi> · {T.km(legKm ?? 0)}{trip.round && <small> × 2</small>}</span>}<span className="num">{eur(legsTotal)}</span></div>
 								{zoneSum > 0 && <div className="ln"><span>{T.pickupZone}{zoneLabel ? ` · ${zoneLabel}` : ''}{zoneLegs > 1 && <small> × {zoneLegs}</small>}</span><span className="num">{eur(zoneSum)}</span></div>}
-								{extraLines.map((x) => <div key={x.id} className="ln"><span>{x.name}{(extras[x.id] ?? 0) > 1 || x.maxQuantity > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : T.free}</span></div>)}
+								{extraLines.map((x) => <div key={x.id} className="ln"><span><bdi>{x.name}</bdi>{(extras[x.id] ?? 0) > 1 || x.maxQuantity > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : T.free}</span></div>)}
 								{car.price.discount > 0 && <div className="ln"><span>{T.rtDiscount(S.roundTripDiscountPercent)}</span><span className="num good">−{eur(car.price.discount)}</span></div>}
 							</div>
 							<PromoBox {...promoProps} total={total0} off={promo && total0 != null ? promoOff(total0, promo) : null} />
@@ -1071,7 +1071,7 @@ export default function TransferApp() {
 						<ul className="ilines">
 							<li><Ic n="Calendar" size={14.5} />{trip.date && dayText(trip.date)} · {trip.time}{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
 							{trip.round && trip.retDate && <li><Ic n="ArrowSwapHorizontal" size={14.5} />{T.ret} {dayText(trip.retDate)} · {trip.retTime}</li>}
-							<li><Ic n="Car" size={14.5} />{car?.name} · {peopleText}</li>
+							<li><Ic n="Car" size={14.5} /><bdi>{car?.name}</bdi> · {peopleText}</li>
 							<li><Ic n="Wallet2" size={14.5} />{booked && paidAmount != null ? <>{T.paid(eur(paidAmount))}{total != null && total - paidAmount > 0 ? ` · ${T.onDay(eur(Math.round((total - paidAmount) * 100) / 100))}` : ''}</> : <>{total != null && eur(total)} · {T.nothingPaid}</>}</li>
 						</ul>
 						<div className="d-next"><b>{T.whatNext}</b><ol><li>{T.next1}</li><li>{T.next2}</li><li>{T.next3(atAirport)}</li></ol></div>
@@ -1088,7 +1088,7 @@ export default function TransferApp() {
 			<Top step={step} phone={phone} brand={brand} onGo={go} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (!isUiLang(c)) return; changeLang(c); setWho((w) => ({ ...w, lang: c })); } }} />
 			{phone && step !== 1 && (
 				<div className="ph-sum">
-					<span className="two"><b className="ell">{trip.from?.label} {T.arrow} {trip.to?.label}</b><small>{trip.date && dayText(trip.date)} · {trip.time} · {T.peopleN(people)}</small></span>
+					<span className="two"><b className="ell"><bdi>{trip.from?.label}</bdi> {T.arrow} <bdi>{trip.to?.label}</bdi></b><small>{trip.date && dayText(trip.date)} · {trip.time} · {T.peopleN(people)}</small></span>
 					<button type="button" className="lnk" onClick={() => go(1)}>{T.edit}</button>
 				</div>
 			)}

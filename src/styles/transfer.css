@@ -568,7 +568,7 @@ html[dir=rtl] .lang-m { right: auto; left: 0; }
 html[dir=rtl] .legal-doc :is(ul, ol) { padding-left: 0; padding-right: calc(20 * var(--u)); }
 html[dir=rtl] .legal-doc blockquote { padding-left: 0; padding-right: calc(12 * var(--u)); border-left: 0; border-right: calc(3 * var(--u)) solid var(--line); }
 html[dir=rtl] .map-el { direction: ltr; }
-html[dir=rtl] :is(.pl b, .pl small, .pp-r b, .pp-r small, .sr b, .sr small, .car-t b, .car-t small, .ex b, .ln > span:first-child, .ilines li, .ph-sum b, .hero h1, .ccl-r .ell) { unicode-bidi: plaintext; }
+html[dir=rtl] :is(.pl b, .pl small, .pp-r b, .pp-r small, .sr b, .sr small, .car-t b, .car-t small, .ex b, .hero h1, .ccl-r .ell) { unicode-bidi: plaintext; }
 html[dir=rtl] :is(.num, .fld b.num, .pc-in, .flight input, #tf-phone, #tf-email) { direction: ltr; unicode-bidi: isolate; }
 html[dir=rtl] #tf-phone, html[dir=rtl] #tf-email, html[dir=rtl] .flight input { text-align: right; }
 @media (max-width: 767px) {
