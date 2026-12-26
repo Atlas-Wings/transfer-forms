@@ -1,3 +1,4 @@
+import type { Appearance as StripeAppearance } from '@stripe/stripe-js';
 // Batch 16c (owner): the form's look comes from the transfer settings → appearance (same as book.atlaswings.ma) {accent "#RRGGBB", size 50..150 (steps of 5),
 // font}. Defaults = the form as it was (teal, 90 %, Plus Jakarta Sans).
 // - size: real sizes, not zoom. transfer.css gives every size as calc(N * var(--u)), N = its size at 90 %, and
@@ -97,4 +98,45 @@ export function currentLook(): Look {
 	const s = Number(cs.getPropertyValue('--s').trim());
 	const font = (Object.keys(FONTS) as FontKey[]).find((k) => FONTS[k] === cs.getPropertyValue('--font').trim().replace(/"/g, "'"));
 	return parseLook({ accent: cs.getPropertyValue('--accent').trim(), size: Number.isFinite(s) ? Math.round(s * 100) : 90, font, header: document.documentElement.dataset.header, corners: document.documentElement.dataset.corners, background: document.documentElement.dataset.bg });
+}
+
+// Owner, 26 Dec: the card fields' look (as the booking form's, lib/appearance.ts there).
+const rgba = (hex: string, a: number) => `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${a})`;
+
+/** Stripe's Payment Element styled like the form's own fields (booking.css .in): the sizes at 90 % × the size, the
+ *  accent, the font (its name only: the iframe can't use our self-hosted file without CORS, so system-ui is the
+ *  fallback there). */
+export function stripeLook(look: Look = currentLook()): StripeAppearance {
+	const k = look.size / 90;
+	const px = (n: number) => `${Math.round(n * k * 10) / 10}px`;
+	const rk = look.corners === 'sharp' ? 0.28 : look.corners === 'round' ? 1.6 : 1; // as the CSS --rk
+	const ring = `0 0 0 ${px(2.5)} ${rgba(look.accent, 0.35)}`;
+	return {
+		theme: 'stripe',
+		variables: {
+			fontFamily: `${FONTS[look.font].replace(' Variable', '')}, system-ui, sans-serif`,
+			fontSizeBase: px(14.5),
+			colorPrimary: look.accent,
+			colorText: '#1d1d1f',
+			colorTextSecondary: '#6b6b73',
+			colorTextPlaceholder: '#a1a1aa',
+			colorDanger: '#c62828',
+			colorBackground: '#ffffff',
+			borderRadius: px(7 * rk),
+			spacingUnit: px(4),
+			gridRowSpacing: px(12.5),
+			gridColumnSpacing: px(12.5),
+			focusBoxShadow: ring,
+			focusOutline: 'none',
+		},
+		rules: {
+			'.Input': { border: '1px solid #d9d9de', boxShadow: 'none', padding: `${px(14)} ${px(12.5)}`, lineHeight: px(20.5) }, // as high as .in
+			'.Input:focus': { border: `1px solid ${look.accent}`, boxShadow: ring },
+			'.Input--invalid': { border: '1px solid #c62828', boxShadow: 'none' },
+			'.Label': { fontSize: px(12.5), fontWeight: '600', color: '#1d1d1f', marginBottom: px(5.5) },
+			'.Error': { fontSize: px(11.5) },
+			'.Tab': { border: '1px solid #e4e4e7', boxShadow: 'none' },
+			'.Tab--selected': { borderColor: look.accent, boxShadow: `0 0 0 1px ${look.accent}` },
+		},
+	};
 }

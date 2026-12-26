@@ -15,6 +15,9 @@ import { RouteMap } from './RouteMap';
 import { LegalLine } from './Legal';
 import { HoldBar } from './HoldBar';
 import { useHold } from './useHold';
+import { PayOnPage, minor, type CardPay, type PayInfo, type PayMethod, type Wallet } from './PayOnPage';
+import { onPagePay } from '../../lib/stripe';
+import { USE_MOCK } from '../../lib/api';
 import { useProvider, type Provider } from '../../lib/provider';
 import { Lockup } from './Lockup';
 import { intlLocale, isUiLang, setUiLang, T, type UiLang } from '../../config/copy';
@@ -536,6 +539,22 @@ export default function TransferApp() {
 	const holdLine = (up: boolean, className = '') => step === 3 && pay && <HoldBar state={hold.state} left={hold.left} minutes={holdMinutes} onAgain={hold.again} className={className} up={up} />;
 	// Pay waits for an active hold ("Send request" has no hold).
 	const payBlocked = pay && step === 3 && hold.state.s !== 'active';
+	// Owner, 26 Dec (transfer-hold-pay contract §2): pay on this page, as the booking form (card fields, Apple Pay,
+	// Google Pay), when the server gives a publishable key (or the dev mock). Else Stripe's page, as before.
+	const onPage = pay && onPagePay(s);
+	const [method, setMethod] = useState<PayMethod>('card');
+	const [cardError, setCardError] = useState<string | null>(null);
+	const cardRef = useRef<CardPay | null>(null), apayRef = useRef<CardPay | null>(null), gpayRef = useRef<CardPay | null>(null);
+	// The card was refused for this same request: Pay again confirms the same PaymentIntent (no second booking).
+	const heldPay = useRef<{ sig: string; reference: string; returnReference: string | null; clientSecret: string; amount: number; expiresAt: number } | null>(null);
+	const payInfo: PayInfo | null = onPage && payNow && amountNow != null
+		? { deposit: payNow.deposit!, full: payNow.full, fullOk, choice: payChoice, now: amountNow, minutes: holdMinutes, currency: 'EUR', before: promo && car ? car.price.total : null }
+		: null;
+	const walletFor = (ref: React.RefObject<CardPay | null>): Wallet => ({
+		ref,
+		canStart: () => { setTried3(true); setCardError(null); if (Object.keys(errs3).length) { document.querySelector('.det .bad, .det .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; } return !payBlocked; },
+		pay: () => send(true),
+	});
 	const fromPrice = fitting.length ? Math.min(...fitting.map((v) => v.price.total - v.price.extras)) : null;
 	// Batch 17: check the code (Apply), and again (debounced) when the trip, the car or the email changes.
 	// Final API: {code, kind, total (before the promo), email?}.
@@ -594,11 +613,19 @@ export default function TransferApp() {
 		else if (step === 3) void send();
 	};
 
-	async function send() {
+	async function send(fromWallet = false): Promise<boolean> {
 		setTried3(true);
 		setSendErr(null);
-		if (!qFresh) return; // the new total is still loading
-		if (Object.keys(errs3).length || !body || !car) { document.querySelector('.det .bad, .det .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+		setCardError(null);
+		if (!qFresh) return false; // the new total is still loading
+		if (Object.keys(errs3).length || !body || !car) { document.querySelector('.det .bad, .det .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; }
+		// Apple Pay / Google Pay chosen: only a tap on its own button pays (as the booking form).
+		const payRef = method === 'gpay' ? gpayRef : method === 'apay' ? apayRef : cardRef;
+		if (onPage && method !== 'card' && !fromWallet) { setCardError(method === 'apay' ? T.payApayUse : T.payGpayUse); document.getElementById('s-pay')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; }
+		if (onPage) {
+			const msg = payRef.current ? await payRef.current.check() : T.cardNotReady;
+			if (msg) { setCardError(msg); document.getElementById('s-pay')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; }
+		}
 		const req: RequestBody = {
 			...body,
 			vehicleClassId: car.vehicleClassId,
@@ -615,21 +642,51 @@ export default function TransferApp() {
 			channel: arrival.current.channel,
 			payment: pay ? payChoice : null,
 			...(promo ? { promoCode: promo.code } : {}),
+			...(onPage && hold.token ? { holdToken: hold.token } : {}),
 		};
 		setSending(true);
+		const keepTrip = (r: SendResult) => {
+			const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, lang: who.lang, note: who.note }, choice: payChoice, refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment?.amount ?? amountNow, promo };
+			try { sessionStorage.setItem(PAY_KEY, JSON.stringify(keep)); } catch { /* storage blocked: the pages still work, without the summary */ }
+		};
 		try {
-			const r = await sendRequest(arrival.current.brand, req);
+			const sig = JSON.stringify(req);
+			const h = heldPay.current;
+			const r: SendResult = h && h.sig === sig && h.expiresAt > Date.now() + 15_000
+				? { reference: h.reference, returnReference: h.returnReference, payment: { clientSecret: h.clientSecret, amount: h.amount, currency: 'EUR', choice: payChoice, expiresAt: '' } }
+				: await sendRequest(arrival.current.brand, req);
+			heldPay.current = null;
+			if (req.holdToken) hold.done(); // the booking has the held price now (never released on leaving)
+			if (onPage && r.payment?.clientSecret && payRef.current) {
+				// Pay here. The way back (3-D Secure at the bank, or after paying) is this page with ?paid=REF.
+				keepTrip(r);
+				const backUrl = new URL(window.location.href);
+				backUrl.searchParams.set('paid', r.reference);
+				const billing = { name: who.name.trim(), email: who.email.trim(), phone: e164 ?? '', country: who.country };
+				const msg = await payRef.current.confirm(r.payment.clientSecret, backUrl.toString(), billing, minor(r.payment.amount || amountNow || 0, 'EUR'));
+				if (msg) {
+					const exp = Date.parse(r.payment.expiresAt);
+					heldPay.current = { sig, reference: r.reference, returnReference: r.returnReference, clientSecret: r.payment.clientSecret, amount: r.payment.amount, expiresAt: Number.isFinite(exp) ? exp : Date.now() + holdMinutes * 60_000 };
+					setCardError(msg + T.cardHeld);
+					document.getElementById('s-pay')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+					setSending(false);
+					return false;
+				}
+				window.location.assign(backUrl.toString());
+				return true;
+			}
 			if (r.payment?.checkoutUrl) {
 				// Keep the trip for the way back, then go to Stripe's payment page.
-				const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, lang: who.lang, note: who.note }, choice: payChoice, refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment.amount, promo };
-				try { sessionStorage.setItem(PAY_KEY, JSON.stringify(keep)); } catch { /* storage blocked: the pages still work, without the summary */ }
+				keepTrip(r);
 				window.location.assign(r.payment.checkoutUrl);
-				return; // stays "sending" while the browser leaves
+				return false; // stays "sending" while the browser leaves
 			}
 			setSent(r);
 			setBack(null);
 			setStep('done');
 			window.scrollTo({ top: 0 });
+			setSending(false);
+			return true;
 		} catch (e) {
 			if (!isSendError(e)) setSendErr(T.sendFail);
 			else if (e.kind === 'validation') {
@@ -645,6 +702,7 @@ export default function TransferApp() {
 			else setSendErr(T.sendFailNet);
 		}
 		setSending(false);
+		return false;
 	}
 
 	// ---------------- screens ----------------
@@ -960,7 +1018,11 @@ export default function TransferApp() {
 				<input className="hp" tabIndex={-1} autoComplete="off" aria-hidden value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} name="website" />
 			</section>
 			{/* Batch 17: phone has no summary panel: the promo code is a card here, above the pay choice. */}
-			{pay && payNow ? (
+			{payInfo ? (
+				<PayOnPage pay={payInfo} onChoice={setChoice} cancelled={false} cardError={cardError} onCardError={setCardError} cardRef={cardRef} disabled={sending}
+					stripeKey={rule?.publishableKey ?? null} testMode={rule?.mode === 'test' || USE_MOCK} method={method} onMethod={(m) => { setMethod(m); setCardError(null); }}
+					wallets={{ apay: walletFor(apayRef), gpay: walletFor(gpayRef) }} />
+			) : pay && payNow ? (
 				<section className="card pay-now" aria-labelledby="tf-pay-h">
 					<div className="h3r"><h3 id="tf-pay-h">{T.howPay}</h3></div>
 					{/* Batch 12, like Headout's "Select your payment method": the ways to pay (all on Stripe's page). */}

@@ -73,7 +73,11 @@ export interface PaymentRule {
 export type PayChoice = 'deposit' | 'full';
 /** The Stripe Checkout the server opened (201 of a request with `payment`). */
 export interface Checkout {
-	checkoutUrl: string;
+	/** Stripe's page (a request without a hold token); absent with a hold token: the payment is made on the page. */
+	checkoutUrl?: string;
+	/** Owner, 26 Dec (transfer-hold-pay contract): the PaymentIntent to confirm on the page (with a hold token). */
+	clientSecret?: string;
+	mode?: 'test' | 'live';
 	amount: number;
 	currency: 'EUR';
 	choice: PayChoice;
@@ -177,6 +181,8 @@ export type Channel = Partial<Record<'utm_source' | 'utm_medium' | 'utm_campaign
 /** POST /api/public/transfer/requests = the quote body + these. */
 export interface RequestBody extends QuoteBody {
 	vehicleClassId: string;
+	/** Owner, 26 Dec: the hold of the last step (the booking gets the held price). */
+	holdToken?: string;
 	flight?: string;
 	returnFlight?: string;
 	fullName: string;

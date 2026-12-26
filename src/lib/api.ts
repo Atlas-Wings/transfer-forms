@@ -94,7 +94,7 @@ export async function sendRequest(brand: string | null, body: RequestBody): Prom
 	const b = await json(res);
 	if (res.ok && typeof b?.reference === 'string') {
 		const p = b.payment as SendResult['payment'] | undefined;
-		return { reference: b.reference, returnReference: typeof b.returnReference === 'string' ? b.returnReference : null, payment: p && typeof p.checkoutUrl === 'string' ? p : null };
+		return { reference: b.reference, returnReference: typeof b.returnReference === 'string' ? b.returnReference : null, payment: p && (typeof p.checkoutUrl === 'string' || typeof p.clientSecret === 'string') ? p : null };
 	}
 	if (res.status === 429) {
 		const header = Number(res.headers.get('Retry-After'));

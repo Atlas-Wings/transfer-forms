@@ -237,6 +237,8 @@ export async function mockSend(b: RequestBody): Promise<SendResult> {
 	const q = await mockQuote(b);
 	const pay = q.ok ? q.quote.vehicles.find((v) => v.vehicleClassId === b.vehicleClassId)?.price.payNow : null;
 	const amount = (b.payment === 'full' ? pay?.full : pay?.deposit) ?? 0;
+	// With a hold token (owner, 26 Dec): the payment is made on the page (a PaymentIntent's client secret).
+	if (b.holdToken) return { reference, returnReference, payment: { clientSecret: `mock_pi_${reference}_secret`, mode: 'test', amount, currency: 'EUR', choice: b.payment, expiresAt: new Date(Date.now() + 15 * 60e3).toISOString() } };
 	// sessionStorage.mock_stripe = "cancel": come back as if the client pressed "back" on Stripe's page.
 	const back = sessionStorage.getItem('mock_stripe') === 'cancel' ? `?cancelled=${reference}&token=mock-token` : `?paid=${reference}`;
 	return { reference, returnReference, payment: { checkoutUrl: `${location.origin}${location.pathname}${back}`, amount, currency: 'EUR', choice: b.payment, expiresAt: new Date(Date.now() + 30 * 60e3).toISOString() } };
