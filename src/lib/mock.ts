@@ -65,9 +65,13 @@ function payRule(): PaymentRule {
 }
 const depositOf = (r: PaymentRule, total: number) => (r.depositType === 'none' ? null : r.depositType === 'fixed' ? Math.min(total, r.depositValue ?? 0) : Math.round(total * (r.depositValue ?? 0)) / 100);
 
-export async function mockSettings(): Promise<LoadResult> {
+/** The mock brands (as the booking form's mock): brd_M4TR81 = "Marrakech Transfers", any other = "Atlas Wings". */
+const MOCK_BRANDS: Record<string, string> = { brd_M4TR81: 'Marrakech Transfers' };
+
+export async function mockSettings(brand: string | null = null): Promise<LoadResult> {
 	await wait(350);
 	SETTINGS.payment = payRule();
+	SETTINGS.brand = { ...SETTINGS.brand, name: (brand && MOCK_BRANDS[brand]) || 'Atlas Wings' };
 	if (new URLSearchParams(location.search).get('mock_off') === '1') return { status: 'off', message: 'We are not taking new transfer requests online right now. Write to us on WhatsApp and we will help you.' };
 	return { status: 'ok', settings: SETTINGS };
 }

@@ -30,7 +30,7 @@ const reasonsOf = (b: Record<string, unknown> | null): Reasons => {
 
 /** The form's settings, or why it can't show (off / unknown brand / error). */
 export async function getSettings(brand: string | null): Promise<LoadResult> {
-	if (USE_MOCK) return mockSettings();
+	if (USE_MOCK) return mockSettings(brand);
 	try {
 		const res = await call(`/api/public/transfer/settings${brandQ(brand)}`);
 		const b = await json(res);

@@ -13,6 +13,9 @@ export const ES: Copy = {
 	help: 'Ayuda',
 	helpAria: 'Ayuda por WhatsApp',
 	by: 'por',
+	verified: 'Operador verificado',
+	operatedBy: (n) => `Operado por ${n}`,
+	operatorText: (n) => `Tu traslado lo organiza ${n}, un operador turístico autorizado en Marrakech. Las reservas, los pagos y la asistencia pasan por nosotros.`,
 	loading: 'Cargando',
 	arrow: '→',
 

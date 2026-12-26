@@ -18,6 +18,10 @@ export const EN = {
 	help: 'Help',
 	helpAria: 'Help on WhatsApp',
 	by: 'by',
+	// Owner, 26 Dec (lockup v3): the verified rosette and the seal's tooltip.
+	verified: 'Verified operator',
+	operatedBy: (n: string) => `Operated by ${n}`,
+	operatorText: (n: string) => `Your trip is run by ${n}, a licensed tour operator in Marrakech. Bookings, payments and support go through us.`,
 	loading: 'Loading',
 	/** The arrow between the two places (points the reading way). */
 	arrow: '→',

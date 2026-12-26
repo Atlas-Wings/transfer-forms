@@ -13,7 +13,8 @@ import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, Flag, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
 import { RouteMap } from './RouteMap';
 import { LegalLine } from './Legal';
-import { useProviderName } from '../../lib/provider';
+import { useProvider, type Provider } from '../../lib/provider';
+import { Lockup } from './Lockup';
 import { intlLocale, isUiLang, setUiLang, T, type UiLang } from '../../config/copy';
 
 type Step = 1 | 2 | 3 | 'done';
@@ -188,13 +189,11 @@ function LangButton({ value, onChange }: { value: string; onChange: (code: strin
 	);
 }
 
-function Top({ step, phone, brand, onGo, provider = null, lang }: { step: Step | null; phone: boolean; brand: string; onGo?: (n: 1 | 2 | 3) => void; provider?: string | null; lang?: { value: string; onChange: (c: string) => void } }) {
-	// Owner, 26 Dec (lockup A): the brand with "by {provider}" under it (none for the provider itself or when unknown).
-	const by = provider && provider.trim().toLowerCase() !== brand.trim().toLowerCase() ? provider : null;
+function Top({ step, phone, brand, onGo, provider = null, lang }: { step: Step | null; phone: boolean; brand: string; onGo?: (n: 1 | 2 | 3) => void; provider?: Provider | null; lang?: { value: string; onChange: (c: string) => void } }) {
 	return (
 		<header className="top">
 			<div className="top-in">
-				<span className="brand"><span className="logo">{brand.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'AW'}</span><span className="two"><b className="lk-n" title={brand}>{brand}</b>{by && <small className="lk-by">{T.by} <b>{by}</b></small>}</span></span>
+				<Lockup brand={brand} provider={provider} />
 				{!phone && step && <Steps s={step} onGo={onGo} />}
 				<span className="top-r">
 					{lang && <LangButton value={lang.value} onChange={lang.onChange} />}
@@ -268,7 +267,7 @@ const NOTE_MAX = 500;
 export default function TransferApp() {
 	const phone = useIsPhone();
 	// Owner, 26 Dec: the provider under the brand ("by …"): the workspace's company name.
-	const provider = useProviderName();
+	const provider = useProvider();
 	// The saved trip of a paid booking, kept in memory for the "Booked" page once it left sessionStorage.
 	const paidSaved = useRef<Saved | null>(null);
 	useEffect(() => {

@@ -13,6 +13,9 @@ export const FR: Copy = {
 	help: 'Aide',
 	helpAria: 'Aide sur WhatsApp',
 	by: 'par',
+	verified: 'Opérateur vérifié',
+	operatedBy: (n) => `Opéré par ${n}`,
+	operatorText: (n) => `Votre trajet est assuré par ${n}, un tour-opérateur agréé à Marrakech. Les réservations, les paiements et l’assistance passent par nous.`,
 	loading: 'Chargement',
 	arrow: '→',
 
