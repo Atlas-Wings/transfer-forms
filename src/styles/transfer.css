@@ -466,3 +466,5 @@ html[data-bg=grey] { --page: #f3f4f6; }
 /* Owner, 25 Dec: only "good" notes (free cancellation) are the fixed green; the step ticks and "Best for you" follow the accent. */
 .st.past i { color: var(--brand); } .st-line.past { background: var(--brand); }
 .car-tag.good { background: var(--brand); color: #fff; }
+/* Owner, 26 Dec: the car radio sits at the top of the row (as on the booking form). */
+@media (min-width: 768px) { .carc > .radio { align-self: flex-start; margin-top: calc(9 * var(--u)); } }
