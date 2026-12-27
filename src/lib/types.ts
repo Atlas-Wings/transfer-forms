@@ -154,6 +154,9 @@ export interface LegPrice {
 	airportFee: number;
 	/** zones-contract §7: the product's zone extra on this leg (0 without a product or for golf). */
 	zone?: number;
+	/** Owner, 27 Dec: the name of the zone this leg's zone extra comes from (in the city: the higher of the pickup and
+	 *  drop-off zones). null / left out = no name: the receipt says "Zone extra". */
+	zoneName?: string | null;
 	total: number;
 }
 export interface QuoteVehicle {

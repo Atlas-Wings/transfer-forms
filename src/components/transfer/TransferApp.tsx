@@ -1107,6 +1107,10 @@ export default function TransferApp() {
 	const zoneSum = car ? (car.price.outbound.zone ?? 0) + (car.price.return?.zone ?? 0) : 0;
 	const zoneLegs = car ? [car.price.outbound, car.price.return].filter((l) => (l?.zone ?? 0) > 0).length : 0;
 	const zoneLabel = (zk.from && zoneName[zk.from]) || (zk.to && zoneName[zk.to]) || null;
+	// Owner, 27 Dec: in the city the extra is the higher of the pickup and drop-off zones: the line names the zone the
+	// server priced (never "Pickup" for a drop-off zone); without a name, "Zone extra".
+	const legZoneName = car ? (car.price.outbound.zoneName || car.price.return?.zoneName || null) : null;
+	const zoneLine = trip.type === 'inCity' ? (legZoneName ? T.zoneNamed(legZoneName) : T.zoneExtra) : `${T.pickupZone}${legZoneName || zoneLabel ? ` · ${legZoneName || zoneLabel}` : ''}`;
 	const legsTotal = car ? car.price.outbound.total + (car.price.return?.total ?? 0) + car.price.discount - zoneSum : 0;
 	const summary = (
 		<div className="rshape">
@@ -1134,7 +1138,7 @@ export default function TransferApp() {
 						<>
 							<div className="lines">
 								<div className="ln">{golfPrice != null ? <span>{T.golfTrip}</span> : <span><bdi>{car.name}</bdi> · {T.km(legKm ?? 0)}{trip.round && <small> × 2</small>}</span>}<span className="num">{eur(legsTotal)}</span></div>
-								{zoneSum > 0 && <div className="ln"><span>{T.pickupZone}{zoneLabel ? ` · ${zoneLabel}` : ''}{zoneLegs > 1 && <small> × {zoneLegs}</small>}</span><span className="num">{eur(zoneSum)}</span></div>}
+								{zoneSum > 0 && <div className="ln"><span>{zoneLine}{zoneLegs > 1 && <small> × {zoneLegs}</small>}</span><span className="num">{eur(zoneSum)}</span></div>}
 								{extraLines.map((x) => <div key={x.id} className="ln"><span><bdi>{x.name}</bdi>{(extras[x.id] ?? 0) > 1 || x.maxQuantity > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : T.free}</span></div>)}
 								{car.price.discount > 0 && <div className="ln"><span>{T.rtDiscount(S.roundTripDiscountPercent)}</span><span className="num good">−{eur(car.price.discount)}</span></div>}
 							</div>

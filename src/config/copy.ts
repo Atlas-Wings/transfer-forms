@@ -215,6 +215,8 @@ export const EN = {
 	freeUntil: (day: string, time: string) => `until ${day}, ${time}`,
 	golfTrip: 'Golf trip · there and back',
 	pickupZone: 'Pickup zone',
+	zoneNamed: (name: string) => `Zone ${name}`,
+	zoneExtra: 'Zone extra',
 	rtDiscount: (p: number) => `Round trip −${p}%`,
 	total: 'Total',
 	totNotePay: (now: string, rest: string | null) => `Fixed price for the whole car. Pay ${now} now${rest ? `, ${rest} on the day` : ''}.`,

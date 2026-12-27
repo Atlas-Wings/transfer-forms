@@ -205,6 +205,8 @@ export const AR: Copy = {
 	freeUntil: (day, time) => `حتى ${day}، ${time}`,
 	golfTrip: 'رحلة غولف · ذهاب وعودة',
 	pickupZone: 'منطقة الاستلام',
+	zoneNamed: (name) => `منطقة ${name}`,
+	zoneExtra: 'رسوم المنطقة',
 	rtDiscount: (p) => `ذهاب وعودة −${p}%`,
 	total: 'المجموع',
 	totNotePay: (now, rest) => `سعر ثابت للسيارة كاملة. ادفع ${now} الآن${rest ? `، و${rest} يوم الرحلة` : ''}.`,

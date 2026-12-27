@@ -90,6 +90,8 @@ const inArea = (p: { lat: number; lng: number }) => SETTINGS.serviceArea.some((s
 // Transfer products (?p=slug). Zones are the zones-contract.md examples (draft 2); made-up names and prices.
 const JEMAA = { lat: 31.6295, lng: -7.9811, label: 'Jemaa el-Fna' };
 const MEDINA = [{ lat: 31.64, lng: -8.02 }, { lat: 31.64, lng: -7.97 }, { lat: 31.60, lng: -7.97 }, { lat: 31.60, lng: -8.02 }];
+/** A paid zone next to it (owner, 27 Dec: in the city the higher of the pickup and drop-off zones is charged). */
+const HIVERNAGE = [{ lat: 31.63, lng: -8.06 }, { lat: 31.63, lng: -8.02 }, { lat: 31.59, lng: -8.02 }, { lat: 31.59, lng: -8.06 }];
 /** A sunset photo stand-in (the booking form's mock cover), for the receipt header of the airport product. */
 const MOCK_IMG = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c78e"/><stop offset="1" stop-color="#e98d5a"/></linearGradient></defs><rect width="800" height="400" fill="url(#s)"/><circle cx="600" cy="120" r="46" fill="#fde7b5"/><path d="M0 260 L140 150 L260 230 L400 110 L560 240 L700 160 L800 220 V400 H0Z" fill="#9b5a3c"/><path d="M0 310 L180 230 L340 300 L520 220 L800 300 V400 H0Z" fill="#5d7f6a"/><path d="M0 360 C200 330 420 380 800 340 V400 H0Z" fill="#3f5c4b"/></svg>`)}`;
 const PRODUCTS: TransferProduct[] = [
@@ -100,7 +102,7 @@ const PRODUCTS: TransferProduct[] = [
 	{ slug: 'marrakech-essaouira', name: 'Marrakech → Essaouira transfer', kind: 'CITY_TO_CITY', route: {}, zones: { mode: 'radius', center: JEMAA, rings: [
 		{ id: 'r-5', radiusKm: 5, price: 0 }, { id: 'r-15', radiusKm: 15, price: 10 }, { id: 'r-30', radiusKm: 30, price: 25 },
 	] } },
-	{ slug: 'marrakech-in-city', name: 'Marrakech in-city ride', kind: 'IN_CITY', route: {}, zones: { mode: 'drawn', polygons: [{ id: 'z-medina', name: 'Medina and Gueliz', price: 0, points: MEDINA }] } },
+	{ slug: 'marrakech-in-city', name: 'Marrakech in-city ride', kind: 'IN_CITY', route: {}, zones: { mode: 'drawn', polygons: [{ id: 'z-medina', name: 'Medina and Gueliz', price: 0, points: MEDINA }, { id: 'z-hivernage', name: 'Hivernage', price: 5, points: HIVERNAGE }] } },
 	{ slug: 'golf-day-royal', name: 'Golf day at Royal Golf Marrakech', kind: 'GOLF', shortDescription: 'From your hotel or riad to Royal Golf Marrakech and back. One fixed price.', route: { golfCourseId: 'gc-royal' }, fixedPrice: 120, zones: { mode: 'radius', center: JEMAA, rings: [{ id: 'r-golf', radiusKm: 25, price: null }] } },
 ];
 // zones-contract draft 3 §6: what the public GET adds (type, cars, round-trip switches, rules). Made-up prices.
@@ -114,12 +116,21 @@ for (const x of PRODUCTS) Object.assign(x, {
 	rules: { serviceHours: SETTINGS.window.serviceHours, minNoticeHours: SETTINGS.window.minNoticeHours, freeCancellationHours: SETTINGS.rules.freeCancellationHours, flightRequired: true },
 });
 const productOf = (slug?: string) => (slug ? PRODUCTS.find((x) => x.slug === slug) ?? null : null);
-/** §7: the zone extra of a product trip: the zone of the first checked end (golf: none). */
-const zoneExtraOf = (b: QuoteBody) => {
+/** §7: the zone extra of a product trip and its zone's name: the first checked end; in the city (owner, 27 Dec) the
+ *  higher of the pickup and drop-off zones (golf: none). */
+const zoneExtraOf = (b: QuoteBody): { price: number; name: string | null } => {
 	const prod = productOf(b.productSlug);
-	if (!prod || prod.kind === 'GOLF') return 0;
-	for (const k of zoneSides(prod.kind)) { const e = b[k]; if (e.kind === 'address') return zoneAnswerOf(prod.zones, e, false).zone?.price ?? 0; }
-	return 0;
+	if (!prod || prod.kind === 'GOLF') return { price: 0, name: null };
+	let best: { price: number; name: string | null } = { price: 0, name: null };
+	for (const k of zoneSides(prod.kind)) {
+		const e = b[k];
+		if (e.kind !== 'address') continue;
+		const z = zoneAnswerOf(prod.zones, e, false).zone;
+		const here = { price: z?.price ?? 0, name: z?.name ?? null };
+		if (prod.kind !== 'IN_CITY') return here;
+		if (here.price > best.price) best = here;
+	}
+	return best;
 };
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
@@ -200,8 +211,8 @@ export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 		if (golf?.cars?.length) {
 			const c = golf.cars.find((x) => x.vehicleClassId === v.id);
 			if (!c) return null;
-			const zx = zoneExtraOf(b), rule = payRule();
-			const legOf = (time: string, base: number) => { const n = golf.nightExtraOn && night(time) ? Math.round(base * 0.2) : 0; return { base, night: n, airportFee: 0, zone: zx, total: base + n + zx }; };
+			const zo = zoneExtraOf(b), zx = zo.price, rule = payRule();
+			const legOf = (time: string, base: number) => { const n = golf.nightExtraOn && night(time) ? Math.round(base * 0.2) : 0; return { base, night: n, airportFee: 0, zone: zx, zoneName: zx ? zo.name : null, total: base + n + zx }; };
 			const lo = legOf(b.pickup.time, round ? Math.round(c.roundTrip * 50) / 100 : c.oneWay);
 			const lr = round && b.return ? legOf(b.return.time, c.roundTrip - lo.base) : null;
 			const t = lo.total + (lr?.total ?? 0) + extras;

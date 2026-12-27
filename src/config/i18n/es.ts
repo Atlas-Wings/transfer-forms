@@ -195,6 +195,8 @@ export const ES: Copy = {
 	freeUntil: (day, time) => `hasta el ${day}, ${time}`,
 	golfTrip: 'Trayecto de golf · ida y vuelta',
 	pickupZone: 'Zona de recogida',
+	zoneNamed: (name) => `Zona ${name}`,
+	zoneExtra: 'Suplemento de zona',
 	rtDiscount: (p) => `Ida y vuelta −${p} %`,
 	total: 'Total',
 	totNotePay: (now, rest) => `Precio fijo por el vehículo completo. Paga ${now} ahora${rest ? `, ${rest} el día del traslado` : ''}.`,
