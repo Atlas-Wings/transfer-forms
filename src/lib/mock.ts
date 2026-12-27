@@ -90,8 +90,10 @@ const inArea = (p: { lat: number; lng: number }) => SETTINGS.serviceArea.some((s
 // Transfer products (?p=slug). Zones are the zones-contract.md examples (draft 2); made-up names and prices.
 const JEMAA = { lat: 31.6295, lng: -7.9811, label: 'Jemaa el-Fna' };
 const MEDINA = [{ lat: 31.64, lng: -8.02 }, { lat: 31.64, lng: -7.97 }, { lat: 31.60, lng: -7.97 }, { lat: 31.60, lng: -8.02 }];
+/** A sunset photo stand-in (the booking form's mock cover), for the receipt header of the airport product. */
+const MOCK_IMG = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c78e"/><stop offset="1" stop-color="#e98d5a"/></linearGradient></defs><rect width="800" height="400" fill="url(#s)"/><circle cx="600" cy="120" r="46" fill="#fde7b5"/><path d="M0 260 L140 150 L260 230 L400 110 L560 240 L700 160 L800 220 V400 H0Z" fill="#9b5a3c"/><path d="M0 310 L180 230 L340 300 L520 220 L800 300 V400 H0Z" fill="#5d7f6a"/><path d="M0 360 C200 330 420 380 800 340 V400 H0Z" fill="#3f5c4b"/></svg>`)}`;
 const PRODUCTS: TransferProduct[] = [
-	{ slug: 'marrakech-airport-hotel', name: 'Marrakech Airport ↔ Hotel transfer', kind: 'AIRPORT', infoBox: 'Your driver waits in the arrivals hall with a sign with your name, even if your flight is late.', route: { airportId: 'ap-rak' }, zones: { mode: 'drawn', polygons: [
+	{ slug: 'marrakech-airport-hotel', name: 'Marrakech Airport ↔ Hotel transfer', kind: 'AIRPORT', imageUrl: MOCK_IMG, infoBox: 'Your driver waits in the arrivals hall with a sign with your name, even if your flight is late.', route: { airportId: 'ap-rak' }, zones: { mode: 'drawn', polygons: [
 		{ id: 'z-medina', name: 'Medina and Gueliz', price: 0, points: MEDINA },
 		{ id: 'z-palmeraie', name: 'Palmeraie', price: 15, points: [{ lat: 31.68, lng: -7.99 }, { lat: 31.68, lng: -7.93 }, { lat: 31.65, lng: -7.93 }] },
 	] } },

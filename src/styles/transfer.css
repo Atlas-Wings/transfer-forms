@@ -824,3 +824,15 @@ label.pr { cursor: pointer; } .pr.on { background: var(--brand-soft); } .pr.on .
 .tf .tf-pay small.note, .tf .tf-pay small.pm-sec { display: flex; align-items: center; gap: calc(5.5 * var(--u)); }
 .tf .tf-pay small.pm-sec { justify-content: flex-start; margin-top: calc(11 * var(--u)); }
 .hint.soft { color: var(--warn, #b45309); } .hint.soft svg { color: var(--warn, #b45309); }
+/* Owner, 27 Dec: the product title and the receipt's photo header, as the booking form (booking.css .ph1, .sum-img). */
+.ph1 { min-width: 0; }
+.ph1 h1 { margin: calc(5.5 * var(--u)) 0 0; font-size: calc(27 * var(--u)); line-height: 1.2; font-weight: 700; color: var(--ink); letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.sum-img { position: relative; height: calc(108 * var(--u)); display: flex; align-items: flex-end; padding: calc(12.5 * var(--u)) calc(16 * var(--u)); overflow: hidden; background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 75%, white) 0%, var(--accent) 55%, color-mix(in oklab, var(--accent) 60%, black) 100%); }
+.rshape > .sum > .sum-img { padding-top: calc(21.5 * var(--u)); }
+.sum-img .p-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.sum-img.photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(0, 0, 0, .55)); }
+.sum-n { position: relative; z-index: 1; color: #fff; font-size: calc(14.5 * var(--u)); line-height: 1.3; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sum-img + .sum-top { padding-top: calc(14.5 * var(--u)); }
+html[dir=rtl] :is(.ph1 h1, .sum-n) { unicode-bidi: plaintext; }
+@media (max-width: 767px) { .ph1 h1 { font-size: calc(22 * var(--u)); margin: calc(3.5 * var(--u)) 0 0; } }
+/* the column's gap spaces the title from the info line and "Your trip" (no margin of its own below) */

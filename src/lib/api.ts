@@ -61,7 +61,10 @@ export async function getProduct(brand: string | null, slug: string): Promise<Tr
 	try {
 		const res = await call(`/api/public/transfer/products/${encodeURIComponent(slug)}${brandQ(brand)}`);
 		const b = await json(res);
-		return res.ok && b && typeof b.kind === 'string' ? ({ ...b, slug } as unknown as TransferProduct) : null;
+		if (!res.ok || !b || typeof b.kind !== 'string') return null;
+		// The cover photo (owner, 27 Dec): a path on the API ("/api/public/...") gets the API's address.
+		const img = typeof b.imageUrl === 'string' && b.imageUrl ? (b.imageUrl.startsWith('/') ? `${API}${b.imageUrl}` : b.imageUrl) : null;
+		return { ...b, slug, imageUrl: img } as unknown as TransferProduct;
 	} catch {
 		return null;
 	}

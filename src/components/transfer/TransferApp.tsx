@@ -320,7 +320,8 @@ export default function TransferApp() {
 	const [quote, setQuote] = useState<{ q: Quote; key: string; trip: string } | null>(null);
 	const [quoteBusy, setQuoteBusy] = useState(false);
 	const [quoteFailed, setQuoteFailed] = useState(false);
-	const [quoteNonce, setQuoteNonce] = useState(0); // asks again for the same trip (the hold's price moved)
+	const [quoteNonce, setQuoteNonce] = useState(0);
+	const [coverBroken, setCoverBroken] = useState(false); // the product's cover photo failed: the gradient instead // asks again for the same trip (the hold's price moved)
 	const [reasons, setReasons] = useState<Reasons>({});
 	// The zone check of each address end: "type|lat|lng" → inside (the server's answer; missing = not known yet).
 	const [zoneOk, setZoneOk] = useState<Record<string, boolean>>({});
@@ -873,7 +874,8 @@ export default function TransferApp() {
 		<>
 			{/* Owner, 26 Dec: a product link starts with the trip card (its name stays as the page's h1 for screen readers);
 			    a link without a product keeps the title and the intro. */}
-			{product ? <h1 className="sr-only">{product.name}</h1> : (
+			{/* Owner, 27 Dec: the product's name as the page title, as the booking form (name only, no type word). */}
+			{product ? <div className="ph1"><h1 title={product.name}>{product.name}</h1></div> : (
 				<div className="hero">
 					<h1>{T.heroTitle}</h1>
 					<p>{S.texts.intro || T.heroText}</p>
@@ -1109,6 +1111,12 @@ export default function TransferApp() {
 	const summary = (
 		<div className="rshape">
 			<aside className="sum" aria-label={T.yourTrip}>
+				{/* Owner, 27 Dec: a product link shows its cover photo with the name on it (the accent gradient without a
+				    photo), as the booking form's receipt; then the type and the route. */}
+				{product && <div className={`sum-img${product.imageUrl && !coverBroken ? ' photo' : ''}`}>
+					{product.imageUrl && !coverBroken && <img className="p-img" src={product.imageUrl} alt="" referrerPolicy="no-referrer" decoding="async" onError={() => setCoverBroken(true)} />}
+					<b className="sum-n" title={product.name}>{product.name}</b>
+				</div>}
 				<div className="sum-top">
 					<span className="sum-k"><Ic n={typeMeta[2]} size={12.5} />{typeMeta[1]()} · {trip.round ? T.roundTrip : T.oneWay}</span>
 					<Route />

@@ -104,6 +104,8 @@ export interface TransferProduct {
 	shortDescription?: string | null;
 	/** Owner, 26 Dec: the product's own info line at the top of step 1 (at most 1000 characters; null = none), as written. */
 	infoBox?: string | null;
+	/** Owner, 27 Dec: the product's cover photo for the receipt header (as the booking form's product.imageUrl); null = the accent gradient. */
+	imageUrl?: string | null;
 	route: { airportId?: string | null; golfCourseId?: string | null; fromAreaId?: string | null; toAreaId?: string | null; areaId?: string | null };
 	zones: ProductZones | null;
 	/** GOLF: one fixed price (EUR) for the whole golf trip, there and back. null for the other kinds. */
