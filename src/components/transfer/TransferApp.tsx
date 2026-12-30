@@ -339,7 +339,7 @@ export default function TransferApp() {
 	const [quoteBusy, setQuoteBusy] = useState(false);
 	const [quoteFailed, setQuoteFailed] = useState(false);
 	const [quoteNonce, setQuoteNonce] = useState(0);
-	const [coverBroken, setCoverBroken] = useState(false); // the product's cover photo failed: the gradient instead // asks again for the same trip (the hold's price moved)
+	const [coverBroken, setCoverBroken] = useState(false); // the product's cover photo failed: no photo block // asks again for the same trip (the hold's price moved)
 	const [reasons, setReasons] = useState<Reasons>({});
 	// The zone check of each address end: "type|lat|lng" → inside (the server's answer; missing = not known yet).
 	const [zoneOk, setZoneOk] = useState<Record<string, boolean>>({});
@@ -1252,10 +1252,11 @@ export default function TransferApp() {
 	const summary = (
 		<div className="rshape">
 			<aside className="sum" aria-label={T.yourTrip}>
-				{/* Owner, 27 Dec: a product link shows its cover photo with the name on it (the accent gradient without a
-				    photo), as the booking form's receipt; then the type and the route. */}
-				{product && <div className={`sum-img${product.imageUrl && !coverBroken ? ' photo' : ''}`}>
-					{product.imageUrl && !coverBroken && <img className="p-img" src={product.imageUrl} alt="" referrerPolicy="no-referrer" decoding="async" onError={() => setCoverBroken(true)} />}
+				{/* Owner, 27 Dec: a product link with a cover photo shows it with the name on it, as the booking form's receipt.
+				    Owner, 30 Dec: no photo, or a photo that fails = no block at all: the receipt starts with the type and the
+				    route, as without a product link. The block has its own height, so nothing moves while the photo loads. */}
+				{product?.imageUrl && !coverBroken && <div className="sum-img photo">
+					<img className="p-img" src={product.imageUrl} alt="" referrerPolicy="no-referrer" decoding="async" onError={() => setCoverBroken(true)} />
 					<b className="sum-n" title={product.name}>{product.name}</b>
 				</div>}
 				<div className="sum-top">
