@@ -281,8 +281,9 @@ export function CountrySelect({ value, onChange }: { value: string; onChange: (i
 		else if (e.key === 'Enter') { e.preventDefault(); choose(active); }
 		else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setQ(''); p.close(); }
 	};
-	const Row = ({ x, i }: { x: (typeof all)[number]; i: number }) => (
-		<div id={`${uid}-c${i}`} role="option" aria-selected={x.iso === value} className={`ccl-r${x.iso === value ? ' on' : ''}${i === active ? ' act' : ''}`} onMouseMove={() => i !== active && setActive(i)} onClick={() => choose(i)}>
+	// A plain function, not a component made in the render (that remounted every row on each hover).
+	const row = (x: (typeof all)[number], i: number, key: string) => (
+		<div key={key} id={`${uid}-c${i}`} role="option" aria-selected={x.iso === value} className={`ccl-r${x.iso === value ? ' on' : ''}${i === active ? ' act' : ''}`} onMouseMove={() => i !== active && setActive(i)} onClick={() => choose(i)}>
 			<Flag iso={x.iso} /><span className="ell">{x.name}</span><span className="num muted">{x.dial}</span>
 			{x.iso === value && <Ic n="TickCircle" v="Bold" size={14.5} />}
 		</div>
@@ -300,9 +301,9 @@ export function CountrySelect({ value, onChange }: { value: string; onChange: (i
 					</label>
 					<div className="ccl-list" role="listbox" id={`${uid}-cl`} aria-label={T.countryAria}>
 						{top.length > 0 && <small className="ccl-h">{T.popular}</small>}
-						{top.map((x, i) => <Row key={`p${x.iso}`} x={x} i={i} />)}
+						{top.map((x, i) => row(x, i, `p${x.iso}`))}
 						{top.length > 0 && <small className="ccl-h">{T.allCountries}</small>}
-						{found.map((x, n) => <Row key={x.iso} x={x} i={n + top.length} />)}
+						{found.map((x, n) => row(x, n + top.length, x.iso))}
 						{found.length === 0 && <small className="ccl-h">{T.noCountry}</small>}
 					</div>
 				</div>

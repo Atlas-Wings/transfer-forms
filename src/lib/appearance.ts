@@ -97,6 +97,7 @@ export function applyLook(look: Look, brandKey?: string | null): void {
 	if (look.background) h.dataset.bg = look.background; else delete h.dataset.bg;
 	if (look.carPanel) r.setProperty('--car-panel', look.carPanel); else r.removeProperty('--car-panel');
 	r.setProperty('--on-accent', ON_ACCENT[look.accentText]);
+	h.dataset.accentText = look.accentText; // the CSS fills a chosen radio's centre with --on-accent only when dark
 	// The brand's own key, and "_" = the last look seen (a link without aw_brand).
 	try { const v = JSON.stringify(look); if (brandKey) localStorage.setItem(LOOK_KEY + brandKey, v); localStorage.setItem(LOOK_KEY + '_', v); } catch { /* storage blocked */ }
 }

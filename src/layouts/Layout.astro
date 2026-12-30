@@ -35,6 +35,7 @@ import cairoAr from '@fontsource-variable/cairo/files/cairo-arabic-wght-normal.w
 				if (F[l.font]) r.setProperty('--font', F[l.font]);
 				if (/^#[0-9a-fA-F]{6}$/.test(l.carPanel || '')) r.setProperty('--car-panel', l.carPanel); // owner, 30 Dec: the car panel (null = the accent)
 				r.setProperty('--on-accent', l.accentText === 'dark' ? '#1d1d1f' : '#fff'); // owner, 30 Dec: text and icons on the accent (white by default)
+				document.documentElement.setAttribute('data-accent-text', l.accentText === 'dark' ? 'dark' : 'white');
 				var h = document.documentElement;
 				h.setAttribute('data-header', l.header === 'logo_only' ? 'logo_only' : 'logo_name');
 				h.setAttribute('data-corners', /^(sharp|soft|round)$/.test(l.corners || '') ? l.corners : 'soft');

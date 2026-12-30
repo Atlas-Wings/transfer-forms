@@ -1000,3 +1000,6 @@ html:has(.tf-msg) { scrollbar-gutter: auto; }
 @media (max-width: 767px) { .tf .in.em2 input { font-size: 16px; } }
 /* Owner, 30 Dec: on a phone every section title is 18 px, as the booking form (all steps). */
 @media (max-width: 767px) { .tf .sec-b { padding-top: calc(25 * var(--u)); scroll-margin-top: calc(57.5 * var(--u)); } .tf .sec-b h2 { font-size: calc(18 * var(--u)); margin-bottom: calc(11 * var(--u)); } }
+/* Owner, 30 Dec: with accentText "dark", the centre of a chosen radio (car rows, the ways to pay) is --on-accent, as the
+   booking form. "white" keeps today's look exactly (the centre shows the row behind it). */
+html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower than .ptg-o.on .radio.on: the chosen Deposit card keeps its accent centre */

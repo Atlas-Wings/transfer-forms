@@ -788,7 +788,9 @@ export default function TransferApp() {
 
 	// Owner, 30 Dec: the page footer, as the booking form's: © year · provider, then every published legal page (each
 	// opens in the modal over the form). On every screen, also the final page and the "form is off" page.
-	const Foot = () => <footer className="tf-foot muted">{T.footer(new Date().getFullYear(), provider?.name ?? (s?.brand.name ?? 'Atlas Wings'))}<FooterLegal brandId={arrival.current.brand} /></footer>;
+	// An element, not a component made in the render: a new component type on every render (typing, the countdown)
+	// unmounted the footer, so its legal links went back to empty for a moment and a legal window opened from it closed.
+	const foot = <footer className="tf-foot muted">{T.footer(new Date().getFullYear(), provider?.name ?? (s?.brand.name ?? 'Atlas Wings'))}<FooterLegal brandId={arrival.current.brand} /></footer>;
 	// ---------------- screens ----------------
 	const brand = s?.brand.name ?? 'Atlas Wings';
 	// Owner, 26 Dec: while the form loads, only a small spinner in the accent, in the middle of the page (no header or
@@ -818,7 +820,7 @@ export default function TransferApp() {
 						{load.status === 'error' ? <button type="button" className="btn-main" onClick={() => location.reload()}>{T.tryAgain}</button> : waLink && <a className="btn-main" href={waLink} target="_blank" rel="noreferrer"><Ic n="Whatsapp" size={16} />{T.writeWa}</a>}
 					</main>
 				)}
-				<Foot />
+				{foot}
 			</div>
 		);
 	}
@@ -841,7 +843,8 @@ export default function TransferApp() {
 	const near = S.serviceArea[0] ? { lat: S.serviceArea[0].lat, lng: S.serviceArea[0].lng, radiusKm: S.serviceArea[0].radiusKm } : null;
 	const pt = (p: PlaceValue | null) => (pinned(p) ? { lat: p!.lat!, lng: p!.lng! } : null);
 
-	const Route = ({ big }: { big?: boolean }) => (
+	// A plain function (called, not mounted as a component), for the same reason as `foot`.
+	const route = (big?: boolean) => (
 		<div className="sum-route">
 			{(['from', 'to'] as const).map((k, i) => {
 				const p = trip[k];
@@ -1257,7 +1260,7 @@ export default function TransferApp() {
 				</div>}
 				<div className="sum-top">
 					<span className="sum-k"><Ic n={typeMeta[2]} size={12.5} />{typeMeta[1]()} · {trip.round ? T.roundTrip : T.oneWay}</span>
-					<Route />
+					{route()}
 				</div>
 				<div className="sum-b">
 					<ul className="ilines">
@@ -1313,7 +1316,7 @@ export default function TransferApp() {
 					<div className="ref"><small>{T.yourRef}</small><b className="mono">{back.ref}</b></div>
 					<button type="button" className="btn-ghost2" onClick={() => { setSent(null); setBack(null); setStep(1); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookTransfer}</button>
 				</main>
-				<Foot />
+				{foot}
 			</div>
 		);
 	}
@@ -1335,7 +1338,7 @@ export default function TransferApp() {
 						<div className="ref"><small>{T.yourRef}</small><b className="mono">{sent.reference}</b></div>
 						{paid === 'failed' && <button type="button" className="btn-main" onClick={() => { setBack(null); setSent(null); setStep(savedPay ? 3 : 1); try { sessionStorage.removeItem(PAY_KEY); sessionStorage.removeItem(DONE_KEY); } catch { /* ignore */ } }}><Ic n="ArrowLeft" v="Linear" size={16} />{T.tryAgain}</button>}
 					</main>
-					<Foot />
+					{foot}
 				</div>
 			);
 		}
@@ -1359,7 +1362,7 @@ export default function TransferApp() {
 					</div>
 					{/* Owner, 30 Dec: the booking form's final page: the summary card with the total, then "What's next" in a grey box. */}
 					<div className="d-card">
-						<Route big />
+						{route(true)}
 						<ul className="ilines">
 							<li><Ic n="Calendar" size={14.5} />{trip.date && dayText(trip.date)} · {trip.time}{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
 							{trip.round && trip.retDate && <li><Ic n="ArrowSwapHorizontal" size={14.5} />{T.ret} {dayText(trip.retDate)} · {trip.retTime}</li>}
@@ -1372,7 +1375,7 @@ export default function TransferApp() {
 					<div className="d-next"><b>{T.whatNext}</b><ol><li>{T.next1}</li><li>{T.next2}</li><li>{T.next3(atAirport)}</li></ol></div>
 					<button type="button" className="btn-ghost2" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setCarTried(false); preselected.current = false; setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookAnother}</button>
 				</main>
-				<Foot />
+				{foot}
 			</div>
 		);
 	}
@@ -1414,7 +1417,7 @@ export default function TransferApp() {
 				</>
 			)}
 			{pop && <div className="pop-bd" onClick={() => setPop('')} />}
-			<Foot />
+			{foot}
 		</div>
 	);
 }
