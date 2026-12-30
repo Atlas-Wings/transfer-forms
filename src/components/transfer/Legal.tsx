@@ -7,14 +7,16 @@ import { calmTitle, cleanLegalHtml, footerPages, getLegalList, getLegalPage, leg
 import { Ic } from './Icon';
 import { T } from '../../config/copy';
 
-export function LegalLine({ brandName, brandId, paying }: { brandName: string; brandId: string | null; paying: boolean }) {
+// Owner, 30 Dec (step-3-same): the booking form's words: always "By sending"; the end of step 3 adds the request
+// sentence when nothing is paid now (request), the receipt never.
+export function LegalLine({ brandName, brandId, request }: { brandName: string; brandId: string | null; request?: boolean }) {
 	const [pages, setPages] = useState<ReturnType<typeof pickLegal> | null>(null);
 	const [open, setOpen] = useState<LegalRef | null>(null);
 	useEffect(() => { let live = true; void getLegalList(brandId).then((l) => { if (live) setPages(pickLegal(l)); }); return () => { live = false; }; }, [brandId]);
 	const link = (ref: LegalRef | null | undefined, text: string) => (ref ? <button type="button" className="legal-l" onClick={() => setOpen(ref)}>{text}</button> : <span>{text}</span>);
 	return (
 		<small className="legal">
-			{T.agreePre(paying)}{link(pages?.terms, T.terms)}{T.agreeMid}{link(pages?.privacy, T.privacy)}{T.agreePost(brandName)}
+			{T.agreePre}{link(pages?.terms, T.terms)}{T.agreeMid}{link(pages?.privacy, T.privacy)}{T.agreePost(brandName)}{request && T.agreeRequest}
 			{open && <LegalModal page={open} brandId={brandId} onClose={() => setOpen(null)} />}
 		</small>
 	);

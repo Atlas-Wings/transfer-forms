@@ -975,3 +975,19 @@ html[dir=rtl] .hold .hold-end > .hold-info .hold-pop { right: auto; left: 0; }
 /* No empty scrollbar strip on a message page (it put the message off the screen's centre); the last line has no gap. */
 html:has(.tf-msg) { scrollbar-gutter: auto; }
 .tf-msg > .msg-page > :last-child { margin-bottom: 0; }
+/* Owner, 30 Dec (step-3-same): "Your details" as the booking form's step 3: label 14.5 semibold, one-line help (cut with
+   … and a tooltip), field 50.5 high, 18 between the fields, grey placeholders, the green WhatsApp mark before the phone
+   help. Phone: one column, 16 apart, 48.5 high, label 13.5, the help wraps. Only this block. */
+.tf .det .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(18 * var(--u)); }
+.tf .det .f { min-width: 0; }
+.tf .det .f > label { font-size: calc(14.5 * var(--u)); font-weight: 600; min-width: 0; }
+.tf .det .f > label small { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf .det .in { height: calc(50.5 * var(--u)); }
+.tf .det input::placeholder { color: var(--faint); opacity: 1; }
+.tf .det .wa-i { display: inline-block; vertical-align: -1.5px; margin-inline-end: calc(3.5 * var(--u)); color: #16a34a; }
+@media (max-width: 767px) {
+	.tf .det .grid { grid-template-columns: minmax(0, 1fr); gap: calc(16 * var(--u)); }
+	.tf .det .in { height: calc(48.5 * var(--u)); } .tf .det .f > label { font-size: calc(13.5 * var(--u)); }
+	.tf .det .f > label small { white-space: normal; }
+	.tf .det-h { padding-top: calc(25 * var(--u)); } .tf .det-h h2 { font-size: calc(18 * var(--u)); margin-bottom: calc(11 * var(--u)); }
+}

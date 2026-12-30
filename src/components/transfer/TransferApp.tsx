@@ -1101,7 +1101,7 @@ export default function TransferApp() {
 	const sendBtn = () => (
 		<button type="button" className="btn-main" onClick={() => void send()} disabled={sending || payBlocked}>
 			{sending ? <span className="spin sm" /> : <Ic n={pay ? 'Lock1' : 'Send2'} size={16} />}
-			{sending ? (pay ? T.openingPay : T.sending) : pay && amountNow != null ? T.pay(eur(amountNow)) : `${T.sendRequest} · ${total != null ? eur(total) : ''}`}
+			{sending ? (pay ? T.openingPay : T.sending) : pay && amountNow != null ? T.pay(amountNow >= payNow!.full, eur(amountNow)) : `${T.sendRequest} · ${total != null ? eur(total) : ''}`}
 		</button>
 	);
 
@@ -1115,25 +1115,26 @@ export default function TransferApp() {
 					<span className="two"><b>{T.payCancelledTitle}</b><small className="muted">{T.payCancelledText}</small></span>
 				</div>
 			)}
-			<div className="sec-b first"><h2>{T.yourDetails}</h2><p className="sub">{T.yourDetailsSub}</p></div>
+			{/* Owner, 30 Dec (step-3-same): the booking form's step 3: its labels, help lines, placeholders and sizes. */}
+			<div className="sec-b first det-h"><h2>{T.yourDetails}</h2><p className="sub">{T.yourDetailsSub}</p></div>
 			<section className="card det">
 				<div className="grid">
 					<div className={`f${bad3('name') ? ' bad' : ''}`}>
-						<label htmlFor="tf-name">{T.fullName}<small>{T.fullNameSub}</small></label>
-						<input id="tf-name" className="in" value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} autoComplete="name" maxLength={120} aria-invalid={!!bad3('name')} />
+						<label htmlFor="tf-name">{T.fullName}<small title={T.fullNameSub}>{T.fullNameSub}</small></label>
+						<input id="tf-name" className="in" placeholder={T.fullNamePh} title={who.name || undefined} value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} autoComplete="name" maxLength={120} aria-invalid={!!bad3('name')} />
 						{bad3('name') && <Err>{bad3('name')}</Err>}
 					</div>
 					<div className={`f${bad3('phone') ? ' bad' : ''}`}>
-						<label htmlFor="tf-phone">{T.phone}<small>{T.phoneSub}</small></label>
+						<label htmlFor="tf-phone">{T.phone}<small title={T.phoneSub}><Ic n="Whatsapp" size={12} className="wa-i" />{T.phoneSub}</small></label>
 						<div className="in pre">
 							<CountrySelect value={who.country} onChange={(c) => setWho({ ...who, country: c })} />
-							<input id="tf-phone" value={who.number} onChange={(e) => setWho({ ...who, number: e.target.value.replace(/[^\d ()-]/g, '').slice(0, 20) })} inputMode="tel" autoComplete="tel-national" aria-invalid={!!bad3('phone')} />
+							<input id="tf-phone" placeholder={T.phonePh} value={who.number} onChange={(e) => setWho({ ...who, number: e.target.value.replace(/[^\d ()-]/g, '').slice(0, 20) })} inputMode="tel" autoComplete="tel-national" aria-invalid={!!bad3('phone')} />
 						</div>
 						{bad3('phone') && <Err>{bad3('phone')}</Err>}
 					</div>
 					<div className={`f${bad3('email') ? ' bad' : ''}`}>
-						<label htmlFor="tf-email">{T.email}<small>{T.emailSub}</small></label>
-						<input id="tf-email" className="in" type="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} autoComplete="email" maxLength={200} aria-invalid={!!bad3('email')} />
+						<label htmlFor="tf-email">{T.email}<small title={T.emailSub}>{T.emailSub}</small></label>
+						<input id="tf-email" className="in" type="email" placeholder={T.emailPh} title={who.email || undefined} value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} autoComplete="email" maxLength={200} aria-invalid={!!bad3('email')} />
 						{bad3('email') && <Err>{bad3('email')}</Err>}
 					</div>
 					<div className="f">
@@ -1210,16 +1211,12 @@ export default function TransferApp() {
 					<span className="two"><b>{T.nothingNow}</b><small className="muted">{T.nothingNowText}</small></span>
 				</section>
 			)}
-			{!phone && (
-				<>
-					<section className="sec-b end" id="s-send">
-						<LegalLine brandName={brand} brandId={arrival.current.brand} paying={pay} />
-						{sendErr && <Err>{sendErr}</Err>}
-					</section>
-					{backBar(2, sendBtn())}
-				</>
-			)}
-			{phone && sendErr && <Err>{sendErr}</Err>}
+			{/* As the booking form: the legal line ends step 3 on a phone too (the buttons are in the phone bar there). */}
+			<section className="sec-b end" id="s-send">
+				<LegalLine brandName={brand} brandId={arrival.current.brand} request={!pay} />
+				{sendErr && <Err>{sendErr}</Err>}
+			</section>
+			{!phone && backBar(2, sendBtn())}
 		</>
 	);
 
@@ -1285,7 +1282,7 @@ export default function TransferApp() {
 					{!phone && step === 3 && sendBtn()}
 					{/* Owner, 30 Dec (the booking form's receipt): free cancellation under the button, then the terms line. */}
 					{freeText && <span className="free"><Ic n="ShieldTick" v="Bold" size={14.5} />{T.freeCancel} <span>{freeText}</span></span>}
-					<LegalLine brandName={brand} brandId={arrival.current.brand} paying={pay && step === 3} />
+					<LegalLine brandName={brand} brandId={arrival.current.brand} />
 				</div>
 			</aside>
 		</div>
@@ -1387,7 +1384,7 @@ export default function TransferApp() {
 					{holdLine(true)}
 					<span className="two"><small>{step === 1 ? (golfPrice != null ? T.fixedPrice : T.fromPrice) : T.total}</small><b className="num">{step === 1 && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b><button type="button" className="vd" onClick={() => setSheet(true)} aria-haspopup="dialog">{T.viewDetails}<Ic n="ArrowUp2" size={11.5} v="Linear" /></button></span>
 					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 3 && payBlocked)}>
-						{step === 1 ? T.chooseCar : step === 2 ? T.nextDetails : sending ? (pay ? T.opening : T.sending) : pay && amountNow != null ? T.pay(eur(amountNow)) : T.sendRequest}
+						{step === 1 ? T.chooseCar : step === 2 ? T.nextDetails : sending ? (pay ? T.opening : T.sending) : pay && amountNow != null ? T.pay(amountNow >= payNow!.full, eur(amountNow)) : T.sendRequest}
 						{step === 3 ? <Ic n={pay ? 'Lock1' : 'Send2'} size={16} /> : <Ic n="ArrowRight2" size={14.5} />}
 					</button>
 				</div>
