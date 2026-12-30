@@ -836,3 +836,8 @@ label.pr { cursor: pointer; } .pr.on { background: var(--brand-soft); } .pr.on .
 html[dir=rtl] :is(.ph1 h1, .sum-n) { unicode-bidi: plaintext; }
 @media (max-width: 767px) { .ph1 h1 { font-size: calc(22 * var(--u)); margin: calc(3.5 * var(--u)) 0 0; } }
 /* the column's gap spaces the title from the info line and "Your trip" (no margin of its own below) */
+/* Owner, 30 Dec: the car rows have the option ticket's corners (follow Corners); nothing else changes. The line
+   between two rows is drawn on its own (a border-top on a rounded row would bend at its ends), same place and colour. */
+.tf .carc, .tf .carc.on { position: relative; border-radius: calc(14.5 * var(--u) * var(--rk)); }
+.tf .carc + .carc { border-top: 0; margin-top: 1px; }
+.tf .carc + .carc::after { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--line); pointer-events: none; }
