@@ -1,6 +1,6 @@
 // The transfer form's own interface text (owner, 26 Dec: moved here from the components so it can be translated).
-// English here; French, Spanish and Arabic in ./i18n (AI translation, to be checked). The brand's own texts (intro,
-// info box, thank-you text, product names, car and extra names) come from the back office and are not translated.
+// English here; French, Spanish and Arabic in ./i18n (AI translation, to be checked). The product's own texts (info box,
+// product names, car and extra names) come from the back office and are not translated; the hub's old texts are not used.
 // The globe in the header switches the language at once (T reads the current one).
 import { AR } from './i18n/ar';
 import { ES } from './i18n/es';

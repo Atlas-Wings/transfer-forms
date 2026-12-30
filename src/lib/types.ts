@@ -48,15 +48,9 @@ export interface TransferSettings {
 	rules: { flightRequiredForAirportPickup: boolean; freeCancellationHours: number | null };
 	/** Batch 11: online payment (effective rule). Left out / available false = "Send request", as before. */
 	payment?: PaymentRule | null;
-	texts: {
-		intro: string;
-		infoBox: string;
-		thankYou: string;
-		termsUrl: string | null;
-		/** The step-1 trust line (Settings › Texts, max 200), items split on "·":
-		 *  "Fixed price · Free cancellation · Meet & greet · Licensed drivers". Empty = only what the data proves. */
-		trustLine?: string;
-	};
+	/** Owner, 30 Dec: the hub's old texts (intro, thank-you, trust line, terms link) are gone: the form never shows them,
+	 *  even when the live settings still hold some (the form's own translated words are used). Kept only as a shape. */
+	texts?: Record<string, unknown>;
 }
 
 export interface PaymentRule {

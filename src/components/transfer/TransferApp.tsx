@@ -965,7 +965,7 @@ export default function TransferApp() {
 			{product ? <div className="ph1"><h1 title={product.name}>{product.name}</h1></div> : (
 				<div className="hero">
 					<h1>{T.heroTitle}</h1>
-					<p>{S.texts.intro || T.heroText}</p>
+					<p>{T.heroText}</p>{/* owner, 30 Dec: never the hub's old intro text */}
 				</div>
 			)}
 			{/* Owner, 26 Dec: the info line is the product's own (none without a product), shown as written. */}
@@ -1351,7 +1351,7 @@ export default function TransferApp() {
 					<p>
 						{booked
 							? T.thanksPaid(first ?? '', paidAmount != null ? eur(paidAmount) : null)
-							: S.texts.thankYou || T.thanksReq(first ?? '')}
+							: T.thanksReq(first ?? '')}
 					</p>
 					<div className="ref">
 						<small>{T.yourRef}</small><b className="mono">{sent.reference}</b>{sent.returnReference && <><small>{T.ret}</small><b className="mono">{sent.returnReference}</b></>}

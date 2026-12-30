@@ -46,7 +46,8 @@ const SETTINGS: TransferSettings = {
 		{ id: 'ex-wait', name: 'Waiting time (15 min)', price: 5, maxQuantity: 8 },
 	],
 	rules: { flightRequiredForAirportPickup: true, freeCancellationHours: 24 },
-	texts: { intro: '', infoBox: '', thankYou: '', termsUrl: 'https://atlaswings.ma/legal/terms', trustLine: 'Fixed price · Free cancellation · Meet & greet · Licensed drivers' },
+	// Owner, 30 Dec: old hub texts the live settings may still hold; the form must show none of them (checks look for aaaa).
+	texts: { intro: 'aaaa', infoBox: 'aaaa', thankYou: 'aaaa', termsUrl: 'https://aaaa.example/terms', trustLine: 'aaaa' },
 };
 // Fares per class: base + km × perKm, at least the minimum (example values).
 const FARES: Record<string, { base: number; perKm: number; min: number }> = {
@@ -80,7 +81,7 @@ export function mockFormOff(onLoad = false, holdToken: string | null = null): Fo
 	if (m === 'hold' && (onLoad || !offHoldMade || mockHoldLive(holdToken))) return null;
 	if (m !== '1' && m !== 'hold' && !(m === 'later' && offLoaded && !onLoad)) return null;
 	const brand = new URLSearchParams(location.search).get('aw_brand');
-	return { brand: { id: brand, name: (brand && MOCK_BRANDS[brand]) || 'Atlas Wings', logoUrl: null }, appearance: null, languages: ['en', 'fr', 'es', 'ar'], helpWhatsapp: new URLSearchParams(location.search).get('mock_wa') === '0' ? null : '212600000000' };
+	return { brand: { id: brand, name: (brand && MOCK_BRANDS[brand]) || 'Atlas Wings', logoUrl: null }, appearance: null, ...{ offMessage: 'aaaa' } /* an old hub text: never shown */, languages: ['en', 'fr', 'es', 'ar'], helpWhatsapp: new URLSearchParams(location.search).get('mock_wa') === '0' ? null : '212600000000' };
 }
 export async function mockSettings(brand: string | null = null): Promise<LoadResult> {
 	await wait(350);
