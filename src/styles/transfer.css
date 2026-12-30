@@ -1006,3 +1006,11 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 .pay-logo.paypal { width: calc(67.3 * var(--u)); height: calc(19 * var(--u)); }
 .pm-r.dis .pay-logo { opacity: .45; }
 .tf .paym-c { align-items: center; }
+/* Owner, 30 Dec (same header): the booking form's placement (.stp-wrap): a box filling the space between the brand and
+   the right part, the steps centred in it. The phone row under the header already sits as the booking form's. */
+.s1-wrap { flex: 1; display: flex; justify-content: center; min-width: max-content; }
+/* Long brand or provider names never run under the steps: the brand block gives way and cuts them with … (tooltips). */
+.top-in > .lk { min-width: 0; } .lk > .two { min-width: 0; } .tf .brand small.lk-by { min-width: 0; } .lk-by b { min-width: 0; white-space: nowrap; }
+.lk-n { max-width: min(calc(240 * var(--u)), 100%); }
+.s1-wrap .s1 { margin: 0; }
+.s1-wrap + .top-r { margin-left: 0; margin-right: 0; }

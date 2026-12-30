@@ -204,7 +204,9 @@ function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null, b
 				{/* Owner, 30 Dec (the booking form's header): on the phone, steps 2–3 start with a back arrow. */}
 				{phone && onBack && <button type="button" className="tb-ic" onClick={onBack} aria-label={T.back}><Ic n="ArrowLeft" v="Linear" size={18} /></button>}
 				<Lockup brand={brand} provider={provider} brandId={brandId} logoUrl={logoUrl} />
-				{!phone && step && <Steps s={step} onGo={onGo} />}
+				{/* Owner, 30 Dec (same header): as the booking form's .stp-wrap, the steps take all the space between the brand
+				    and the right part and sit in its middle, at every width. */}
+				{!phone && step && <div className="s1-wrap"><Steps s={step} onGo={onGo} /></div>}
 				<span className="top-r">
 					{lang && <LangButton value={lang.value} onChange={lang.onChange} />}
 					{waLink && <a className="help" href={waLink} target="_blank" rel="noreferrer" aria-label={T.helpAria}><Ic n="Whatsapp" size={15.5} />{!phone && T.help}</a>}

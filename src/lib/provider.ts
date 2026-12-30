@@ -25,7 +25,9 @@ export function getProvider(): Promise<Provider | null> {
 	if (USE_MOCK) {
 		// Dev only: the mock has no workspace logo; ?mock_lion=<url> shows one (the PNG is never bundled).
 		const lion = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('mock_lion');
-		return Promise.resolve({ name: 'Atlas Wings', logoUrl: lion && /^https?:\/\//.test(lion) ? lion : null });
+		// ?mock_provider=<name>: a longer company name, for header checks.
+		const pn = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('mock_provider');
+		return Promise.resolve({ name: pn?.trim().slice(0, 60) || 'Atlas Wings', logoUrl: lion && /^https?:\/\//.test(lion) ? lion : null });
 	}
 	cache ??= fetch(`${API}/api/public/workspace`, { credentials: 'omit', headers: { Accept: 'application/json' } })
 		.then((r) => (r.ok ? r.json() : null))
