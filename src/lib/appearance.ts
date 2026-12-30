@@ -23,9 +23,13 @@ export type CornersKey = 'sharp' | 'soft' | 'round';
 export type BgKey = 'white' | 'warm' | 'grey';
 /** Owner, 30 Dec: carPanel = the panel behind every car image, "#rrggbb"; null = the accent (the look as it was).
  *  Put on <html> as --car-panel; the CSS uses var(--car-panel, var(--accent)). No text sits on it: any colour. */
-export interface Look { accent: string; size: SizeKey; font: FontKey; header: HeaderKey; corners: CornersKey; background: BgKey | null; carPanel: string | null }
+/** Owner, 30 Dec: accentText = the colour of text and icons ON the accent (buttons, chosen days, ticks): "white" (default,
+ *  also when missing or unknown) or "dark" (#1d1d1f). Put on <html> as --on-accent. The accent used as text on white stays. */
+export type AccentTextKey = 'white' | 'dark';
+export const ON_ACCENT: Record<AccentTextKey, string> = { white: '#fff', dark: '#1d1d1f' };
+export interface Look { accent: string; size: SizeKey; font: FontKey; header: HeaderKey; corners: CornersKey; background: BgKey | null; carPanel: string | null; accentText: AccentTextKey }
 
-export const DEFAULT_LOOK: Look = { accent: '#008768', size: 90, font: 'jakarta', header: 'logo_name', corners: 'soft', background: null, carPanel: null };
+export const DEFAULT_LOOK: Look = { accent: '#008768', size: 90, font: 'jakarta', header: 'logo_name', corners: 'soft', background: null, carPanel: null, accentText: 'white' };
 const CORNERS: readonly string[] = ['sharp', 'soft', 'round'];
 const BGS: readonly string[] = ['white', 'warm', 'grey'];
 /** The CSS family of each font (the @fontsource names). */
@@ -57,7 +61,7 @@ const isSize = (n: unknown): n is SizeKey => typeof n === 'number' && Number.isI
 
 /** The server's appearance (or anything): each part checked, a bad or missing part = its default. */
 export function parseLook(raw: unknown): Look {
-	const a = (raw ?? {}) as { accent?: unknown; size?: unknown; font?: unknown; header?: unknown; corners?: unknown; background?: unknown; carPanel?: unknown };
+	const a = (raw ?? {}) as { accent?: unknown; size?: unknown; font?: unknown; header?: unknown; corners?: unknown; background?: unknown; carPanel?: unknown; accentText?: unknown };
 	const size = typeof a.size === 'string' ? Number(a.size) : a.size;
 	return {
 		accent: typeof a.accent === 'string' && HEX.test(a.accent) ? a.accent.toLowerCase() : DEFAULT_LOOK.accent,
@@ -67,6 +71,7 @@ export function parseLook(raw: unknown): Look {
 		corners: typeof a.corners === 'string' && CORNERS.includes(a.corners) ? (a.corners as CornersKey) : 'soft',
 		background: typeof a.background === 'string' && BGS.includes(a.background) ? (a.background as BgKey) : null,
 		carPanel: typeof a.carPanel === 'string' && HEX.test(a.carPanel) ? a.carPanel.toLowerCase() : null, // unknown → the accent
+		accentText: a.accentText === 'dark' ? 'dark' : 'white', // missing or unknown → white
 	};
 }
 
@@ -76,7 +81,7 @@ export function devLook(): Partial<Look> {
 	if (!import.meta.env.DEV || typeof location === 'undefined') return {};
 	const q = new URLSearchParams(location.search);
 	const p = parseLook({ accent: q.get('mock_accent'), size: q.get('mock_size'), font: q.get('mock_font') });
-	return { ...(q.get('mock_accent') && HEX.test(q.get('mock_accent')!) ? { accent: p.accent } : {}), ...(q.has('mock_size') && isSize(Number(q.get('mock_size'))) ? { size: p.size } : {}), ...(isFont(q.get('mock_font')) ? { font: p.font } : {}), ...(q.get('mock_header') === 'logo_only' || q.get('mock_header') === 'logo_name' ? { header: q.get('mock_header') as HeaderKey } : {}), ...(CORNERS.includes(q.get('mock_corners') ?? '') ? { corners: q.get('mock_corners') as CornersKey } : {}), ...(BGS.includes(q.get('mock_bg') ?? '') ? { background: q.get('mock_bg') as BgKey } : {}), ...(HEX.test(q.get('mock_car_panel') ?? '') ? { carPanel: q.get('mock_car_panel')!.toLowerCase() } : q.get('mock_car_panel') === 'none' ? { carPanel: null } : {}) };
+	return { ...(q.get('mock_accent') && HEX.test(q.get('mock_accent')!) ? { accent: p.accent } : {}), ...(q.has('mock_size') && isSize(Number(q.get('mock_size'))) ? { size: p.size } : {}), ...(isFont(q.get('mock_font')) ? { font: p.font } : {}), ...(q.get('mock_header') === 'logo_only' || q.get('mock_header') === 'logo_name' ? { header: q.get('mock_header') as HeaderKey } : {}), ...(CORNERS.includes(q.get('mock_corners') ?? '') ? { corners: q.get('mock_corners') as CornersKey } : {}), ...(BGS.includes(q.get('mock_bg') ?? '') ? { background: q.get('mock_bg') as BgKey } : {}), ...(HEX.test(q.get('mock_car_panel') ?? '') ? { carPanel: q.get('mock_car_panel')!.toLowerCase() } : q.get('mock_car_panel') === 'none' ? { carPanel: null } : {}), ...(q.get('mock_accent_text') === 'dark' || q.get('mock_accent_text') === 'white' ? { accentText: q.get('mock_accent_text') as AccentTextKey } : {}) };
 }
 
 /** Puts the look on <html> (--accent, --s, --font) and keeps it for the next visit of this brand. */
@@ -91,6 +96,7 @@ export function applyLook(look: Look, brandKey?: string | null): void {
 	h.dataset.corners = look.corners;
 	if (look.background) h.dataset.bg = look.background; else delete h.dataset.bg;
 	if (look.carPanel) r.setProperty('--car-panel', look.carPanel); else r.removeProperty('--car-panel');
+	r.setProperty('--on-accent', ON_ACCENT[look.accentText]);
 	// The brand's own key, and "_" = the last look seen (a link without aw_brand).
 	try { const v = JSON.stringify(look); if (brandKey) localStorage.setItem(LOOK_KEY + brandKey, v); localStorage.setItem(LOOK_KEY + '_', v); } catch { /* storage blocked */ }
 }
@@ -101,7 +107,7 @@ export function currentLook(): Look {
 	const cs = getComputedStyle(document.documentElement);
 	const s = Number(cs.getPropertyValue('--s').trim());
 	const font = (Object.keys(FONTS) as FontKey[]).find((k) => FONTS[k] === cs.getPropertyValue('--font').trim().replace(/"/g, "'"));
-	return parseLook({ accent: cs.getPropertyValue('--accent').trim(), size: Number.isFinite(s) ? Math.round(s * 100) : 90, font, header: document.documentElement.dataset.header, corners: document.documentElement.dataset.corners, background: document.documentElement.dataset.bg, carPanel: document.documentElement.style.getPropertyValue('--car-panel').trim() });
+	return parseLook({ accent: cs.getPropertyValue('--accent').trim(), size: Number.isFinite(s) ? Math.round(s * 100) : 90, font, header: document.documentElement.dataset.header, corners: document.documentElement.dataset.corners, background: document.documentElement.dataset.bg, carPanel: document.documentElement.style.getPropertyValue('--car-panel').trim(), accentText: cs.getPropertyValue('--on-accent').trim() === ON_ACCENT.dark ? 'dark' : 'white' });
 }
 
 // Owner, 26 Dec: the card fields' look (as the booking form's, lib/appearance.ts there).

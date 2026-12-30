@@ -23,17 +23,18 @@ import cairoAr from '@fontsource-variable/cairo/files/cairo-arabic-wght-normal.w
 		<meta name="color-scheme" content="light only" />
 		<meta name="theme-color" content="#ffffff" />
 		<!-- Batch 16c: the brand's look (accent, size, font: transfer settings → appearance) before the first paint, from
-		     this browser's last visit (lib/appearance.ts keeps it); dev: ?mock_accent / mock_size / mock_font / mock_header / mock_corners / mock_bg / mock_car_panel. -->
+		     this browser's last visit (lib/appearance.ts keeps it); dev: ?mock_accent / mock_size / mock_font / mock_header / mock_corners / mock_bg / mock_car_panel / mock_accent_text. -->
 		<script is:inline define:vars={{ dev: import.meta.env.DEV, cairoAr }}>
 			try {
 				var q = new URLSearchParams(location.search), F = { jakarta: "'Plus Jakarta Sans Variable'", inter: "'Inter Variable'", 'dm-sans': "'DM Sans Variable'", manrope: "'Manrope Variable'", poppins: "'Poppins'", outfit: "'Outfit Variable'", figtree: "'Figtree Variable'", montserrat: "'Montserrat Variable'", 'work-sans': "'Work Sans Variable'", 'source-sans-3': "'Source Sans 3 Variable'", lexend: "'Lexend Variable'", nunito: "'Nunito Variable'", quicksand: "'Quicksand Variable'", rubik: "'Rubik Variable'", lora: "'Lora Variable'", playfair: "'Playfair Display Variable'" };
 				var b = q.get('aw_brand'), raw = (b && localStorage.getItem('aw-look:' + b)) || localStorage.getItem('aw-look:_'), l = raw ? JSON.parse(raw) : {};
-				if (dev) { if (q.get('mock_accent')) l.accent = q.get('mock_accent'); if (q.get('mock_size')) l.size = +q.get('mock_size'); if (q.get('mock_font')) l.font = q.get('mock_font'); if (q.get('mock_header')) l.header = q.get('mock_header'); if (q.get('mock_corners')) l.corners = q.get('mock_corners'); if (q.get('mock_bg')) l.background = q.get('mock_bg'); if (q.get('mock_car_panel')) l.carPanel = q.get('mock_car_panel'); }
+				if (dev) { if (q.get('mock_accent')) l.accent = q.get('mock_accent'); if (q.get('mock_size')) l.size = +q.get('mock_size'); if (q.get('mock_font')) l.font = q.get('mock_font'); if (q.get('mock_header')) l.header = q.get('mock_header'); if (q.get('mock_corners')) l.corners = q.get('mock_corners'); if (q.get('mock_bg')) l.background = q.get('mock_bg'); if (q.get('mock_car_panel')) l.carPanel = q.get('mock_car_panel'); if (q.get('mock_accent_text')) l.accentText = q.get('mock_accent_text'); }
 				var r = document.documentElement.style;
 				if (/^#[0-9a-fA-F]{6}$/.test(l.accent || '')) r.setProperty('--accent', l.accent);
 				if (typeof l.size === 'number' && l.size >= 50 && l.size <= 150 && l.size % 5 === 0) r.setProperty('--s', String(l.size / 100));
 				if (F[l.font]) r.setProperty('--font', F[l.font]);
 				if (/^#[0-9a-fA-F]{6}$/.test(l.carPanel || '')) r.setProperty('--car-panel', l.carPanel); // owner, 30 Dec: the car panel (null = the accent)
+				r.setProperty('--on-accent', l.accentText === 'dark' ? '#1d1d1f' : '#fff'); // owner, 30 Dec: text and icons on the accent (white by default)
 				var h = document.documentElement;
 				h.setAttribute('data-header', l.header === 'logo_only' ? 'logo_only' : 'logo_name');
 				h.setAttribute('data-corners', /^(sharp|soft|round)$/.test(l.corners || '') ? l.corners : 'soft');

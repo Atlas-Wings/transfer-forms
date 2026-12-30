@@ -12,7 +12,7 @@ function Rosette({ className = 'lk-vb' }: { className?: string }) {
 	return (
 		<svg className={className} viewBox="0 0 24 24" aria-hidden>
 			<polygon points="12,1.4 14.33,3.31 17.3,2.82 18.36,5.64 21.18,6.7 20.69,9.67 22.6,12 20.69,14.33 21.18,17.3 18.36,18.36 17.3,21.18 14.33,20.69 12,22.6 9.67,20.69 6.7,21.18 5.64,18.36 2.82,17.3 3.31,14.33 1.4,12 3.31,9.67 2.82,6.7 5.64,5.64 6.7,2.82 9.67,3.31" fill="var(--accent)" stroke="var(--accent)" strokeWidth="2.2" strokeLinejoin="round" />
-			<path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+			<path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="var(--on-accent)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
 		</svg>
 	);
 }
