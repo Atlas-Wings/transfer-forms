@@ -13,7 +13,7 @@ const API = (import.meta.env.PUBLIC_BACKOFFICE_API_URL ?? '').replace(/\/$/, '')
 const q = (brand: string | null) => (brand ? `?brand=${encodeURIComponent(brand)}` : '');
 
 // Titles typed in capitals, as the live pages (owner, 30 Dec: the footer must not shout them); one page of another kind.
-const MOCK_LIST: LegalRef[] = [{ title: 'CANCELLATION & REFUND POLICY', slug: 'cancellation-policy', kind: 'CANCELLATION' }, { title: 'LEGAL NOTICE', slug: 'legal-notice', kind: 'LEGAL_NOTICE' }, { title: 'PRIVACY & COOKIE POLICY', slug: 'privacy-policy', kind: 'PRIVACY' }, { title: 'TERMS & CONDITIONS', slug: 'terms-and-conditions', kind: 'TERMS' }, { title: 'COOKIE SETTINGS', slug: 'cookie-settings', kind: 'OTHER' }];
+const MOCK_LIST: LegalRef[] = [{ title: 'CANCELLATION & REFUND POLICY', slug: 'cancellation-policy', kind: 'CANCELLATION' }, { title: 'LEGAL NOTICE', slug: 'legal-notice', kind: 'LEGAL_NOTICE' }, { title: 'PRIVACY & COOKIE POLICY', slug: 'privacy-policy', kind: 'PRIVACY' }, { title: 'TERMS & CONDITIONS', slug: 'terms-and-conditions', kind: 'TERMS' }, { title: 'COOKIE SETTINGS', slug: 'cookie-settings', kind: 'COOKIES' }];
 const mockPage = (slug: string): LegalPage | null => slug === 'terms-and-conditions'
 	? { title: 'Terms and Conditions', html: '<h2>1. Your booking</h2><p>A booking is confirmed when you receive our email with your reference. Prices are per booking and include the taxes shown.</p><h2>2. Free cancellation</h2><p>You can cancel for free up to the time shown on your booking. After that, the deposit is kept.</p><ul><li>Changes depend on availability.</li><li>Pickup times are confirmed the day before.</li></ul><h2>3. Contact</h2><p>Questions? Write to <a href="mailto:hello@example.com">hello@example.com</a>.</p>' }
 	: slug === 'privacy-policy'
@@ -76,7 +76,8 @@ export function cleanLegalHtml(html: string): string {
 
 /** Owner, 30 Dec: the footer lists every published page: Terms, Privacy, Cancellation, Legal Notice, then the others
  *  (by title). A page without a kind is placed by its slug or title. */
-export const LEGAL_ORDER = ['TERMS', 'PRIVACY', 'CANCELLATION', 'LEGAL_NOTICE'] as const;
+// Owner, 30 Dec: COOKIES (the server's kind for the cookie page) gets a translated short name too, after the others.
+export const LEGAL_ORDER = ['TERMS', 'PRIVACY', 'CANCELLATION', 'LEGAL_NOTICE', 'COOKIES'] as const;
 export type LegalKind = (typeof LEGAL_ORDER)[number];
 export function legalKind(x: LegalRef): LegalKind | null {
 	if (x.kind && (LEGAL_ORDER as readonly string[]).includes(x.kind)) return x.kind as LegalKind;
@@ -86,6 +87,7 @@ export function legalKind(x: LegalRef): LegalKind | null {
 	if (p.privacy) return 'PRIVACY';
 	if (/cancel|annul|refund|rembours/i.test(`${x.slug} ${x.title}`)) return 'CANCELLATION';
 	if (/legal-notice|mentions|imprint|notice/i.test(`${x.slug} ${x.title}`)) return 'LEGAL_NOTICE';
+	if (/cookie/i.test(`${x.slug} ${x.title}`)) return 'COOKIES';
 	return null;
 }
 export function footerPages(list: LegalRef[]): { ref: LegalRef; kind: LegalKind | null }[] {

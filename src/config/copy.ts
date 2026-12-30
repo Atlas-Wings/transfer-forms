@@ -390,7 +390,7 @@ export const EN = {
 	agreeRequest: ' This is a request: we contact you to confirm it.',
 	terms: 'Terms and Conditions',
 	/** Owner, 30 Dec: the footer's short names of the known legal pages (others show their own title). */
-	legalNames: { TERMS: 'Terms and Conditions', PRIVACY: 'Privacy and Cookie Policy', CANCELLATION: 'Cancellation and Refund Policy', LEGAL_NOTICE: 'Legal Notice' } as Record<'TERMS' | 'PRIVACY' | 'CANCELLATION' | 'LEGAL_NOTICE', string>,
+	legalNames: { TERMS: 'Terms and Conditions', PRIVACY: 'Privacy and Cookie Policy', CANCELLATION: 'Cancellation and Refund Policy', LEGAL_NOTICE: 'Legal Notice', COOKIES: 'Cookie settings' } as Record<'TERMS' | 'PRIVACY' | 'CANCELLATION' | 'LEGAL_NOTICE' | 'COOKIES', string>,
 	footer: (y: number, by: string) => `© ${y} ${by}`,
 	privacy: 'Privacy Policy',
 	close: 'Close',

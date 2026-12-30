@@ -369,7 +369,7 @@ export const AR: Copy = {
 	agreePost: (brand) => ` الخاصة بـ ${brand}.`,
 	agreeRequest: ' هذا طلب: سنتواصل معك لتأكيده.',
 	terms: 'الشروط والأحكام',
-	legalNames: { TERMS: 'الشروط والأحكام', PRIVACY: 'سياسة الخصوصية وملفات تعريف الارتباط', CANCELLATION: 'سياسة الإلغاء والاسترداد', LEGAL_NOTICE: 'إشعار قانوني' } as Record<'TERMS' | 'PRIVACY' | 'CANCELLATION' | 'LEGAL_NOTICE', string>,
+	legalNames: { TERMS: 'الشروط والأحكام', PRIVACY: 'سياسة الخصوصية وملفات تعريف الارتباط', CANCELLATION: 'سياسة الإلغاء والاسترداد', LEGAL_NOTICE: 'إشعار قانوني', COOKIES: 'إعدادات ملفات تعريف الارتباط' } as Record<'TERMS' | 'PRIVACY' | 'CANCELLATION' | 'LEGAL_NOTICE' | 'COOKIES', string>,
 	footer: (y, by) => `© ${y} ${by}`,
 	privacy: 'سياسة الخصوصية',
 	close: 'إغلاق',

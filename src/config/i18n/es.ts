@@ -359,7 +359,7 @@ export const ES: Copy = {
 	agreePost: (brand) => ` de ${brand}.`,
 	agreeRequest: ' Es una solicitud: te contactamos para confirmarla.',
 	terms: 'Términos y Condiciones',
-	legalNames: { TERMS: 'Términos y condiciones', PRIVACY: 'Política de privacidad y cookies', CANCELLATION: 'Política de cancelación y reembolso', LEGAL_NOTICE: 'Aviso legal' } as Record<'TERMS' | 'PRIVACY' | 'CANCELLATION' | 'LEGAL_NOTICE', string>,
+	legalNames: { TERMS: 'Términos y condiciones', PRIVACY: 'Política de privacidad y cookies', CANCELLATION: 'Política de cancelación y reembolso', LEGAL_NOTICE: 'Aviso legal', COOKIES: 'Configuración de cookies' } as Record<'TERMS' | 'PRIVACY' | 'CANCELLATION' | 'LEGAL_NOTICE' | 'COOKIES', string>,
 	footer: (y, by) => `© ${y} ${by}`,
 	privacy: 'Política de Privacidad',
 	close: 'Cerrar',
