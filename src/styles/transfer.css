@@ -725,9 +725,10 @@ html[dir=rtl] .tf .h2-row { margin-left: 0; margin-right: calc(-11 * var(--u)); 
 @media (max-width: 767px) { .hold { font-size: calc(12.5 * var(--u)); } .hold-pop { right: calc(-4 * var(--u)); } }
 .pbar .hold b { font-size: inherit; } .pbar .hold b.num { font-size: calc(13.5 * var(--u)); } .pbar .hold-pop-h { color: var(--ink); font-size: calc(13 * var(--u)); }
 .hold-x { display: block; } .hold-x .hold-i { display: inline-grid; vertical-align: calc(-2.5 * var(--u)); margin: 0 calc(4 * var(--u)) 0 0; }
-.hold { --hold-bg: #fdf1f5; --hold-line: #f6d2df; justify-content: flex-start; text-align: left; padding: calc(9 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u)) calc(12.5 * var(--u)); border: 1px solid var(--hold-line); border-radius: calc(11 * var(--u) * var(--rk)); background: var(--hold-bg); }
+.hold { --hold-bg: #fdf1f5; --hold-line: #f6d2df; justify-content: center; text-align: center; padding: calc(9 * var(--u)) calc(10.75 * var(--u)); border: 1px solid var(--hold-line); border-radius: calc(11 * var(--u) * var(--rk)); background: var(--hold-bg); }
 .hold-x { --hold-bg: #fdf0f0; --hold-line: #f3caca; }
-.hold-t { flex: 1; }
+/* Owner, 30 Dec (replaces 24 Dec "left-aligned"): icon, text and (i) centred as one group; the red messages centred too. */
+.hold-t { flex: 0 1 auto; }
 .side > .hold + .rshape { margin-top: calc(-3.5 * var(--u)); }
 .side > .rshape + .it-card { margin-top: calc(14.5 * var(--u)); }
 .sheet > .hold { margin: calc(5.5 * var(--u)) 0 calc(12.5 * var(--u)); }
@@ -841,3 +842,7 @@ html[dir=rtl] :is(.ph1 h1, .sum-n) { unicode-bidi: plaintext; }
 .tf .carc, .tf .carc.on { position: relative; border-radius: calc(14.5 * var(--u) * var(--rk)); }
 .tf .carc + .carc { border-top: 0; margin-top: 1px; }
 .tf .carc + .carc::after { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--line); pointer-events: none; }
+/* The (i) popover hangs from the notice box's end edge (the centred (i) moved; in Arabic it opened off screen). */
+.hold > .hold-info { position: static; }
+.hold > .hold-info .hold-pop { right: 0; left: auto; }
+html[dir=rtl] .hold > .hold-info .hold-pop { right: auto; left: 0; text-align: right; }
