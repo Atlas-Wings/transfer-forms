@@ -91,6 +91,7 @@ export const EN = {
 	ePhone: 'Enter your phone number.',
 	ePhoneBad: 'This number does not look right for this country.',
 	eEmail: 'Enter a valid email.',
+	eEmail2: 'The two emails are not the same.',
 	eNoteMax: (n: number) => `${n} characters at most.`,
 
 	// ---- sending ----
@@ -187,8 +188,11 @@ export const EN = {
 	email: 'Email address',
 	emailSub: 'We send the confirmation here',
 	emailPh: 'name@example.com',
-	contactLang: 'Language',
-	contactLangSub: 'To talk with you',
+	email2: 'Confirm email address',
+	email2Sub: 'Just to be sure it is right',
+	email2Ph: 'Type your email again',
+	emailsMatch: 'The two emails match.',
+	email2Again: 'Please type it again',
 	note: 'Note for the driver',
 	noteSub: 'Optional · e.g. a child seat for a 2-year-old, a wheelchair',
 	notePh: 'A child seat for a 2-year-old, a wheelchair…',

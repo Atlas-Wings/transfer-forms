@@ -49,7 +49,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Batch 11: the trip is kept in this tab while the client is on Stripe's page, so "cancel" can retry and "paid" can
  *  show the summary. Session storage only (this tab), removed once the booking is confirmed. */
 const PAY_KEY = 'aw_transfer_pay';
-type Saved = { trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; lang: string; note: string; noteOn?: boolean }; choice: PayChoice; refs: { reference: string; returnReference: string | null }; amount: number | null; promo?: Promo | null };
+type Saved = { trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; lang?: string; note: string; noteOn?: boolean }; choice: PayChoice; refs: { reference: string; returnReference: string | null }; amount: number | null; promo?: Promo | null };
 /** Owner, 25 Dec: set when a paid booking comes back. A page the browser brings back from its back/forward cache
  *  with that trip still filled in sees it and loads again, empty. */
 const DONE_KEY = 'aw_transfer_done';
@@ -349,7 +349,9 @@ export default function TransferApp() {
 	const [product, setProduct] = useState<TransferProduct | null>(null);
 	const [carId, setCarId] = useState<string | null>(null);
 	const [extras, setExtras] = useState<Record<string, number>>({});
-	const [who, setWho] = useState({ name: '', country: 'MA', number: '', email: '', lang: 'en', note: '', noteOn: false, website: '' });
+	// Owner, 30 Dec: no Language field any more: the request sends the form's language. email2 = "Confirm email address"
+	// (checked here only, never sent).
+	const [who, setWho] = useState({ name: '', country: 'MA', number: '', email: '', email2: '', note: '', noteOn: false, website: '' });
 	const [sending, setSending] = useState(false);
 	const [sendErr, setSendErr] = useState<string | null>(null);
 	const [sent, setSent] = useState<SendResult | null>(null);
@@ -404,9 +406,7 @@ export default function TransferApp() {
 	// Load the settings (brand + channel from the link).
 	useEffect(() => {
 		arrival.current = captureArrival();
-		// The contact language: the form's language when one was chosen (?lang=, this visit), else the browser's.
-		const ui = startLang(), nav = (navigator.language ?? 'en').slice(0, 2);
-		setWho((w) => ({ ...w, country: detectCountry(), lang: ui !== 'en' ? ui : nav in Object.fromEntries(LANGS) ? nav : 'en' }));
+		setWho((w) => ({ ...w, country: detectCountry() }));
 		const saved = readSaved();
 		try { sessionStorage.removeItem(DONE_KEY); } catch { /* ignore */ }
 		const ret = readBack(saved?.refs.reference ?? null);
@@ -428,7 +428,7 @@ export default function TransferApp() {
 				setCarId(saved.carId);
 				preselected.current = true; // the saved choice is the client's: no preselect
 				setExtras(saved.extras);
-				setWho((w) => ({ ...w, ...saved.who }));
+				{ const { lang: _old, ...sw } = saved.who; void _old; setWho((w) => ({ ...w, ...sw, email2: sw.email })); } // the email was confirmed when it was saved
 				if (saved.promo) setPromo(saved.promo);
 				setChoice(saved.choice);
 			} else {
@@ -614,7 +614,7 @@ export default function TransferApp() {
 		: null;
 	const walletFor = (ref: React.RefObject<CardPay | null>): Wallet => ({
 		ref,
-		canStart: () => { setTried3(true); setCardError(null); if (Object.keys(errs3).length) { document.querySelector('.det .bad, .det .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; } return !payBlocked; },
+		canStart: () => { setTried3(true); setCardError(null); if (Object.keys(errs3).length) { showBad3(); return false; } return !payBlocked; },
 		pay: () => send(true),
 	});
 	const fromPrice = fitting.length ? Math.min(...fitting.map((v) => v.price.total - v.price.extras)) : null;
@@ -660,13 +660,24 @@ export default function TransferApp() {
 
 	// ---- step 3 checks ----
 	const e164 = who.number.trim() ? toE164(who.country, who.number) : null;
-	const errs3: Partial<Record<'name' | 'phone' | 'email' | 'note', string>> = {};
+	const errs3: Partial<Record<'name' | 'phone' | 'email' | 'email2' | 'note', string>> = {};
 	if (who.name.trim().length < 2) errs3.name = T.eName;
 	if (!who.number.trim()) errs3.phone = T.ePhone;
 	else if (!e164) errs3.phone = T.ePhoneBad;
 	if (!EMAIL.test(who.email.trim())) errs3.email = T.eEmail;
+	// As the booking form: the two emails compared trimmed, ignoring case; an empty confirm also counts when the email is bad.
+	if (!errs3.email && who.email2.trim().toLowerCase() !== who.email.trim().toLowerCase()) errs3.email2 = T.eEmail2;
+	else if (errs3.email && !who.email2.trim()) errs3.email2 = T.eEmail2;
+	const emailsMatch = !errs3.email && !errs3.email2 && who.email2.trim() !== '';
 	if (who.noteOn && who.note.length > NOTE_MAX) errs3.note = T.eNoteMax(NOTE_MAX);
 	const [tried3, setTried3] = useState(false);
+	// The first wrong field of step 3: in view and focused (the booking form does the same).
+	const showBad3 = () => requestAnimationFrame(() => { const f = document.querySelector<HTMLElement>('.det .bad, .det .err'); if (!f) return; f.scrollIntoView({ block: 'center', behavior: 'smooth' }); f.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true }); });
+	// "Please type it again" after a blocked paste into the confirm field (booking form).
+	const [typeAgain, setTypeAgain] = useState(false);
+	const typeAgainT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const blockedPaste = (e: { preventDefault: () => void }) => { e.preventDefault(); setTypeAgain(true); clearTimeout(typeAgainT.current); typeAgainT.current = setTimeout(() => setTypeAgain(false), 3200); };
+	useEffect(() => () => clearTimeout(typeAgainT.current), []);
 
 	const go = useCallback((n: 1 | 2 | 3) => { setStep(n); setPop(''); setPin(null); window.scrollTo({ top: 0 }); }, []);
 	const next = () => {
@@ -686,7 +697,7 @@ export default function TransferApp() {
 		if (!qFresh) return false; // the new total is still loading
 		// Never a hold or a payment without a car the client picked: back to the cars with "Choose a car".
 		if (!car) { go(2); setCarTried(true); return false; }
-		if (Object.keys(errs3).length || !body || !car) { document.querySelector('.det .bad, .det .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; }
+		if (Object.keys(errs3).length || !body || !car) { showBad3(); return false; }
 		// Apple Pay / Google Pay chosen: only a tap on its own button pays (as the booking form).
 		const payRef = method === 'gpay' ? gpayRef : method === 'apay' ? apayRef : cardRef;
 		if (onPage && method !== 'card' && !fromWallet) { setCardError(method === 'apay' ? T.payApayUse : T.payGpayUse); document.getElementById('s-pay')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; }
@@ -704,7 +715,7 @@ export default function TransferApp() {
 			phone: { country: who.country, e164: e164! },
 			email: who.email.trim(),
 			messaging: null,
-			language: who.lang,
+			language: uiLang, // the form's language (the server accepts en, fr, es and ar)
 			// Owner, 30 Dec (as the booking form): an unticked note box sends no note, even if text was typed before.
 			note: who.noteOn ? who.note.trim() : '',
 			website: who.website,
@@ -716,7 +727,7 @@ export default function TransferApp() {
 		};
 		setSending(true);
 		const keepTrip = (r: SendResult) => {
-			const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, lang: who.lang, note: who.note, noteOn: who.noteOn }, choice: payChoice, refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment?.amount ?? amountNow, promo };
+			const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, note: who.note, noteOn: who.noteOn }, choice: payChoice, refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment?.amount ?? amountNow, promo };
 			try { sessionStorage.setItem(PAY_KEY, JSON.stringify(keep)); } catch { /* storage blocked: the pages still work, without the summary */ }
 		};
 		try {
@@ -1134,15 +1145,17 @@ export default function TransferApp() {
 					</div>
 					<div className={`f${bad3('email') ? ' bad' : ''}`}>
 						<label htmlFor="tf-email">{T.email}<small title={T.emailSub}>{T.emailSub}</small></label>
-						<input id="tf-email" className="in" type="email" placeholder={T.emailPh} title={who.email || undefined} value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} autoComplete="email" maxLength={200} aria-invalid={!!bad3('email')} />
+						<input id="tf-email" className="in" type="email" placeholder={T.emailPh} title={who.email || undefined} value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} autoComplete="email" maxLength={200} aria-invalid={!!bad3('email')} onCopy={(e) => e.preventDefault()} onCut={(e) => e.preventDefault()} />
 						{bad3('email') && <Err>{bad3('email')}</Err>}
 					</div>
-					<div className="f">
-						<label htmlFor="tf-lang">{T.contactLang}<small>{T.contactLangSub}</small></label>
-						<span className="in sel">
-							<select id="tf-lang" value={who.lang} onChange={(e) => setWho({ ...who, lang: e.target.value })}>{LANGS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
-							<Ic n="ArrowDown2" size={12.5} />
+					<div className={`f${bad3('email2') ? ' bad' : ''}`}>
+						<label htmlFor="tf-email2">{T.email2}<small title={T.email2Sub}>{T.email2Sub}</small></label>
+						<span className="in em2">
+							<input id="tf-email2" type="email" inputMode="email" placeholder={T.email2Ph} title={who.email2 || undefined} value={who.email2} autoComplete="off" maxLength={200} aria-invalid={!!bad3('email2')}
+								onChange={(e) => { setWho({ ...who, email2: e.target.value }); setTypeAgain(false); }} onPaste={blockedPaste} onDrop={blockedPaste} />
+							{emailsMatch && <span className="ok" title={T.emailsMatch}><Ic n="TickCircle" v="Bold" size={16} /><span className="sr-only">{T.emailsMatch}</span></span>}
 						</span>
+						{bad3('email2') ? <Err>{bad3('email2')}</Err> : typeAgain && <span className="type-again" role="status"><Ic n="Edit2" size={11.5} />{T.email2Again}</span>}
 					</div>
 				</div>
 				{/* Owner, 30 Dec: the booking form's note: hidden until "Add a note" is ticked (same texts, same look). */}
@@ -1367,7 +1380,7 @@ export default function TransferApp() {
 	const stepBody = step === 1 ? tripStep : step === 2 ? carStep : detailsStep;
 	return (
 		<div className="tf">
-			<Top brandId={arrival.current.brand} step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} onBack={step === 2 || step === 3 ? () => go(step === 3 ? 2 : 1) : undefined} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (!isUiLang(c)) return; changeLang(c); setWho((w) => ({ ...w, lang: c })); } }} />
+			<Top brandId={arrival.current.brand} step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} onBack={step === 2 || step === 3 ? () => go(step === 3 ? 2 : 1) : undefined} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
 			<div className="wrap">
 				<div className="col">
 					{stepBody}

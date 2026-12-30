@@ -991,3 +991,10 @@ html:has(.tf-msg) { scrollbar-gutter: auto; }
 	.tf .det .f > label small { white-space: normal; }
 	.tf .det-h { padding-top: calc(25 * var(--u)); } .tf .det-h h2 { font-size: calc(18 * var(--u)); margin-bottom: calc(11 * var(--u)); }
 }
+/* Owner, 30 Dec: "Confirm email address" (booking form): the input fills the field, a green tick when the two match, the
+   amber "Please type it again" after a blocked paste. */
+.tf .in.em2 input { all: unset; flex: 1; min-width: 0; height: 100%; font-size: calc(14.5 * var(--u)); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf .in.em2 input::placeholder { color: var(--faint); opacity: 1; }
+.tf .in .ok { display: inline-flex; flex: none; color: var(--good); }
+.tf .type-again { display: inline-flex; align-items: center; gap: calc(4.5 * var(--u)); font-size: calc(11.5 * var(--u)); color: #9a5b00; } .tf .type-again svg { flex: none; }
+@media (max-width: 767px) { .tf .in.em2 input { font-size: 16px; } }

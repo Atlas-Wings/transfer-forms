@@ -258,6 +258,7 @@ export async function mockZoneCheck(slug: string, p: { lat: number; lng: number 
 }
 
 export async function mockSend(b: RequestBody): Promise<SendResult> {
+	console.info('[mock request]', JSON.stringify(b)); // dev checks: what the form sends
 	await wait(600);
 	const ref = () => 'AW-' + Math.random().toString(36).slice(2, 7).toUpperCase();
 	const reference = ref();
