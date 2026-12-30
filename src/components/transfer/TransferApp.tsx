@@ -15,7 +15,7 @@ import { RouteMap } from './RouteMap';
 import { useMapsMode } from '../../lib/maps';
 import { FooterLegal, LegalLine } from './Legal';
 import { HoldBar } from './HoldBar';
-import { useHold } from './useHold';
+import { useHold, type HoldResume } from './useHold';
 import { PayOnPage, minor, type CardPay, type PayInfo, type PayMethod, type Wallet } from './PayOnPage';
 import { onPagePay } from '../../lib/stripe';
 import { USE_MOCK } from '../../lib/api';
@@ -56,6 +56,21 @@ type Saved = { trip: Trip; carId: string | null; extras: Record<string, number>;
 /** Owner, 25 Dec: set when a paid booking comes back. A page the browser brings back from its back/forward cache
  *  with that trip still filled in sees it and loads again, empty. */
 const DONE_KEY = 'aw_transfer_done';
+// Owner, 30 Dec (reload keeps the step): the whole trip, per brand + product, in this tab only (never card data).
+type HeldPay = { sig: string; reference: string; returnReference: string | null; clientSecret: string; amount: number; expiresAt: number };
+type Draft = { v: 1; trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; email2: string; note: string; noteOn: boolean }; choice: PayChoice; method: PayMethod; promo: Promo | null; step: 1 | 2 | 3; hold: HoldResume | null; heldPay: HeldPay | null };
+const draftKey = (brand: string | null, slug: string) => `aw-transfer:${brand || '_'}:${slug || '_'}`;
+const readDraft = (k: string): Draft | null => { try { const d = JSON.parse(sessionStorage.getItem(k) ?? 'null') as Draft | null; return d && d.v === 1 && d.trip ? d : null; } catch { return null; } };
+/** ?step=2 / ?step=3 (step 1: none). push = a new history entry (Next / Back); else the address is only corrected. */
+const urlStep = (): 1 | 2 | 3 => { const n = new URLSearchParams(location.search).get('step'); return n === '2' ? 2 : n === '3' ? 3 : 1; };
+function setUrlStep(n: 1 | 2 | 3 | null, push: boolean) {
+	try {
+		const u = new URL(location.href);
+		if (n === 2 || n === 3) u.searchParams.set('step', String(n)); else u.searchParams.delete('step');
+		if (u.href === location.href) return;
+		if (push) history.pushState({ awStep: n ?? 1 }, '', u.pathname + u.search + u.hash); else history.replaceState({ ...(history.state ?? {}), awStep: n ?? 1 }, '', u.pathname + u.search + u.hash);
+	} catch { /* ignore */ }
+}
 const readSaved = (): Saved | null => { try { return JSON.parse(sessionStorage.getItem(PAY_KEY) ?? 'null') as Saved | null; } catch { return null; } };
 /** "paid" / "cancelled" return from Stripe (read once, then removed from the address bar). */
 // A payment link from the back office (or a "paid" return in another browser) has no saved trip here: it lands on
@@ -336,6 +351,13 @@ export default function TransferApp() {
 	const s = load.status === 'ok' ? load.settings : null;
 	const waLink = waLinkOf(s?.helpWhatsapp);
 	const [step, setStep] = useState<Step>(1);
+	// Reload keeps the step: the step to check once the prices are back (restored or reached with the browser's
+	// back / forward), the saved hold to resume, and whether the trip may be saved yet (after the first load).
+	const restoreTo = useRef<1 | 2 | 3 | null>(null);
+	const [holdResume, setHoldResume] = useState<HoldResume | null>(null);
+	const draftOn = useRef(false);
+	const draftHasHold = useRef(false);
+	const lastHold = useRef<HoldResume | null>(null); // kept after the hold ended, so a reload shows "time is over" (no new hold)
 	const [trip, setTrip] = useState<Trip>({ type: 'airport', round: false, from: null, to: null, date: null, time: null, retDate: null, retTime: null, flight: '', retFlight: '', adults: 2, children: 0, bags: 0, golfBags: 0 });
 	const [pop, setPop] = useState<'' | 'pd' | 'pt' | 'rd' | 'rt'>('');
 	// Owner, 30 Dec: a golf day is one day: the return is on the pickup date (only its time is chosen), also for an old
@@ -430,6 +452,7 @@ export default function TransferApp() {
 		const ret = readBack(saved?.refs.reference ?? null);
 		const slug = (new URLSearchParams(location.search).get('p') ?? '').trim().slice(0, 120);
 		Promise.all([getSettings(arrival.current.brand), slug ? getProduct(arrival.current.brand, slug) : Promise.resolve(null)]).then(([r, found]) => {
+			draftOn.current = true;
 			// A product whose kind the form has no type for (or that is off in the settings) is skipped: the form as today.
 			const prod = found && r.status === 'ok' && r.settings.types.includes(KIND_TYPE[found.kind]) ? found : null;
 			setProduct(prod);
@@ -449,12 +472,33 @@ export default function TransferApp() {
 				{ const { lang: _old, ...sw } = saved.who; void _old; setWho((w) => ({ ...w, ...sw, email2: sw.email })); } // the email was confirmed when it was saved
 				if (saved.promo) setPromo(saved.promo);
 				setChoice(saved.choice);
+			} else if (!ret && (() => {
+				// Reload keeps the step: the trip saved in this tab for this brand + product (dev mock_ui: never).
+				const d = import.meta.env.DEV && new URLSearchParams(location.search).has('mock_ui') ? null : readDraft(draftKey(arrival.current.brand, slug));
+				if (!d) return false;
+				setTrip({ ...d.trip, adults: (d.trip.adults ?? 0) + (d.trip.children ?? 0) || 2, children: 0 });
+				setCarId(d.carId);
+				preselected.current = true; // the saved choice is the client's
+				setExtras(d.extras ?? {});
+				setWho((w) => ({ ...w, ...d.who }));
+				setPromo(d.promo ?? null);
+				setChoice(d.choice);
+				setMethod(d.method ?? 'card');
+				if (d.heldPay && d.heldPay.expiresAt > Date.now() + 15_000) heldPay.current = d.heldPay;
+				setHoldResume(d.hold ?? null);
+				lastHold.current = d.hold ?? null;
+				const to = urlStep();
+				if (to > 1) { restoreTo.current = to; setStep(to); }
+				return true;
+			})()) {
+				/* restored */
 			} else {
 				const t = prod ? KIND_TYPE[prod.kind] : r.settings.types[0] ?? 'airport';
 				// Golf product: the price covers the trip there and back, so it is always a round trip.
 				// Golf (roundTripOnly): always a round trip; roundTripOn false: one way only.
 				setTrip((x) => ({ ...x, type: t, ...endsFor(t, r.settings, prod), ...(prod && (prod.roundTripOnly || prod.kind === 'GOLF') ? { round: true } : prod?.roundTripOn === false ? { round: false } : {}) }));
 			}
+			if (!ret && restoreTo.current === null && urlStep() > 1) setUrlStep(null, false); // ?step= without a saved trip: step 1
 			if (ret?.kind === 'other') {
 				setBack(ret);
 				setSent({ reference: ret.ref, returnReference: null, payment: null });
@@ -471,6 +515,7 @@ export default function TransferApp() {
 				void cancelPayment(ret.ref, ret.token);
 				setBack({ kind: 'cancelled', ref: ret.ref });
 				setStep(saved && saved.refs.reference === ret.ref ? 3 : 1);
+				setUrlStep(saved && saved.refs.reference === ret.ref ? 3 : null, false);
 				sessionStorage.removeItem(PAY_KEY);
 			}
 		});
@@ -613,7 +658,7 @@ export default function TransferApp() {
 	// price without the promo and checks the code again with the request, so a code applied while the hold runs needs
 	// no new hold (a new hold is refused once the form is off; the client with an active hold must be able to finish).
 	const holdBody = useMemo(() => (holdOn && body && car ? { ...body, vehicleClassId: car.vehicleClassId } : null), [holdOn, body, car?.vehicleClassId]); // eslint-disable-line react-hooks/exhaustive-deps
-	const hold = useHold({ on: holdOn, brandId: arrival.current.brand ?? '', body: holdBody, minutes: holdMinutes });
+	const hold = useHold({ on: holdOn, brandId: arrival.current.brand ?? '', body: holdBody, minutes: holdMinutes, resume: holdResume, keepOnLeave: () => draftHasHold.current });
 	holdLive.current = hold.state.s === 'active';
 	// The hold line: a rose box above the receipt (desktop and the "View details" sheet), above the Pay bar (phone).
 	const holdLine = (up: boolean, className = '') => step === 3 && pay && <HoldBar state={hold.state} left={hold.left} minutes={holdMinutes} onAgain={hold.again} className={className} up={up} />;
@@ -635,7 +680,18 @@ export default function TransferApp() {
 	const [cardError, setCardError] = useState<string | null>(null);
 	const cardRef = useRef<CardPay | null>(null), apayRef = useRef<CardPay | null>(null), gpayRef = useRef<CardPay | null>(null);
 	// The card was refused for this same request: Pay again confirms the same PaymentIntent (no second booking).
-	const heldPay = useRef<{ sig: string; reference: string; returnReference: string | null; clientSecret: string; amount: number; expiresAt: number } | null>(null);
+	const heldPay = useRef<HeldPay | null>(null);
+	// Reload keeps the step: the trip saved as the client goes (this tab, this brand + product); removed once sent.
+	useEffect(() => {
+		if (!draftOn.current || load.status !== 'ok') return;
+		const k = draftKey(arrival.current.brand, (new URLSearchParams(location.search).get('p') ?? '').trim().slice(0, 120));
+		if (step === 'done') { draftHasHold.current = false; try { sessionStorage.removeItem(k); } catch { /* ignore */ } setUrlStep(null, false); return; }
+		const pending = holdResume && (hold.state.s === 'off' || hold.state.s === 'holding') ? holdResume : null; // not resumed yet: keep it
+		const h: HoldResume | null = hold.token && hold.key ? { token: hold.token, key: hold.key, ...(hold.converted && hold.state.s === 'active' ? { converted: true, until: hold.state.endsAt } : {}) } : hold.state.s === 'expired' ? lastHold.current : pending;
+		if (hold.token) lastHold.current = h;
+		const d: Draft = { v: 1, trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, email2: who.email2, note: who.note, noteOn: who.noteOn }, choice, method, promo, step, hold: h, heldPay: heldPay.current };
+		try { sessionStorage.setItem(k, JSON.stringify(d)); draftHasHold.current = !!h; } catch { draftHasHold.current = false; }
+	}, [load.status, step, trip, carId, extras, who, choice, method, promo, hold.token, hold.state, cardError, holdResume]); // eslint-disable-line react-hooks/exhaustive-deps
 	const payInfo: PayInfo | null = onPage && payNow && amountNow != null
 		? { deposit: payNow.deposit!, full: payNow.full, fullOk, choice: payChoice, now: amountNow, minutes: holdMinutes, currency: 'EUR', before: promo && car ? car.price.total : null }
 		: null;
@@ -707,7 +763,23 @@ export default function TransferApp() {
 	const blockedPaste = (e: { preventDefault: () => void }) => { e.preventDefault(); setTypeAgain(true); clearTimeout(typeAgainT.current); typeAgainT.current = setTimeout(() => setTypeAgain(false), 3200); };
 	useEffect(() => () => clearTimeout(typeAgainT.current), []);
 
-	const go = useCallback((n: 1 | 2 | 3) => { setStep(n); setPop(''); setPin(null); window.scrollTo({ top: 0 }); }, []);
+	const go = useCallback((n: 1 | 2 | 3, push = true) => { setStep(n); setUrlStep(n, push); setPop(''); setPin(null); window.scrollTo({ top: 0 }); }, []);
+	// The browser's back / forward: the step of the address (checked like a reload once the prices are back).
+	useEffect(() => {
+		const onPop = () => { const n = urlStep(); setStep((cur) => { if (cur === 'done') return cur; if (n > 1) restoreTo.current = n; return n; }); setPop(''); setPin(null); window.scrollTo({ top: 0 }); };
+		window.addEventListener('popstate', onPop);
+		return () => window.removeEventListener('popstate', onPop);
+	}, []);
+	// A restored step that no longer works goes back to the step where the problem is, and says it there.
+	useEffect(() => {
+		const to = restoreTo.current;
+		if (!to || typeof step !== 'number') return;
+		if (quoteFailed || Object.keys(reasons).length) { restoreTo.current = null; setTried(true); go(1, false); return; }
+		if (!q || !qFresh) return;
+		if (!step1Ok) { restoreTo.current = null; setTried(true); go(1, false); return; }
+		if (to === 3 && !car) { restoreTo.current = null; setCarTried(true); go(2, false); return; }
+		restoreTo.current = null;
+	}, [q, qFresh, reasons, quoteFailed, step1Ok, car, step, go]);
 	const next = () => {
 		if (step === 1) { setTried(true); if (step1Ok) go(2); else document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 		else if (step === 2) {
@@ -760,7 +832,7 @@ export default function TransferApp() {
 			try { sessionStorage.setItem(PAY_KEY, JSON.stringify(keep)); } catch { /* storage blocked: the pages still work, without the summary */ }
 		};
 		try {
-			const sig = JSON.stringify(req);
+			const sig = JSON.stringify({ ...req, startedAt: undefined }); // the same request after a reload too (startedAt is new then)
 			const h = heldPay.current;
 			const r: SendResult = h && h.sig === sig && h.expiresAt > Date.now() + 15_000
 				? { reference: h.reference, returnReference: h.returnReference, payment: { clientSecret: h.clientSecret, amount: h.amount, currency: 'EUR', choice: payChoice, expiresAt: '' } }

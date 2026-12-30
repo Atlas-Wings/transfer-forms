@@ -58,8 +58,8 @@ const FARES: Record<string, { base: number; perKm: number; min: number }> = {
 };
 
 function payRule(): PaymentRule {
-	const m = new URLSearchParams(location.search).get('mock_pay') ?? sessionStorage.getItem('mock_pay');
-	if (m) sessionStorage.setItem('mock_pay', m);
+	let m = new URLSearchParams(location.search).get('mock_pay');
+	try { m ??= sessionStorage.getItem('mock_pay'); if (m) sessionStorage.setItem('mock_pay', m); } catch { /* storage blocked */ }
 	if (m === 'none') return { available: true, timeToPayMinutes: 30, depositType: 'none', depositValue: null, allowFullPayment: false };
 	if (m === 'fixed') return { available: true, timeToPayMinutes: 30, depositType: 'fixed', depositValue: 20, allowFullPayment: false };
 	return { available: true, timeToPayMinutes: 30, depositType: 'percent', depositValue: 30, allowFullPayment: true };
@@ -315,7 +315,10 @@ export async function mockCheckPromo(b: PromoCheck): Promise<{ ok: true; promo: 
 
 // ---- Owner, 26 Dec: transfer holds (the server keeps them; here in memory), as the booking form's mock.
 //   ?mock_hold=short (2:10 left), =ending (3 s left: "Your time ran out"), =toomany, =failed.
-const mockHolds = new Map<string, { expiresAt: number; released: boolean }>();
+// Kept in sessionStorage so a reload finds the hold again, as on the real server (dev mock only).
+const MOCK_HOLDS_KEY = 'aw_mock_holds';
+const mockHolds = new Map<string, { expiresAt: number; released: boolean }>((() => { try { return JSON.parse(sessionStorage.getItem(MOCK_HOLDS_KEY) ?? '[]'); } catch { return []; } })());
+const saveMockHolds = () => { try { sessionStorage.setItem(MOCK_HOLDS_KEY, JSON.stringify([...mockHolds])); } catch { /* ignore */ } };
 export async function mockCreateHold(body: HoldBody): Promise<Hold> {
 	await wait(450);
 	const m = new URLSearchParams(location.search).get('mock_hold');
@@ -326,6 +329,7 @@ export async function mockCreateHold(body: HoldBody): Promise<Hold> {
 	const left = m === 'short' && !body.replaceToken ? 130_000 : m === 'ending' && !body.replaceToken ? 3_000 : mins * 60_000;
 	const token = `thold_${Math.random().toString(36).slice(2, 12)}`;
 	mockHolds.set(token, { expiresAt: Date.now() + left, released: false });
+	saveMockHolds();
 	if (new URLSearchParams(location.search).get('mock_off') === 'hold') offHoldMade = true;
 	return { token, expiresAt: new Date(Date.now() + left).toISOString(), serverNow: new Date().toISOString(), holdMinutes: mins, seatsLeft: null };
 }
@@ -337,5 +341,5 @@ export async function mockGetHold(token: string): Promise<{ status: string; expi
 }
 export function mockReleaseHold(token: string): void {
 	const h = mockHolds.get(token);
-	if (h) h.released = true;
+	if (h) { h.released = true; saveMockHolds(); }
 }

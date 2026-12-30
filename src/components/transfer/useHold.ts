@@ -20,7 +20,11 @@ export type HoldState =
 const FRESH_MS = 3200;
 const isHoldError = (e: unknown): e is HoldError => typeof e === 'object' && e !== null && 'kind' in e;
 
-export function useHold({ on, brandId, body, minutes, keepFresh = false }: { on: boolean; brandId: string; body: HoldBody | null; minutes: number; keepFresh?: boolean }) {
+/** resume (owner, 30 Dec: reload keeps the step): the hold saved with the trip. Same choices → that hold goes on with the
+ *  server's end time (no new hold); converted = it became a booking whose card payment can still be retried (until).
+ *  keepOnLeave: the trip is saved with this hold, so leaving (a reload) does not free it; the server ends it on time. */
+export type HoldResume = { token: string; key: string; converted?: boolean; until?: number };
+export function useHold({ on, brandId, body, minutes, keepFresh = false, resume = null, keepOnLeave }: { on: boolean; brandId: string; body: HoldBody | null; minutes: number; keepFresh?: boolean; resume?: HoldResume | null; keepOnLeave?: () => boolean }) {
 	const [state, setState] = useState<HoldState>({ s: 'off' });
 	const [now, setNow] = useState(() => Date.now());
 	const token = useRef<string | null>(null);
@@ -28,6 +32,7 @@ export function useHold({ on, brandId, body, minutes, keepFresh = false }: { on:
 	const converted = useRef(false);
 	const run = useRef(0);
 	const key = on && body ? JSON.stringify(body) : null;
+	const resumed = useRef(false);
 
 	const hold = useCallback(async (b: HoldBody, k: string, fresh: boolean) => {
 		const id = ++run.current;
@@ -54,6 +59,23 @@ export function useHold({ on, brandId, body, minutes, keepFresh = false }: { on:
 	useEffect(() => {
 		if (!key || !body || converted.current) return;
 		if (key === heldKey.current && state.s !== 'off') return;
+		if (!resumed.current && resume && resume.key === key) {
+			resumed.current = true;
+			heldKey.current = key;
+			token.current = resume.token;
+			if (resume.converted) { converted.current = true; setState({ s: 'active', token: resume.token, endsAt: resume.until ?? Date.now(), minutes, fresh: false }); setNow(Date.now()); return; }
+			setState({ s: 'holding' });
+			getHold(resume.token).then(
+				(r) => {
+					const end = Date.parse(r.expiresAt) - (Date.parse(r.serverNow) - Date.now());
+					if (r.status === 'ACTIVE' && end > Date.now() + 1000) { setState({ s: 'active', token: resume.token, endsAt: end, minutes, fresh: false }); setNow(Date.now()); }
+					else { token.current = null; setState({ s: 'expired', minutes }); }
+				},
+				() => { token.current = null; setState({ s: 'expired', minutes }); },
+			);
+			return;
+		}
+		resumed.current = true;
 		// keepFresh (dev switch mock_ui=newhold, for screenshots): the first hold shows "New hold started" too, and stays.
 		void hold(body, key, heldKey.current !== null || keepFresh);
 	}, [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -91,9 +113,11 @@ export function useHold({ on, brandId, body, minutes, keepFresh = false }: { on:
 		return () => clearInterval(i);
 	}, [endsAt, minutes]);
 
-	// Leaving the page frees the hold (not one that became a booking).
+	// Leaving the page frees the hold (not one that became a booking, nor one kept with the saved trip for a reload).
+	const keepOnLeaveRef = useRef(keepOnLeave);
+	keepOnLeaveRef.current = keepOnLeave;
 	useEffect(() => {
-		const leave = () => { if (token.current && !converted.current) releaseHold(token.current); };
+		const leave = () => { if (token.current && !converted.current && !keepOnLeaveRef.current?.()) releaseHold(token.current); };
 		window.addEventListener('pagehide', leave);
 		return () => window.removeEventListener('pagehide', leave);
 	}, []);
@@ -106,7 +130,7 @@ export function useHold({ on, brandId, body, minutes, keepFresh = false }: { on:
 	const done = useCallback(() => { converted.current = true; }, []);
 
 	const left = state.s === 'active' ? Math.max(0, Math.ceil((state.endsAt - now) / 1000)) : 0;
-	return { state, left, token: state.s === 'active' ? state.token : null, again, done, expire };
+	return { state, left, token: state.s === 'active' ? state.token : null, key: heldKey.current, converted: converted.current, again, done, expire };
 }
 
 /** "15:00" */
