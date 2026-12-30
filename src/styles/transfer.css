@@ -1,6 +1,7 @@
 /* Atlas Wings public TRANSFER form. Ported from the approved design (design/transfer-form/public/src/tf.css, owner 14 Dec 2026):
    same brand as book.atlaswings.ma (teal-green accent #008768, Plus Jakarta Sans, light only). The real controls (buttons, inputs, maps) are at the end. */
 @import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/cairo"; /* owner, 30 Dec: Arabic is set in Cairo (downloaded only for Arabic) */
 /* Batch 16c (transfer settings → appearance.font): all six are self-hosted; a browser only downloads the one in use. */
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/dm-sans";
@@ -44,7 +45,7 @@
   --shadow-card: 0 1px calc(2 * var(--u)) rgba(0, 0, 0, .04), 0 calc(7 * var(--u)) calc(21.5 * var(--u)) calc(-12.5 * var(--u)) rgba(0, 0, 0, .16);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--page); color: var(--text); font-family: var(--font), system-ui, sans-serif; font-size: calc(14.5 * var(--u)); line-height: 1.45; -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; background: var(--page); color: var(--text); font-family: var(--font-ar, var(--font)), system-ui, sans-serif; font-size: calc(14.5 * var(--u)); line-height: 1.45; -webkit-font-smoothing: antialiased; }
 /* Owner (18 Dec, 22 Dec): the form at 90%, as real sizes (px), no root font-size trick. */
 /* Phone: text inputs stay at calc(16 * var(--u)) so iOS does not zoom in on focus. */
 /* Phone inputs: at least 16px whatever the size (a smaller one makes iOS zoom in). */
@@ -486,7 +487,7 @@ html[data-bg=grey] { --page: #f3f4f6; }
 .legal-l:hover { color: var(--brand-d); } .legal-l:focus-visible { outline: calc(2 * var(--u)) solid var(--brand); outline-offset: calc(2 * var(--u)); }
 .legal-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(15, 15, 20, .45); }
 .legal-m, .legal-m *, .legal-m *::before, .legal-m *::after { box-sizing: border-box; }
-.legal-m { position: fixed; z-index: 61; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(calc(680 * var(--u)), calc(100vw - 32px)); max-height: calc(100vh - 64px); display: flex; flex-direction: column; background: #fff; border-radius: var(--r-card); box-shadow: 0 calc(20 * var(--u)) calc(60 * var(--u)) rgb(0 0 0 / .25); font-family: var(--font), system-ui, sans-serif; font-size: calc(14 * var(--u)); color: var(--ink); text-align: left; }
+.legal-m { position: fixed; z-index: 61; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(calc(680 * var(--u)), calc(100vw - 32px)); max-height: calc(100vh - 64px); display: flex; flex-direction: column; background: #fff; border-radius: var(--r-card); box-shadow: 0 calc(20 * var(--u)) calc(60 * var(--u)) rgb(0 0 0 / .25); font-family: var(--font-ar, var(--font)), system-ui, sans-serif; font-size: calc(14 * var(--u)); color: var(--ink); text-align: left; }
 .legal-m:focus { outline: none; }
 .legal-mh { display: flex; align-items: center; justify-content: space-between; gap: calc(12 * var(--u)); padding: calc(16 * var(--u)) calc(20 * var(--u)); border-bottom: 1px solid var(--line); }
 .legal-mh h3 { margin: 0; font-size: calc(17 * var(--u)); font-weight: 700; color: var(--ink); }
@@ -848,3 +849,5 @@ html[dir=rtl] .hold > .hold-info .hold-pop { right: auto; left: 0; text-align: r
 /* Owner, 30 Dec: no car fits the group: one line in the list's place (the too small cars are hidden). */
 .zone-out.no-car { margin: 0 0 calc(14.5 * var(--u)); }
 .ex.ex-sw { cursor: pointer; }
+/* Owner, 30 Dec: in Arabic every text is Cairo, whatever font Form settings chose (other languages never load it). */
+html[lang="ar"] { --font-ar: 'Cairo Variable'; }

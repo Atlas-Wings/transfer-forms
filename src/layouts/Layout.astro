@@ -7,6 +7,8 @@ interface Props {
 }
 
 const { title = 'Atlas Wings transfers' } = Astro.props;
+// Owner, 30 Dec: the Arabic Cairo file, preloaded before the first paint when the page opens in Arabic (no font flash).
+import cairoAr from '@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2?url';
 ---
 
 <!doctype html>
@@ -22,7 +24,7 @@ const { title = 'Atlas Wings transfers' } = Astro.props;
 		<meta name="theme-color" content="#ffffff" />
 		<!-- Batch 16c: the brand's look (accent, size, font: transfer settings → appearance) before the first paint, from
 		     this browser's last visit (lib/appearance.ts keeps it); dev: ?mock_accent / mock_size / mock_font / mock_header / mock_corners / mock_bg / mock_car_panel. -->
-		<script is:inline define:vars={{ dev: import.meta.env.DEV }}>
+		<script is:inline define:vars={{ dev: import.meta.env.DEV, cairoAr }}>
 			try {
 				var q = new URLSearchParams(location.search), F = { jakarta: "'Plus Jakarta Sans Variable'", inter: "'Inter Variable'", 'dm-sans': "'DM Sans Variable'", manrope: "'Manrope Variable'", poppins: "'Poppins'", outfit: "'Outfit Variable'", figtree: "'Figtree Variable'", montserrat: "'Montserrat Variable'", 'work-sans': "'Work Sans Variable'", 'source-sans-3': "'Source Sans 3 Variable'", lexend: "'Lexend Variable'", nunito: "'Nunito Variable'", quicksand: "'Quicksand Variable'", rubik: "'Rubik Variable'", lora: "'Lora Variable'", playfair: "'Playfair Display Variable'" };
 				var b = q.get('aw_brand'), raw = (b && localStorage.getItem('aw-look:' + b)) || localStorage.getItem('aw-look:_'), l = raw ? JSON.parse(raw) : {};
@@ -37,6 +39,19 @@ const { title = 'Atlas Wings transfers' } = Astro.props;
 				h.setAttribute('data-corners', /^(sharp|soft|round)$/.test(l.corners || '') ? l.corners : 'soft');
 				if (/^(white|warm|grey)$/.test(l.background || '')) h.setAttribute('data-bg', l.background);
 			} catch (e) { /* storage blocked: the default look */ }
+			// Owner, 30 Dec: the visit's language as the app picks it (?lang, this tab's choice, the browser): Arabic is set
+			// right to left in Cairo before the first paint, its file already on the way.
+			try {
+				var lq = new URLSearchParams(location.search).get('lang'), ls = null;
+				try { ls = sessionStorage.getItem('aw_ui_lang'); } catch (e) { /* blocked */ }
+				var ok = { en: 1, fr: 1, es: 1, ar: 1 }, lg = ok[lq] ? lq : ok[ls] ? ls : null;
+				if (!lg) { var nl = navigator.languages || [navigator.language]; for (var i = 0; i < nl.length && !lg; i++) { var c = String(nl[i]).slice(0, 2).toLowerCase(); if (ok[c]) lg = c; } }
+				if (lg === 'ar') {
+					document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl';
+					var pl = document.createElement('link'); pl.rel = 'preload'; pl.as = 'font'; pl.type = 'font/woff2'; pl.crossOrigin = 'anonymous'; pl.href = cairoAr; document.head.appendChild(pl);
+				}
+			} catch (e) { /* the app sets the language */ }
+
 		</script>
 	</head>
 	<body>

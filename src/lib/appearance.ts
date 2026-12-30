@@ -118,7 +118,8 @@ export function stripeLook(look: Look = currentLook()): StripeAppearance {
 	return {
 		theme: 'stripe',
 		variables: {
-			fontFamily: `${FONTS[look.font].replace(' Variable', '')}, system-ui, sans-serif`,
+			// Owner, 30 Dec: Arabic = Cairo (by name: the iframe can't load our file; the system font stands in).
+			fontFamily: typeof document !== 'undefined' && document.documentElement.lang === 'ar' ? 'Cairo, system-ui, sans-serif' : `${FONTS[look.font].replace(' Variable', '')}, system-ui, sans-serif`,
 			fontSizeBase: px(14.5),
 			colorPrimary: look.accent,
 			colorText: '#1d1d1f',
