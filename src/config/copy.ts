@@ -157,7 +157,6 @@ export const EN = {
 	oneFixedPrice: 'one fixed price',
 	km: (n: number) => `${n} km`,
 	carAria: 'Car',
-	bestForYou: 'Best for you',
 	upTo: (n: number) => `Up to ${n}`,
 	/** Owner, 30 Dec: no car fits the group (the too small ones are hidden). */
 	noCarT: (group: string) => `No car for ${group}`,

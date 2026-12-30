@@ -552,7 +552,7 @@ export default function TransferApp() {
 	const q = quote && quote.trip === tripKey ? quote.q : null;
 	const qFresh = quote?.key === bodyKey; // false while a new total (extras) is loading
 	const fitting = q?.vehicles.filter((v) => v.fits) ?? [];
-	// "Best for you" = the smallest car that fits (then the cheapest).
+	// The preselected car = the smallest car that fits (then the cheapest). No label on it (owner, 30 Dec).
 	const best = [...fitting].sort((a, b) => a.capacity - b.capacity || a.price.total - b.price.total)[0] ?? null;
 	// Owner, 30 Dec: "the client picks". A car too small for the passengers or the bags is hidden, and a chosen car
 	// that no longer fits (or is gone from the list) is cleared: NO car is chosen, the form never picks another one by
@@ -1022,7 +1022,7 @@ export default function TransferApp() {
 					return (
 						<label key={v.vehicleClassId} className={`carc${on ? ' on' : ''}`}>
 							<input type="radio" name="car" className="sr-only" checked={on} onChange={() => setCarId(v.vehicleClassId)} />
-							<span className="car-ph"><CarArt v={v} />{best?.vehicleClassId === v.vehicleClassId && <span className="car-tag good">{T.bestForYou}</span>}</span>
+							<span className="car-ph"><CarArt v={v} /></span>
 							<span className="car-b">
 								<span className="car-t"><b>{v.name}</b>{vc?.description && <small className="muted">{vc.description}</small>}</span>
 								<span className="car-cap"><span><Ic n="Profile2User" size={13.5} />{T.upTo(v.capacity)}</span>{v.maxBags != null && <span><Ic n="Bag2" size={13.5} />{T.bagsN(v.maxBags)}</span>}</span>

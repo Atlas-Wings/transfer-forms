@@ -138,7 +138,6 @@ export const ES: Copy = {
 	oneFixedPrice: 'un precio fijo',
 	km: (n) => `${n} km`,
 	carAria: 'Vehículo',
-	bestForYou: 'El mejor para ti',
 	upTo: (n) => `Hasta ${n}`,
 	noCarT: (group) => `Ningún coche para ${group}`,
 	noCarP: 'Cambia el número de pasajeros o de maletas.',

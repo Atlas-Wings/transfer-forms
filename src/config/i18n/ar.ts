@@ -148,7 +148,6 @@ export const AR: Copy = {
 	oneFixedPrice: 'سعر ثابت واحد',
 	km: (n) => `${n} كم`,
 	carAria: 'السيارة',
-	bestForYou: 'الأنسب لك',
 	upTo: (n) => `حتى ${n}`,
 	noCarT: (group) => `لا توجد سيارة مناسبة: ${group}`,
 	noCarP: 'غيّر عدد الركاب أو الحقائب.',

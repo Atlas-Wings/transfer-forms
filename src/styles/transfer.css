@@ -156,7 +156,6 @@ button { font: inherit; color: inherit; }
 
 .car-ph { position: relative; width: calc(171 * var(--u)); height: calc(101 * var(--u)); flex: none; border-radius: calc(11.5 * var(--u) * var(--rk)); display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 20%, #ffffff 0%, var(--line-2) 70%); }
 .car-art { width: calc(142 * var(--u)); }
-.car-tag { position: absolute; left: calc(7 * var(--u)); top: calc(7 * var(--u)); padding: calc(2.5 * var(--u)) calc(7 * var(--u)); border-radius: calc(6.5 * var(--u) * var(--rk)); font-size: calc(10 * var(--u)); font-weight: 700; background: var(--ink); color: #fff; } .car-tag.good { background: var(--good); }
 .car-b { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: calc(7 * var(--u)) calc(14.5 * var(--u)); align-items: center; }
 .car-t { display: flex; flex-direction: column; } .car-t b { font-size: calc(16 * var(--u)); color: var(--ink); } .car-t small { font-size: calc(11.5 * var(--u)); }
 .car-cap { grid-column: 1; display: flex; flex-wrap: wrap; gap: calc(5.5 * var(--u)) calc(12.5 * var(--u)); font-size: calc(11.5 * var(--u)); color: var(--text); } .car-cap span { display: inline-flex; align-items: center; gap: calc(4.5 * var(--u)); } .car-cap svg { color: var(--muted); }
@@ -324,7 +323,7 @@ img.flag { flex: none; width: calc(20 * var(--u)); height: calc(13.5 * var(--u))
   .who { grid-template-columns: 1fr; gap: calc(7 * var(--u)); }
   .h2r h2 { font-size: calc(20.5 * var(--u)); }
   .carc { align-items: flex-start; gap: calc(11 * var(--u)); padding: calc(11 * var(--u)); position: relative; } .carc.on { padding: calc(10 * var(--u)); }
-  .car-ph { width: calc(93.5 * var(--u)); height: calc(68.5 * var(--u)); border-radius: calc(10 * var(--u) * var(--rk)); } .car-art { width: calc(81 * var(--u)); } .car-tag { left: calc(3.5 * var(--u)); top: calc(3.5 * var(--u)); font-size: calc(9 * var(--u)); padding: calc(2 * var(--u)) calc(5.5 * var(--u)); }
+  .car-ph { width: calc(93.5 * var(--u)); height: calc(68.5 * var(--u)); border-radius: calc(10 * var(--u) * var(--rk)); } .car-art { width: calc(81 * var(--u)); }
   .car-b { grid-template-columns: 1fr; gap: calc(5.5 * var(--u)); } .car-t { padding-right: calc(25 * var(--u)); } .car-t b { font-size: calc(14.5 * var(--u)); } .car-t small { font-size: calc(11 * var(--u)); }
   .car-cap { gap: calc(2 * var(--u)) calc(9 * var(--u)); font-size: calc(11 * var(--u)); } .car-p { grid-column: 1; grid-row: auto; flex-direction: row; align-items: baseline; gap: calc(5.5 * var(--u)); text-align: left; } .car-p b { font-size: calc(19 * var(--u)); }
   .carc > .radio { position: absolute; right: calc(11 * var(--u)); top: calc(11 * var(--u)); }
@@ -473,9 +472,8 @@ html[data-bg=grey] { --page: #f3f4f6; }
 .car-pic .car-img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
 
 .car-ph:has(.car-pic) { background: none; }
-/* Owner, 25 Dec: only "good" notes (free cancellation) are the fixed green; the step ticks and "Best for you" follow the accent. */
+/* Owner, 25 Dec: only "good" notes (free cancellation) are the fixed green; the step ticks follow the accent. */
 .st.past i { color: var(--brand); } .st-line.past { background: var(--brand); }
-.car-tag.good { background: var(--brand); color: #fff; }
 /* Owner, 26 Dec: the car radio sits at the top of the row (as on the booking form). */
 @media (min-width: 768px) { .carc > .radio { align-self: flex-start; margin-top: calc(9 * var(--u)); } }
 /* Owner, 26 Dec: the promo code field is small (34u, 13u text) and Apply the same height (phone keeps 16px text). */
@@ -557,7 +555,6 @@ html[dir=rtl] .date-pop, html[dir=rtl] .ccl { left: auto; right: 0; }
 html[dir=rtl] .time-pop, html[dir=rtl] .pop-anchor.r .time-pop { right: auto; left: 0; }
 html[dir=rtl] .tp-h { padding-right: 0; padding-left: calc(2 * var(--u)); }
 html[dir=rtl] .pl-pinning { right: auto; left: calc(50.5 * var(--u)); }
-html[dir=rtl] .car-tag { left: auto; right: calc(7 * var(--u)); }
 html[dir=rtl] .car-p { text-align: left; }
 html[dir=rtl] .sr-line { left: auto; right: calc(4 * var(--u)); border-left: 0; border-right: 1.5px dashed color-mix(in oklab, var(--accent) 30%, white); }
 html[dir=rtl] .tf .cnt { text-align: left; }
@@ -572,7 +569,6 @@ html[dir=rtl] :is(.num, .fld b.num, .pc-in, .flight input, #tf-phone, #tf-email)
 html[dir=rtl] #tf-phone, html[dir=rtl] #tf-email, html[dir=rtl] .flight input { text-align: right; }
 @media (max-width: 767px) {
 	html[dir=rtl] .carc > .radio { right: auto; left: calc(11 * var(--u)); }
-	html[dir=rtl] .car-tag { left: auto; right: calc(3.5 * var(--u)); }
 	html[dir=rtl] .car-t { padding-right: 0; padding-left: calc(25 * var(--u)); }
 	html[dir=rtl] .pop-anchor.r .time-pop { left: 0; right: 0; }
 	html[dir=rtl] .date-pop, html[dir=rtl] .time-pop { left: 0; right: 0; }
@@ -837,11 +833,10 @@ label.pr { cursor: pointer; } .pr.on { background: var(--brand-soft); } .pr.on .
 html[dir=rtl] :is(.ph1 h1, .sum-n) { unicode-bidi: plaintext; }
 @media (max-width: 767px) { .ph1 h1 { font-size: calc(22 * var(--u)); margin: calc(3.5 * var(--u)) 0 0; } }
 /* the column's gap spaces the title from the info line and "Your trip" (no margin of its own below) */
-/* Owner, 30 Dec: the car rows have the option ticket's corners (follow Corners); nothing else changes. The line
-   between two rows is drawn on its own (a border-top on a rounded row would bend at its ends), same place and colour. */
+/* Owner, 30 Dec: the car rows have the option ticket's corners (follow Corners). No line between the rows: a small even
+   gap (4 px, as the booking form) so a hovered and a chosen row never touch. */
 .tf .carc, .tf .carc.on { position: relative; border-radius: calc(14.5 * var(--u) * var(--rk)); }
-.tf .carc + .carc { border-top: 0; margin-top: 1px; }
-.tf .carc + .carc::after { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--line); pointer-events: none; }
+.tf .carc + .carc { border-top: 0; margin-top: calc(4 * var(--u)); }
 /* The (i) popover hangs from the notice box's end edge (the centred (i) moved; in Arabic it opened off screen). */
 .hold > .hold-info { position: static; }
 .hold > .hold-info .hold-pop { right: 0; left: auto; }
