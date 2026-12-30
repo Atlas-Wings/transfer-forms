@@ -56,7 +56,7 @@ button { font: inherit; color: inherit; }
 
 /* top bar */
 .top { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .92); backdrop-filter: blur(calc(9 * var(--u))); border-bottom: 1px solid var(--line); }
-.top-in { max-width: calc(1080 * var(--u)); margin: 0 auto; height: calc(65 * var(--u)); padding: 0 calc(21.5 * var(--u)); display: flex; align-items: center; gap: calc(21.5 * var(--u)); }
+.top-in { max-width: calc(1080 * var(--u)); margin: 0 auto; height: calc(61 * var(--u)); padding: 0 calc(21.5 * var(--u)); display: flex; align-items: center; gap: calc(21.5 * var(--u)); }
 .brand { display: flex; align-items: center; gap: calc(9 * var(--u)); } .brand b { color: var(--ink); font-size: calc(15.5 * var(--u)); font-weight: 700; letter-spacing: -.01em; } .brand small { font-size: calc(11 * var(--u)); color: var(--muted); }
 .logo { width: calc(34 * var(--u)); height: calc(34 * var(--u)); border-radius: calc(10 * var(--u) * var(--rk)); display: grid; place-items: center; background: linear-gradient(145deg, color-mix(in oklab, var(--accent) 88%, white), color-mix(in oklab, var(--accent) 62%, black)); color: #fff; font-size: calc(11.5 * var(--u)); font-weight: 800; letter-spacing: .03em; box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
 .steps { display: flex; align-items: center; gap: calc(9 * var(--u)); margin: 0 auto; font-size: calc(12.5 * var(--u)); color: var(--muted); }
@@ -512,7 +512,7 @@ html[data-bg=grey] { --page: #f3f4f6; }
 .legal-doc ul { list-style: disc; } .legal-doc ol { list-style: decimal; } .legal-doc li { margin: 0 0 calc(4 * var(--u)); } .legal-doc h1, .legal-doc h2, .legal-doc h3 { font-weight: 700; }
 /* Owner, 26 Dec (as the booking form): the brand with "by {provider}" under it, nothing cut; option-1 step dots; the
    language button (globe + code, no box) in place of "Secure". */
-.top-in { height: auto; min-height: calc(65 * var(--u)); padding-top: calc(8 * var(--u)); padding-bottom: calc(8 * var(--u)); }
+.top-in { height: auto; min-height: calc(61 * var(--u)); padding-top: calc(8 * var(--u)); padding-bottom: calc(8 * var(--u)); }
 .brand { min-width: 0; } .brand .two { min-width: 0; line-height: 1.25; }
 .lk-n { display: block; max-width: calc(240 * var(--u)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.3; padding-bottom: calc(1 * var(--u)); }
 .lk-by { display: block; font-size: calc(11.5 * var(--u)); color: var(--muted); line-height: 1.3; white-space: nowrap; } .lk-by b { color: var(--ink); font-weight: 600; font-size: inherit; letter-spacing: 0; }
@@ -953,3 +953,15 @@ html[lang="ar"] { --font-ar: 'Cairo Variable'; }
 /* Owner, 30 Dec: Next without a car: "Choose a car" under the cars (the booking form's field error). */
 .ferr { display: inline-flex; align-items: center; gap: calc(4.5 * var(--u)); margin-top: calc(7 * var(--u)); font-size: calc(11.5 * var(--u)); color: var(--bad); } .ferr svg { flex: none; }
 .tf .col > .car-err { margin-top: calc(7 * var(--u) - var(--col-gap)); }
+/* Owner, 30 Dec (booking 144c146): the notice flows as one line of text (centred): a long text wraps, and the (i) stays
+   glued to its last word, never alone on a line. */
+.hold:not(.hold-x) { display: block; }
+.hold:not(.hold-x) > .hold-i { display: inline-grid; vertical-align: calc(-3 * var(--u)); margin-inline-end: calc(5.5 * var(--u)); }
+.hold:not(.hold-x) > .hold-t { display: inline; }
+.hold-end { white-space: nowrap; }
+.hold .hold-end > .hold-info { display: inline-flex; vertical-align: middle; margin-inline-start: calc(3 * var(--u)); position: static; }
+.hold .hold-end > .hold-info .hold-pop { right: 0; left: auto; white-space: normal; }
+html[dir=rtl] .hold .hold-end > .hold-info .hold-pop { right: auto; left: 0; }
+/* The textarea counter rule (.tf .cnt) must not move the − N + group: it stays centred in its row, as in booking. */
+.tf .cnt.sm { display: inline-flex; margin-top: 0; font-size: inherit; color: inherit; }
+.sum .legal { display: block; text-align: start; }

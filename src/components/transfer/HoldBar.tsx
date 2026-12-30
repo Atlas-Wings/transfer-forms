@@ -40,12 +40,12 @@ export function HoldBar({ state, left, minutes, onAgain, className = '', up = fa
 	return (
 		<p className={`hold${fresh ? ' hold-new' : ''}${low ? ' hold-low' : ''} ${className}`} role="status" aria-live={fresh || state.s === 'holding' ? 'polite' : 'off'}>
 			<span className="hold-i" aria-hidden><Ic n="Timer1" v="Bold" size={15} /></span>
+			{/* Owner, 30 Dec (as the booking form): the (i) is glued to the text's last word, so a long text wraps before it. */}
 			<span className="hold-t">
-				{state.s === 'holding' ? <>{T.holdMaking}</>
-					: fresh ? <><b>{T.holdNewT}</b> · {T.holdNewS} <b className="num">{mmss(left)}</b></>
-					: <>{T.holdLead} <b className="num">{mmss(left)}</b> {T.holdTail}</>}
+				{state.s === 'holding' ? <span className="hold-end">{T.holdMaking}<HoldInfo minutes={m} up={up} /></span>
+					: fresh ? <><b>{T.holdNewT}</b> · {T.holdNewS} <span className="hold-end"><b className="num">{mmss(left)}</b><HoldInfo minutes={m} up={up} /></span></>
+					: <>{T.holdLead} <b className="num">{mmss(left)}</b> <span className="hold-end">{T.holdTail}<HoldInfo minutes={m} up={up} /></span></>}
 			</span>
-			<HoldInfo minutes={m} up={up} />
 		</p>
 	);
 }

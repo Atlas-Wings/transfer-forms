@@ -383,7 +383,7 @@ export default function TransferApp() {
 		setTrip((t) => ({ ...t, to: t.to ?? { kind: 'address', label: 'Riad Dar Sara', sub: 'Derb Sidi Bouloukat, Medina', lat: 31.6258, lng: -7.9891 }, from: t.from ?? { kind: 'address', label: 'Riad Dar Sara', sub: 'Derb Sidi Bouloukat, Medina', lat: 31.6258, lng: -7.9891 }, date: day, time: '14:30', flight: 'AT 811' }));
 		if (m.includes('step2')) setStep(2);
 		if (m.includes('step3')) setStep(3);
-		if (m.includes('note')) setWho((w) => ({ ...w, noteOn: true, note: 'We are staying at Riad Dar Sara. One of us is vegetarian, and we may be 10 minutes late.' }));
+		if (m.includes('note')) setWho((w) => ({ ...w, noteOn: true, note: 'We travel with a 2-year-old: please bring a child seat. One of us uses a folding wheelchair.' }));
 		if (m.includes('success')) { setSent({ reference: 'AW-7K3Q9', returnReference: null, payment: null }); setStep('done'); }
 	}, [load.status]); // eslint-disable-line react-hooks/exhaustive-deps
 	// Owner, 26 Dec: the interface language. English on the server; right after mount: ?lang=, else this visit's
@@ -561,7 +561,8 @@ export default function TransferApp() {
 	const [carTried, setCarTried] = useState(false); // Next on step 2 without a car: "Choose a car" at the cars
 	useEffect(() => {
 		if (!q) return;
-		if (carId && !car) { setCarId(null); return; }
+		// No "Choose a car" until the client presses Next again (owner: no error before Next).
+		if (carId && !car) { setCarId(null); setCarTried(false); return; }
 		if (!carId && !preselected.current && best) setCarId(best.vehicleClassId);
 		preselected.current = true;
 	}, [q, carId, car, best]);
@@ -668,7 +669,8 @@ export default function TransferApp() {
 	const next = () => {
 		if (step === 1) { setTried(true); if (step1Ok) go(2); else document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 		else if (step === 2) {
-			if (!car) { setCarTried(true); document.getElementById('s-car')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+			// No car chosen: "Choose a car" at the cars; no car fits at all: the "no car fits" message (never a dead button).
+			if (!car) { setCarTried(true); (document.querySelector(fitting.length ? '#s-car' : '.no-car') as HTMLElement | null)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 			else if (qFresh) go(3);
 		}
 		else if (step === 3) void send();
@@ -1247,10 +1249,9 @@ export default function TransferApp() {
 						<li><Ic n="Calendar" size={14.5} /><span>{trip.date ? <>{whenText}<b className="num">{trip.time}</b>{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">{T.dateNotChosen}</span>}</span></li>
 						{trip.round && <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retDate ? <>{T.ret} {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}</> : <span className="muted">{T.retNotChosen}</span>}</span></li>}
 						{step === 3 && <li><Ic n="Profile2User" size={14.5} /><span>{peopleText}</span></li>}
-						<li><Ic n="Car" size={14.5} /><span>{step !== 1 && car ? <><bdi>{car.name}</bdi>{T.carLine('', car.capacity)}</> : <span className="muted">{T.carNext}</span>}</span></li>
+						<li><Ic n="Car" size={14.5} /><span>{step !== 1 && car ? <><bdi>{car.name}</bdi>{T.carLine('', car.capacity)}</> : <span className="muted">{step === 1 ? T.carNext : T.carNotChosen}</span>}</span></li>
 					</ul>
 					{step !== 3 && counters()}
-					{freeText && <span className="free"><Ic n="ShieldTick" v="Bold" size={14.5} />{T.freeCancel} <span>{freeText}</span></span>}
 					{step !== 1 && car ? (
 						<>
 							<div className="lines">
@@ -1273,10 +1274,13 @@ export default function TransferApp() {
 					)}
 					{!phone && step !== 3 && (
 						<button type="button" className="btn-main" onClick={next} disabled={step === 1 && quoteBusy && !q}>
-							<span>{step === 1 ? T.nextCar : T.nextDetails}</span><Ic n="ArrowRight" v="Linear" size={16} />
+							<span>{step === 1 ? T.nextCar : T.nextDetails}</span><Ic n="ArrowRight2" size={14.5} />
 						</button>
 					)}
 					{!phone && step === 3 && sendBtn()}
+					{/* Owner, 30 Dec (the booking form's receipt): free cancellation under the button, then the terms line. */}
+					{freeText && <span className="free"><Ic n="ShieldTick" v="Bold" size={14.5} />{T.freeCancel} <span>{freeText}</span></span>}
+					<LegalLine brandName={brand} brandId={arrival.current.brand} paying={pay && step === 3} />
 				</div>
 			</aside>
 		</div>
@@ -1344,14 +1348,14 @@ export default function TransferApp() {
 						<ul className="ilines">
 							<li><Ic n="Calendar" size={14.5} />{trip.date && dayText(trip.date)} · {trip.time}{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
 							{trip.round && trip.retDate && <li><Ic n="ArrowSwapHorizontal" size={14.5} />{T.ret} {dayText(trip.retDate)} · {trip.retTime}</li>}
-							<li><Ic n="Car" size={14.5} /><bdi>{car?.name}</bdi> · {peopleText}</li>
+							<li><Ic n="Car" size={14.5} /><span><bdi>{car?.name}</bdi> · {peopleText}</span></li>
 						</ul>
 						{total != null && <div className="tot"><span>{T.total}</span><b className="num">{eur(total)}</b></div>}
 						{booked && paidAmount != null ? <small className="tot-n paid"><Ic n="TickCircle" v="Bold" size={12.5} />{T.paid(eur(paidAmount))}</small> : null}
 						<small className="tot-n">{booked && paidAmount != null ? (total != null && total - paidAmount > 0 ? T.onDay(eur(Math.round((total - paidAmount) * 100) / 100)) : '') : T.nothingPaid}</small>
 					</div>
 					<div className="d-next"><b>{T.whatNext}</b><ol><li>{T.next1}</li><li>{T.next2}</li><li>{T.next3(atAirport)}</li></ol></div>
-					<button type="button" className="btn-ghost2" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setCarTried(false); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookAnother}</button>
+					<button type="button" className="btn-ghost2" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setCarTried(false); preselected.current = false; setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookAnother}</button>
 				</main>
 				<Foot />
 			</div>
@@ -1379,7 +1383,7 @@ export default function TransferApp() {
 					<span className="two"><small>{step === 1 ? (golfPrice != null ? T.fixedPrice : T.fromPrice) : T.total}</small><b className="num">{step === 1 && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b><button type="button" className="vd" onClick={() => setSheet(true)} aria-haspopup="dialog">{T.viewDetails}<Ic n="ArrowUp2" size={11.5} v="Linear" /></button></span>
 					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 3 && payBlocked)}>
 						{step === 1 ? T.chooseCar : step === 2 ? T.nextDetails : sending ? (pay ? T.opening : T.sending) : pay && amountNow != null ? T.pay(eur(amountNow)) : T.sendRequest}
-						<Ic n={step === 3 ? (pay ? 'Lock1' : 'Send2') : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={16} />
+						{step === 3 ? <Ic n={pay ? 'Lock1' : 'Send2'} size={16} /> : <Ic n="ArrowRight2" size={14.5} />}
 					</button>
 				</div>
 			)}

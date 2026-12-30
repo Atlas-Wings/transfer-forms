@@ -3,7 +3,7 @@
 // off: its name stays, without a link.
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { calmTitle, cleanLegalHtml, footerPages, getLegalList, getLegalPage, pickLegal, type LegalRef } from '../../lib/legal';
+import { calmTitle, cleanLegalHtml, footerPages, getLegalList, getLegalPage, legalKind, pickLegal, type LegalRef } from '../../lib/legal';
 import { Ic } from './Icon';
 import { T } from '../../config/copy';
 
@@ -51,7 +51,10 @@ function LegalModal({ page, brandId, onClose }: { page: LegalRef; brandId: strin
 		html.style.overflow = 'hidden';
 		return () => { live = false; document.removeEventListener('keydown', k); html.style.overflow = before; back?.focus?.({ preventScroll: true }); };
 	}, [page.slug]); // eslint-disable-line react-hooks/exhaustive-deps
-	const title = typeof doc === 'object' ? doc.title : page.title;
+	// Owner, 30 Dec (booking 751e89a): the same name as the footer (the short name of a known page, else its own title,
+	// never in capitals).
+	const kind = legalKind(page);
+	const title = kind ? T.legalNames[kind] : calmTitle(typeof doc === 'object' ? doc.title : page.title);
 	return createPortal(
 		<>
 			<div className="legal-scrim" onClick={onClose} />
