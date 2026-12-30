@@ -88,6 +88,9 @@ export async function mockSettings(brand: string | null = null): Promise<LoadRes
 	SETTINGS.brand = { ...SETTINGS.brand, name: (brand && MOCK_BRANDS[brand]) || 'Atlas Wings' };
 	// ?mock_wa=1: a Help number (as the booking form's mock).
 	SETTINGS.helpWhatsapp = new URLSearchParams(location.search).get('mock_wa') === '1' ? '+212600000000' : null;
+	// Owner, 30 Dec (message pages): ?mock_load=error (loading failed / offline) | inactive (the page is not available).
+	const ml = new URLSearchParams(location.search).get('mock_load');
+	if (ml === 'error' || ml === 'inactive') return { status: ml };
 	if (new URLSearchParams(location.search).get('mock_off') === '1') return { status: 'off', off: mockFormOff(true)! };
 	if (new URLSearchParams(location.search).get('mock_off') === 'later') offLoaded = true;
 	return { status: 'ok', settings: SETTINGS };

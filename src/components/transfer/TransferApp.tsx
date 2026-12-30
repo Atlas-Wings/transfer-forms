@@ -788,17 +788,19 @@ export default function TransferApp() {
 		// Owner, 30 Dec (design/form-off): turned off = the brand's header, a title, a line and the green WhatsApp button
 		// (a ready first message, with the product's name when the link has a known one). No steps, receipt or retry.
 		const offWa = off?.helpWhatsapp ? `https://wa.me/${off.helpWhatsapp}?text=${encodeURIComponent(T.offWaMsg(product?.name ?? null))}` : null;
+		// Owner, 30 Dec (message pages): every page that shows only a message is a full-screen column: the header on top, the
+		// message in the middle of the free space, the footer at the bottom of the screen (.tf-msg).
 		return (
-			<div className="tf">
+			<div className="tf tf-msg">
 				<Top brandId={off?.brand?.id ?? arrival.current.brand} logoUrl={off?.brand?.logoUrl ?? null} step={null} phone={phone} brand={off?.brand?.name ?? brand} waLink={off ? offWa : waLink} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
 				{off ? (
-					<main className="form-off">
+					<main className="form-off msg-page">
 						<h1>{T.offT}</h1>
 						<p>{offWa ? T.offP : T.offPNoWa}</p>
 						{offWa && <a className="btn-wa" href={offWa} target="_blank" rel="noreferrer"><Ic n="Whatsapp" size={17} />{T.offWaBtn}</a>}
 					</main>
 				) : (
-					<main className="done">
+					<main className="msg-page msg-err">
 						<span className="done-ic off"><Ic n="Danger" size={39.5} /></span>
 						<h1>{load.status === 'inactive' ? T.notAvailable : T.loadFail}</h1>
 						<p>{load.status === 'inactive' ? T.notAvailableText : T.loadFailText}</p>

@@ -965,3 +965,18 @@ html[dir=rtl] .hold .hold-end > .hold-info .hold-pop { right: auto; left: 0; }
 /* The textarea counter rule (.tf .cnt) must not move the − N + group: it stays centred in its row, as in booking. */
 .tf .cnt.sm { display: inline-flex; margin-top: 0; font-size: inherit; color: inherit; }
 .sum .legal { display: block; text-align: start; }
+/* Owner, 30 Dec (message pages): a page that shows only a message (form off, not available, loading failed) is one
+   column of the screen's height: the header on top, the message centred in the free space, the footer at the bottom.
+   A taller message scrolls as a normal page. Flat, no card. The steps and the final page are not touched. */
+.tf-msg { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.tf-msg > .top, .tf-msg > .tf-foot { flex: none; }
+.tf-msg > .tf-foot { width: 100%; box-sizing: border-box; }
+.tf-msg > .msg-page { flex: 1 0 auto; box-sizing: border-box; width: 100%; max-width: calc(520 * var(--u)); margin: 0 auto; padding: calc(36 * var(--u)) calc(20 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: calc(9 * var(--u)); }
+.msg-page h1 { margin: 0; font-size: calc(24 * var(--u)); line-height: 1.25; font-weight: 700; color: var(--ink); letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
+.msg-page p { margin: 0 0 calc(11 * var(--u)); color: var(--muted); font-size: calc(14.5 * var(--u)); line-height: 1.5; text-wrap: balance; }
+.msg-err .done-ic { margin-bottom: calc(14 * var(--u)); }
+.msg-err .btn-main { width: auto; padding: 0 calc(21.5 * var(--u)); }
+@media (max-width: 767px) { .tf-msg > .msg-page { padding: calc(28 * var(--u)) calc(20 * var(--u)); } .msg-page h1 { font-size: calc(21 * var(--u)); } .msg-err .btn-main { width: 100%; } }
+/* No empty scrollbar strip on a message page (it put the message off the screen's centre); the last line has no gap. */
+html:has(.tf-msg) { scrollbar-gutter: auto; }
+.tf-msg > .msg-page > :last-child { margin-bottom: 0; }
