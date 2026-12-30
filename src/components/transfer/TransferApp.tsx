@@ -58,9 +58,10 @@ type Saved = { trip: Trip; carId: string | null; extras: Record<string, number>;
 const DONE_KEY = 'aw_transfer_done';
 // Owner, 30 Dec (reload keeps the step): the whole trip, per brand + product, in this tab only (never card data).
 type HeldPay = { sig: string; reference: string; returnReference: string | null; clientSecret: string; amount: number; expiresAt: number };
-type Draft = { v: 1; trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; email2: string; note: string; noteOn: boolean }; choice: PayChoice; method: PayMethod; promo: Promo | null; step: 1 | 2 | 3; hold: HoldResume | null; heldPay: HeldPay | null };
+// v 2 (owner, 30 Dec): drafts of the form that still chose a car or a payment for the client are not restored.
+type Draft = { v: 2; trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; email2: string; note: string; noteOn: boolean }; choice: PayChoice | null; method: PayMethod | null; promo: Promo | null; step: 1 | 2 | 3; hold: HoldResume | null; heldPay: HeldPay | null };
 const draftKey = (brand: string | null, slug: string) => `aw-transfer:${brand || '_'}:${slug || '_'}`;
-const readDraft = (k: string): Draft | null => { try { const d = JSON.parse(sessionStorage.getItem(k) ?? 'null') as Draft | null; return d && d.v === 1 && d.trip ? d : null; } catch { return null; } };
+const readDraft = (k: string): Draft | null => { try { const d = JSON.parse(sessionStorage.getItem(k) ?? 'null') as Draft | null; return d && d.v === 2 && d.trip ? d : null; } catch { return null; } };
 /** ?step=2 / ?step=3 (step 1: none). push = a new history entry (Next / Back); else the address is only corrected. */
 const urlStep = (): 1 | 2 | 3 => { const n = new URLSearchParams(location.search).get('step'); return n === '2' ? 2 : n === '3' ? 3 : 1; };
 function setUrlStep(n: 1 | 2 | 3 | null, push: boolean) {
@@ -395,7 +396,9 @@ export default function TransferApp() {
 	const [sending, setSending] = useState(false);
 	const [sendErr, setSendErr] = useState<string | null>(null);
 	const [sent, setSent] = useState<SendResult | null>(null);
-	const [choice, setChoice] = useState<PayChoice>('deposit');
+	// Owner, 30 Dec: "select nothing": no deposit / full and no way to pay until the client picks (payTried = Pay pressed).
+	const [choice, setChoice] = useState<PayChoice | null>(null);
+	const [payTried, setPayTried] = useState(false);
 	// Batch 17: the promo code (checked again when the trip, the car or the email changes; the server checks it on send).
 	const [promo, setPromo] = useState<Promo | null>(null);
 	const [promoErr, setPromoErr] = useState<PromoError | null>(null);
@@ -427,7 +430,7 @@ export default function TransferApp() {
 		const day = new Date(Date.now() + 3 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
 		setTrip((t) => ({ ...t, to: t.to ?? { kind: 'address', label: 'Riad Dar Sara', sub: 'Derb Sidi Bouloukat, Medina', lat: 31.6258, lng: -7.9891 }, from: t.from ?? { kind: 'address', label: 'Riad Dar Sara', sub: 'Derb Sidi Bouloukat, Medina', lat: 31.6258, lng: -7.9891 }, date: day, time: '14:30', flight: 'AT 811' }));
 		if (m.includes('step2')) setStep(2);
-		if (m.includes('step3')) setStep(3);
+		if (m.includes('step3')) { setStep(3); setCarId((c) => c ?? 'vc-sedan'); } // dev only: step 3 needs a car; no payment choice is made
 		if (m.includes('note')) setWho((w) => ({ ...w, noteOn: true, note: 'We travel with a 2-year-old: please bring a child seat. One of us uses a folding wheelchair.' }));
 		if (m.includes('success')) { setSent({ reference: 'AW-7K3Q9', returnReference: null, payment: null }); setStep('done'); }
 	}, [load.status]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -483,7 +486,7 @@ export default function TransferApp() {
 				setWho((w) => ({ ...w, ...d.who }));
 				setPromo(d.promo ?? null);
 				setChoice(d.choice);
-				setMethod(d.method ?? 'card');
+				setMethod(d.method ?? null);
 				if (d.heldPay && d.heldPay.expiresAt > Date.now() + 15_000) heldPay.current = d.heldPay;
 				setHoldResume(d.hold ?? null);
 				lastHold.current = d.hold ?? null;
@@ -624,8 +627,6 @@ export default function TransferApp() {
 	const q = quote && quote.trip === tripKey ? quote.q : null;
 	const qFresh = quote?.key === bodyKey; // false while a new total (extras) is loading
 	const fitting = q?.vehicles.filter((v) => v.fits) ?? [];
-	// The preselected car = the smallest car that fits (then the cheapest). No label on it (owner, 30 Dec).
-	const best = [...fitting].sort((a, b) => a.capacity - b.capacity || a.price.total - b.price.total)[0] ?? null;
 	// Owner, 30 Dec: "the client picks". A car too small for the passengers or the bags is hidden, and a chosen car
 	// that no longer fits (or is gone from the list) is cleared: NO car is chosen, the form never picks another one by
 	// itself. Only a new visitor's first list preselects the best car, once (never after a reload or a return from
@@ -638,9 +639,9 @@ export default function TransferApp() {
 		if (!q) return;
 		// No "Choose a car" until the client presses Next again (owner: no error before Next).
 		if (carId && !car) { setCarId(null); setCarTried(false); return; }
-		if (!carId && !preselected.current && best) setCarId(best.vehicleClassId);
+		// Owner, 30 Dec ("select nothing"): no car is ever chosen for the client, also when only one fits.
 		preselected.current = true;
-	}, [q, carId, car, best]);
+	}, [q, carId, car]);
 	// ---- batch 11: pay now (Stripe) when the rule allows it; else "Send request" as before ----
 	const rule = s?.payment ?? null;
 	const ruleDeposit = (t: number) => (!rule || rule.depositType === 'none' ? null : rule.depositType === 'fixed' ? Math.min(t, rule.depositValue ?? 0) : Math.round(t * (rule.depositValue ?? 0)) / 100);
@@ -648,8 +649,9 @@ export default function TransferApp() {
 	const payNow = car ? (promo ? { deposit: ruleDeposit(afterPromo(car.price.total, promo)), full: afterPromo(car.price.total, promo) } : car.price.payNow ?? { deposit: ruleDeposit(car.price.total), full: car.price.total }) : null;
 	const pay = !!(rule?.available && rule.depositType !== 'none' && payNow && payNow.deposit != null);
 	const fullOk = pay && !!rule?.allowFullPayment && payNow!.full > payNow!.deposit!;
-	const payChoice: PayChoice = fullOk && choice === 'full' ? 'full' : 'deposit';
-	const amountNow = pay ? (payChoice === 'full' ? payNow!.full : payNow!.deposit!) : null;
+	// Only one possible amount (no full price): that is information, not a choice. Two: the client's pick, or none.
+	const payChoice: PayChoice | null = !pay ? null : fullOk ? choice : 'deposit';
+	const amountNow = pay && payChoice ? (payChoice === 'full' ? payNow!.full : payNow!.deposit!) : null;
 	// Owner, 26 Dec (design/transfer-hold-pay/contract.md): the booking form's hold on the last step, when the client
 	// pays online: the car, the price, the trip and the promo are held; any change of them makes a new hold.
 	const holdMinutes = rule?.holdMinutes ?? 15;
@@ -676,7 +678,7 @@ export default function TransferApp() {
 	// Owner, 26 Dec (transfer-hold-pay contract §2): pay on this page, as the booking form (card fields, Apple Pay,
 	// Google Pay), when the server gives a publishable key (or the dev mock). Else Stripe's page, as before.
 	const onPage = pay && onPagePay(s);
-	const [method, setMethod] = useState<PayMethod>('card');
+	const [method, setMethod] = useState<PayMethod | null>(null);
 	const [cardError, setCardError] = useState<string | null>(null);
 	const cardRef = useRef<CardPay | null>(null), apayRef = useRef<CardPay | null>(null), gpayRef = useRef<CardPay | null>(null);
 	// The card was refused for this same request: Pay again confirms the same PaymentIntent (no second booking).
@@ -689,15 +691,15 @@ export default function TransferApp() {
 		const pending = holdResume && (hold.state.s === 'off' || hold.state.s === 'holding') ? holdResume : null; // not resumed yet: keep it
 		const h: HoldResume | null = hold.token && hold.key ? { token: hold.token, key: hold.key, ...(hold.converted && hold.state.s === 'active' ? { converted: true, until: hold.state.endsAt } : {}) } : hold.state.s === 'expired' ? lastHold.current : pending;
 		if (hold.token) lastHold.current = h;
-		const d: Draft = { v: 1, trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, email2: who.email2, note: who.note, noteOn: who.noteOn }, choice, method, promo, step, hold: h, heldPay: heldPay.current };
+		const d: Draft = { v: 2, trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, email2: who.email2, note: who.note, noteOn: who.noteOn }, choice, method, promo, step, hold: h, heldPay: heldPay.current };
 		try { sessionStorage.setItem(k, JSON.stringify(d)); draftHasHold.current = !!h; } catch { draftHasHold.current = false; }
 	}, [load.status, step, trip, carId, extras, who, choice, method, promo, hold.token, hold.state, cardError, holdResume]); // eslint-disable-line react-hooks/exhaustive-deps
-	const payInfo: PayInfo | null = onPage && payNow && amountNow != null
-		? { deposit: payNow.deposit!, full: payNow.full, fullOk, choice: payChoice, now: amountNow, minutes: holdMinutes, currency: 'EUR', before: promo && car ? car.price.total : null }
+	const payInfo: PayInfo | null = onPage && payNow && pay
+		? { deposit: payNow.deposit!, full: payNow.full, fullOk, choice: payChoice, now: amountNow ?? payNow.deposit!, minutes: holdMinutes, currency: 'EUR', before: promo && car ? car.price.total : null }
 		: null;
 	const walletFor = (ref: React.RefObject<CardPay | null>): Wallet => ({
 		ref,
-		canStart: () => { setTried3(true); setCardError(null); if (Object.keys(errs3).length) { showBad3(); return false; } return !payBlocked; },
+		canStart: () => { setTried3(true); setCardError(null); if (Object.keys(errs3).length) { showBad3(); return false; } if (!payPicked()) return false; return !payBlocked; },
 		pay: () => send(true),
 	});
 	const fromPrice = fitting.length ? Math.min(...fitting.map((v) => v.price.total - v.price.extras)) : null;
@@ -790,6 +792,15 @@ export default function TransferApp() {
 		else if (step === 3) void send();
 	};
 
+	// Owner, 30 Dec: Pay without the client's own picks: say what is missing where it is (amount, then the way to pay).
+	function payPicked(): boolean {
+		if (!pay) return true;
+		const miss = !payChoice ? 'amount' : onPage && !method ? 'way' : null;
+		if (!miss) return true;
+		setPayTried(true);
+		requestAnimationFrame(() => (document.querySelector(miss === 'amount' ? '.ptg, .payopts, .pay-miss' : '#s-pay .pm') as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+		return false;
+	}
 	async function send(fromWallet = false): Promise<boolean> {
 		setTried3(true);
 		setSendErr(null);
@@ -798,6 +809,7 @@ export default function TransferApp() {
 		// Never a hold or a payment without a car the client picked: back to the cars with "Choose a car".
 		if (!car) { go(2); setCarTried(true); return false; }
 		if (Object.keys(errs3).length || !body || !car) { showBad3(); return false; }
+		if (!payPicked()) return false;
 		// Apple Pay / Google Pay chosen: only a tap on its own button pays (as the booking form).
 		const payRef = method === 'gpay' ? gpayRef : method === 'apay' ? apayRef : cardRef;
 		if (onPage && method !== 'card' && !fromWallet) { setCardError(method === 'apay' ? T.payApayUse : T.payGpayUse); document.getElementById('s-pay')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; }
@@ -828,15 +840,20 @@ export default function TransferApp() {
 		};
 		setSending(true);
 		const keepTrip = (r: SendResult) => {
-			const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, note: who.note, noteOn: who.noteOn }, choice: payChoice, refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment?.amount ?? amountNow, promo };
+			const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, note: who.note, noteOn: who.noteOn }, choice: payChoice ?? 'deposit', refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment?.amount ?? amountNow, promo };
 			try { sessionStorage.setItem(PAY_KEY, JSON.stringify(keep)); } catch { /* storage blocked: the pages still work, without the summary */ }
 		};
 		try {
 			const sig = JSON.stringify({ ...req, startedAt: undefined }); // the same request after a reload too (startedAt is new then)
 			const h = heldPay.current;
 			const r: SendResult = h && h.sig === sig && h.expiresAt > Date.now() + 15_000
-				? { reference: h.reference, returnReference: h.returnReference, payment: { clientSecret: h.clientSecret, amount: h.amount, currency: 'EUR', choice: payChoice, expiresAt: '' } }
-				: await sendRequest(arrival.current.brand, req);
+				? { reference: h.reference, returnReference: h.returnReference, payment: { clientSecret: h.clientSecret, amount: h.amount, currency: 'EUR', choice: payChoice ?? 'deposit', expiresAt: '' } }
+				: await (() => {
+					// The last guard (owner, 30 Dec): online payment on and no amount picked by the client = never sent (the server
+					// would book it without online payment, silently).
+					if (pay && req.payment !== 'deposit' && req.payment !== 'full') throw { kind: 'noPick' };
+					return sendRequest(arrival.current.brand, req);
+				})();
 			heldPay.current = null;
 			if (req.holdToken) hold.done(); // the booking has the held price now (never released on leaving)
 			if (onPage && r.payment?.clientSecret && payRef.current) {
@@ -870,6 +887,7 @@ export default function TransferApp() {
 			setSending(false);
 			return true;
 		} catch (e) {
+			if ((e as { kind?: string })?.kind === 'noPick') { payPicked(); setSending(false); return false; } // the last guard stopped it
 			if (!isSendError(e)) setSendErr(T.sendFail);
 			else if (e.kind === 'validation') {
 				const k = Object.keys(e.reasons)[0];
@@ -1262,7 +1280,7 @@ export default function TransferApp() {
 	const sendBtn = () => (
 		<button type="button" className="btn-main" onClick={() => void send()} disabled={sending || payBlocked}>
 			{sending ? <span className="spin sm" /> : <Ic n={pay ? 'Lock1' : 'Send2'} size={16} />}
-			{sending ? (pay ? T.openingPay : T.sending) : pay && amountNow != null ? T.pay(amountNow >= payNow!.full, eur(amountNow)) : `${T.sendRequest} · ${total != null ? eur(total) : ''}`}
+			{sending ? (pay ? T.openingPay : T.sending) : pay ? (amountNow != null ? T.pay(amountNow >= payNow!.full, eur(amountNow)) : T.payPlain) : `${T.sendRequest} · ${total != null ? eur(total) : ''}`}
 		</button>
 	);
 
@@ -1331,7 +1349,7 @@ export default function TransferApp() {
 			</section>
 			{/* Batch 17: phone has no summary panel: the promo code is a card here, above the pay choice. */}
 			{payInfo ? (
-				<PayOnPage pay={payInfo} onChoice={setChoice} cancelled={false} cardError={cardError} onCardError={setCardError} cardRef={cardRef} disabled={sending}
+				<PayOnPage pay={payInfo} onChoice={setChoice} amountErr={payTried && !payChoice ? T.chooseAmount : null} wayErr={payTried && !method ? T.chooseWay : null} cancelled={false} cardError={cardError} onCardError={setCardError} cardRef={cardRef} disabled={sending}
 					holdNote={false} stripeKey={rule?.publishableKey ?? null} testMode={rule?.mode === 'test' || USE_MOCK} method={method} onMethod={(m) => { setMethod(m); setCardError(null); }}
 					wallets={{ apay: walletFor(apayRef), gpay: walletFor(gpayRef) }} />
 			) : pay && payNow ? (
@@ -1366,6 +1384,7 @@ export default function TransferApp() {
 							</span>
 						</p>
 					)}
+					{fullOk && payTried && !payChoice && <p className="ferr pay-miss" role="alert" data-miss="amount"><Ic n="Danger" size={11.5} />{T.chooseAmount}</p>}
 					{/* Pilot, 26 Dec: no "held for N minutes" line: the hold box above says it, with its countdown. */}
 				</section>
 			) : (
@@ -1430,7 +1449,8 @@ export default function TransferApp() {
 							</div>
 							<PromoBox {...promoProps} total={total0} off={promo && total0 != null ? promoOff(total0, promo) : null} />
 							<div className="tot"><span>{T.total}</span><b className="num">{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{total != null ? eur(total) : '…'}</b></div>
-							<small className="tot-n">{pay && amountNow != null && total != null ? T.totNotePay(eur(amountNow), total - amountNow > 0 ? eur(Math.round((total - amountNow) * 100) / 100) : null) : T.totNoteNone}</small>
+							{/* Owner, 30 Dec: online payment, amount not picked yet: no line (nothing is chosen for the client). */}
+							{!(pay && amountNow == null) && <small className="tot-n">{pay && amountNow != null && total != null ? T.totNotePay(eur(amountNow), total - amountNow > 0 ? eur(Math.round((total - amountNow) * 100) / 100) : null) : T.totNoteNone}</small>}
 						</>
 					) : (
 						<>
@@ -1548,9 +1568,9 @@ export default function TransferApp() {
 			{phone && (
 				<div className="pbar">
 					{holdLine(true)}
-					<span className="two"><small>{step === 1 ? (golfPrice != null ? T.fixedPrice : T.fromPrice) : T.total}</small><b className="num">{step === 1 && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b><button type="button" className="vd" onClick={() => setSheet(true)} aria-haspopup="dialog">{T.viewDetails}<Ic n="ArrowUp2" size={11.5} v="Linear" /></button></span>
+					<span className="two"><small>{step === 1 || !car ? (golfPrice != null ? T.fixedPrice : T.fromPrice) : T.total}</small><b className="num">{(step === 1 || !car) && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 || !car ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b><button type="button" className="vd" onClick={() => setSheet(true)} aria-haspopup="dialog">{T.viewDetails}<Ic n="ArrowUp2" size={11.5} v="Linear" /></button></span>
 					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 3 && payBlocked)}>
-						{step === 1 ? T.chooseCar : step === 2 ? T.nextDetails : sending ? (pay ? T.opening : T.sending) : pay && amountNow != null ? T.pay(amountNow >= payNow!.full, eur(amountNow)) : T.sendRequest}
+						{step === 1 ? T.chooseCar : step === 2 ? T.nextDetails : sending ? (pay ? T.opening : T.sending) : pay ? (amountNow != null ? T.pay(amountNow >= payNow!.full, eur(amountNow)) : T.payPlain) : T.sendRequest}
 						{step === 3 ? <Ic n={pay ? 'Lock1' : 'Send2'} size={16} /> : <Ic n="ArrowRight2" size={14.5} />}
 					</button>
 				</div>

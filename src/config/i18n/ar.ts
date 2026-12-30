@@ -208,6 +208,9 @@ export const AR: Copy = {
 	opening: 'جارٍ الفتح…',
 	sending: 'جارٍ الإرسال…',
 	pay: (full, m) => (full ? `ادفع السعر الكامل ${m}` : `ادفع العربون ${m}`),
+	payPlain: 'ادفع',
+	chooseAmount: 'اختر المبلغ الذي تدفعه الآن.',
+	chooseWay: 'اختر طريقة الدفع.',
 	sendRequest: 'أرسل الطلب',
 
 	yourTrip: 'رحلتك',

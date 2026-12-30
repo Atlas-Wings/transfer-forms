@@ -198,6 +198,9 @@ export const ES: Copy = {
 	opening: 'Abriendo…',
 	sending: 'Enviando…',
 	pay: (full, m) => (full ? `Pagar precio total ${m}` : `Pagar depósito ${m}`),
+	payPlain: 'Pagar',
+	chooseAmount: 'Elige cuánto pagar ahora.',
+	chooseWay: 'Elige una forma de pago.',
 	sendRequest: 'Enviar solicitud',
 
 	yourTrip: 'Tu trayecto',

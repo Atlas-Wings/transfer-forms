@@ -14,7 +14,8 @@ import { Ic } from './Icon';
 
 /** What the page asks the card fields. Both answer an error message to show under the card, or null. */
 /** Owner, 26 Dec: what the transfer page passes (as the booking form's PayInfo). */
-export interface PayInfo { deposit: number; full: number; fullOk: boolean; choice: PayChoice; now: number; minutes: number; currency: string; before?: number | null }
+/** choice null = the client has not chosen yet (owner, 30 Dec: nothing is chosen by itself). */
+export interface PayInfo { deposit: number; full: number; fullOk: boolean; choice: PayChoice | null; now: number; minutes: number; currency: string; before?: number | null }
 const moneyFmt = (currency: string) => (n: number) => new Intl.NumberFormat(intlLocale(), { style: 'currency', currency, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 
 export interface CardPay {
@@ -44,14 +45,16 @@ export interface Wallet {
 	pay: () => Promise<boolean>;
 }
 
-export function PayOnPage({ pay, onChoice, cancelled, cardError, onCardError, cardRef, disabled, stripeKey, testMode, method, onMethod, wallets, holdNote = true }: {
+export function PayOnPage({ pay, onChoice, cancelled, cardError, onCardError, cardRef, disabled, stripeKey, testMode, method, onMethod, wallets, holdNote = true, amountErr = null, wayErr = null }: {
+	/** Owner, 30 Dec: the client pressed Pay without choosing: the message under the group that is missing. */
+	amountErr?: string | null; wayErr?: string | null;
 	/** Transfer, 26 Dec: false when the hold box (with its countdown) is on the page. */
 	holdNote?: boolean;
 	pay: PayInfo; onChoice: (c: PayChoice) => void; cancelled: boolean; cardError: string | null; onCardError: (m: string | null) => void;
 	cardRef: Ref<CardPay>; disabled: boolean;
 	/** The server's publishable key (null in the dev mock: lookalike fields). */
 	stripeKey: string | null; testMode: boolean;
-	method: PayMethod; onMethod: (m: PayMethod) => void; wallets: Record<WalletKind, Wallet>;
+	method: PayMethod | null; onMethod: (m: PayMethod | null) => void; wallets: Record<WalletKind, Wallet>;
 }) {
 	const money = moneyFmt(pay.currency);
 	const rest = (amt: number) => Math.round((pay.full - amt) * 100) / 100;
@@ -79,6 +82,7 @@ export function PayOnPage({ pay, onChoice, cancelled, cardError, onCardError, ca
 					<span className="pr on"><Ic n="Wallet2" size={20} /><span className="two"><b>{T.payOne(money(pay.deposit), rest(pay.deposit) > 0 ? money(rest(pay.deposit)) : null)}</b><small>{T.payOneS}</small></span></span>
 				</div>
 			)}
+			{amountErr && <p className="ferr pay-miss" role="alert" data-miss="amount"><Ic n="Danger" size={11.5} />{amountErr}</p>}
 
 			<div className="pw-h"><h3>{T.payWith}{testMode && <span className="test-b" title={T.payTestModeS}>{T.payTestMode}</span>}</h3><span className="pw-l"><Ic n="Lock1" size={13.5} />{T.payCheckout}</span></div>
 			<div className="pm" role="radiogroup" aria-label={T.payWith}>
@@ -98,7 +102,7 @@ export function PayOnPage({ pay, onChoice, cancelled, cardError, onCardError, ca
 				</div>
 				{/* Apple Pay and Google Pay: a row each (owner, 22 Dec). */}
 				{(['apay', 'gpay'] as const).map((k) => (
-					<WalletRow key={k} kind={k} on={method === k} onPick={() => onMethod(k)} onGone={() => method === k && onMethod('card')} wallet={wallets[k]}
+					<WalletRow key={k} kind={k} on={method === k} onPick={() => onMethod(k)} onGone={() => method === k && onMethod(null)} wallet={wallets[k]}
 						stripeKey={stripeKey} amount={minor(pay.now, pay.currency)} currency={pay.currency} disabled={disabled} error={method === k ? cardError : null} />
 				))}
 				<div className="pm-r dis" aria-disabled="true">
@@ -112,6 +116,7 @@ export function PayOnPage({ pay, onChoice, cancelled, cardError, onCardError, ca
 					</span>
 				</div>
 			</div>
+			{wayErr && <p className="ferr pay-miss" role="alert" data-miss="way"><Ic n="Danger" size={11.5} />{wayErr}</p>}
 			{holdNote && <small className="note"><Ic n="Clock" size={12.5} />{T.payHold(pay.minutes)}</small>}
 		</section>
 	);

@@ -219,6 +219,9 @@ export const EN = {
 	opening: 'Opening…',
 	sending: 'Sending…',
 	pay: (full: boolean, m: string) => (full ? `Pay full price ${m}` : `Pay deposit ${m}`),
+	payPlain: 'Pay',
+	chooseAmount: 'Choose how much to pay now.',
+	chooseWay: 'Choose a way to pay.',
 	sendRequest: 'Send request',
 
 	// ---- summary ----
