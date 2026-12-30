@@ -1127,7 +1127,7 @@ export default function TransferApp() {
 				</div>
 			)}
 			{/* Owner, 30 Dec (step-3-same): the booking form's step 3: its labels, help lines, placeholders and sizes. */}
-			<div className="sec-b first det-h"><h2>{T.yourDetails}</h2><p className="sub">{T.yourDetailsSub}</p></div>
+			<div className="sec-b first"><h2>{T.yourDetails}</h2><p className="sub">{T.yourDetailsSub}</p></div>
 			<section className="card det">
 				<div className="grid">
 					<div className={`f${bad3('name') ? ' bad' : ''}`}>

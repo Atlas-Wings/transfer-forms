@@ -39,7 +39,7 @@
   --line: #e4e4e7; --line-2: #f4f4f5; --bg: #ffffff; --field-line: #d9d9de; --sand: #faf7f3;
   --page: #ffffff; --rk: 1; /* appearance: background (white = this form's own, as the booking form; owner 26 Dec) and corners (soft = 1) */
   --good: #008768; --good-soft: color-mix(in oklab, #008768 9%, white); /* owner, 25 Dec: a fixed green (our #008768) for free cancellation and other good notes, as on the booking form */ --bad: #c62828;
-  --r-in: calc(9 * var(--u) * var(--rk)); --r-btn: calc(11 * var(--u) * var(--rk)); --r-card: calc(16 * var(--u) * var(--rk));
+  --r-in: calc(7 * var(--u) * var(--rk)); --r-btn: calc(11 * var(--u) * var(--rk)); --r-card: calc(14.5 * var(--u) * var(--rk)); /* owner, 30 Dec: the booking form's corners (fields 7, cards 14.5), still times Corners */
   --ring: color-mix(in oklab, var(--brand) 30%, transparent);
   --shadow-pop: 0 calc(16 * var(--u)) calc(39.5 * var(--u)) calc(-12.5 * var(--u)) rgba(0, 0, 0, .3);
   --shadow-card: 0 1px calc(2 * var(--u)) rgba(0, 0, 0, .04), 0 calc(7 * var(--u)) calc(21.5 * var(--u)) calc(-12.5 * var(--u)) rgba(0, 0, 0, .16);
@@ -989,7 +989,6 @@ html:has(.tf-msg) { scrollbar-gutter: auto; }
 	.tf .det .grid { grid-template-columns: minmax(0, 1fr); gap: calc(16 * var(--u)); }
 	.tf .det .in { height: calc(48.5 * var(--u)); } .tf .det .f > label { font-size: calc(13.5 * var(--u)); }
 	.tf .det .f > label small { white-space: normal; }
-	.tf .det-h { padding-top: calc(25 * var(--u)); } .tf .det-h h2 { font-size: calc(18 * var(--u)); margin-bottom: calc(11 * var(--u)); }
 }
 /* Owner, 30 Dec: "Confirm email address" (booking form): the input fills the field, a green tick when the two match, the
    amber "Please type it again" after a blocked paste. */
@@ -998,3 +997,5 @@ html:has(.tf-msg) { scrollbar-gutter: auto; }
 .tf .in .ok { display: inline-flex; flex: none; color: var(--good); }
 .tf .type-again { display: inline-flex; align-items: center; gap: calc(4.5 * var(--u)); font-size: calc(11.5 * var(--u)); color: #9a5b00; } .tf .type-again svg { flex: none; }
 @media (max-width: 767px) { .tf .in.em2 input { font-size: 16px; } }
+/* Owner, 30 Dec: on a phone every section title is 18 px, as the booking form (all steps). */
+@media (max-width: 767px) { .tf .sec-b { padding-top: calc(25 * var(--u)); scroll-margin-top: calc(57.5 * var(--u)); } .tf .sec-b h2 { font-size: calc(18 * var(--u)); margin-bottom: calc(11 * var(--u)); } }
