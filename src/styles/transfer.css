@@ -934,3 +934,19 @@ html[lang="ar"] { --font-ar: 'Cairo Variable'; }
 /* The final page's summary box is the booking form's (a thin line, no shadow); the steps stay without cards. */
 .tf .done .d-card { padding: calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); }
 @media (max-width: 767px) { .tf .done { padding-left: calc(14.5 * var(--u)); padding-right: calc(14.5 * var(--u)); } }
+/* Owner, 30 Dec: the booking form's "Add a note" (booking.css, copied as it is). */
+/* The optional note. */
+.note-f { margin-top: calc(18 * var(--u)); }
+.note-c { display: inline-flex; align-items: center; gap: calc(9 * var(--u)); cursor: pointer; user-select: none; } .note-c b { font-size: calc(14.5 * var(--u)); font-weight: 600; color: var(--ink); }
+.ncb { width: calc(18 * var(--u)); height: calc(18 * var(--u)); flex: none; display: grid; place-items: center; border: 1.5px solid var(--field-line); border-radius: calc(5 * var(--u) * var(--rk)); background: #fff; color: #fff; transition: background .15s, border-color .15s; }
+.ncb.on { background: var(--brand); border-color: var(--brand); }
+.note-c:has(input:focus-visible) .ncb { outline: calc(2 * var(--u)) solid var(--brand); outline-offset: calc(2 * var(--u)); }
+.note-w { margin-top: calc(12 * var(--u)); display: flex; flex-direction: column; }
+.note-l { font-size: calc(13 * var(--u)); font-weight: 600; color: var(--ink); margin-bottom: calc(7 * var(--u)); }
+.note-w textarea { width: 100%; box-sizing: border-box; min-height: calc(88 * var(--u)); resize: vertical; padding: calc(11 * var(--u)) calc(13 * var(--u)); border: 1px solid var(--field-line); border-radius: var(--r-in); background: #fff; font: inherit; font-size: calc(14.5 * var(--u)); color: var(--ink); line-height: 1.45; }
+.note-w textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 calc(3 * var(--u)) color-mix(in oklab, var(--brand) 16%, transparent); }
+.note-n { align-self: flex-end; margin-top: calc(5 * var(--u)); font-size: calc(11 * var(--u)); color: var(--muted); font-variant-numeric: tabular-nums; } .note-n.max { color: var(--bad); }
+.note-f { min-width: 0; } .note-c { display: flex; max-width: 100%; min-width: 0; }
+.note-c b { flex: none; } .note-d { min-width: 0; font-size: calc(12 * var(--u)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note-w textarea::placeholder { color: var(--faint); opacity: 1; }
+.note-f.err textarea { border-color: var(--bad); }

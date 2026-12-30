@@ -2,7 +2,7 @@
 // (design/transfer-form/public, owner 14 Dec 2026). 3 steps: Trip · Car · Details → "Pay €X" (Stripe, batch 11) or "Send request".
 // Prices in EUR, by distance, always from the server's quote (design/transfer-form/api-contract.md).
 import { applyLook, devLook, parseLook } from '../../lib/appearance';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cancelPayment, checkPromo, checkZone, getPaymentStatus, getProduct, getQuote, getSettings, isSendError, onFormOff, sendRequest } from '../../lib/api';
 import { KIND_TYPE, zonesFor, zoneSides } from '../../lib/zones';
 import { captureArrival, type Arrival } from '../../lib/arrival';
@@ -49,7 +49,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Batch 11: the trip is kept in this tab while the client is on Stripe's page, so "cancel" can retry and "paid" can
  *  show the summary. Session storage only (this tab), removed once the booking is confirmed. */
 const PAY_KEY = 'aw_transfer_pay';
-type Saved = { trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; lang: string; note: string }; choice: PayChoice; refs: { reference: string; returnReference: string | null }; amount: number | null; promo?: Promo | null };
+type Saved = { trip: Trip; carId: string | null; extras: Record<string, number>; who: { name: string; country: string; number: string; email: string; lang: string; note: string; noteOn?: boolean }; choice: PayChoice; refs: { reference: string; returnReference: string | null }; amount: number | null; promo?: Promo | null };
 /** Owner, 25 Dec: set when a paid booking comes back. A page the browser brings back from its back/forward cache
  *  with that trip still filled in sees it and loads again, empty. */
 const DONE_KEY = 'aw_transfer_done';
@@ -338,7 +338,7 @@ export default function TransferApp() {
 	const [product, setProduct] = useState<TransferProduct | null>(null);
 	const [carId, setCarId] = useState<string | null>(null);
 	const [extras, setExtras] = useState<Record<string, number>>({});
-	const [who, setWho] = useState({ name: '', country: 'MA', number: '', email: '', lang: 'en', note: '', website: '' });
+	const [who, setWho] = useState({ name: '', country: 'MA', number: '', email: '', lang: 'en', note: '', noteOn: false, website: '' });
 	const [sending, setSending] = useState(false);
 	const [sendErr, setSendErr] = useState<string | null>(null);
 	const [sent, setSent] = useState<SendResult | null>(null);
@@ -374,7 +374,7 @@ export default function TransferApp() {
 		setTrip((t) => ({ ...t, to: t.to ?? { kind: 'address', label: 'Riad Dar Sara', sub: 'Derb Sidi Bouloukat, Medina', lat: 31.6258, lng: -7.9891 }, from: t.from ?? { kind: 'address', label: 'Riad Dar Sara', sub: 'Derb Sidi Bouloukat, Medina', lat: 31.6258, lng: -7.9891 }, date: day, time: '14:30', flight: 'AT 811' }));
 		if (m.includes('step2')) setStep(2);
 		if (m.includes('step3')) setStep(3);
-		if (m.includes('note')) setWho((w) => ({ ...w, note: 'We are staying at Riad Dar Sara. One of us is vegetarian, and we may be 10 minutes late.' }));
+		if (m.includes('note')) setWho((w) => ({ ...w, noteOn: true, note: 'We are staying at Riad Dar Sara. One of us is vegetarian, and we may be 10 minutes late.' }));
 		if (m.includes('success')) { setSent({ reference: 'AW-7K3Q9', returnReference: null, payment: null }); setStep('done'); }
 	}, [load.status]); // eslint-disable-line react-hooks/exhaustive-deps
 	// Owner, 26 Dec: the interface language. English on the server; right after mount: ?lang=, else this visit's
@@ -638,7 +638,7 @@ export default function TransferApp() {
 	if (!who.number.trim()) errs3.phone = T.ePhone;
 	else if (!e164) errs3.phone = T.ePhoneBad;
 	if (!EMAIL.test(who.email.trim())) errs3.email = T.eEmail;
-	if (who.note.length > NOTE_MAX) errs3.note = T.eNoteMax(NOTE_MAX);
+	if (who.noteOn && who.note.length > NOTE_MAX) errs3.note = T.eNoteMax(NOTE_MAX);
 	const [tried3, setTried3] = useState(false);
 
 	const go = useCallback((n: 1 | 2 | 3) => { setStep(n); setPop(''); setPin(null); window.scrollTo({ top: 0 }); }, []);
@@ -672,7 +672,8 @@ export default function TransferApp() {
 			email: who.email.trim(),
 			messaging: null,
 			language: who.lang,
-			note: who.note.trim(),
+			// Owner, 30 Dec (as the booking form): an unticked note box sends no note, even if text was typed before.
+			note: who.noteOn ? who.note.trim() : '',
 			website: who.website,
 			startedAt: startedAt.current,
 			channel: arrival.current.channel,
@@ -682,7 +683,7 @@ export default function TransferApp() {
 		};
 		setSending(true);
 		const keepTrip = (r: SendResult) => {
-			const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, lang: who.lang, note: who.note }, choice: payChoice, refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment?.amount ?? amountNow, promo };
+			const keep: Saved = { trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, lang: who.lang, note: who.note, noteOn: who.noteOn }, choice: payChoice, refs: { reference: r.reference, returnReference: r.returnReference }, amount: r.payment?.amount ?? amountNow, promo };
 			try { sessionStorage.setItem(PAY_KEY, JSON.stringify(keep)); } catch { /* storage blocked: the pages still work, without the summary */ }
 		};
 		try {
@@ -1107,12 +1108,23 @@ export default function TransferApp() {
 						</span>
 					</div>
 				</div>
-				<div className={`f${bad3('note') ? ' bad' : ''}`}>
-					<label htmlFor="tf-note">{T.note}<small>{T.noteSub}</small></label>
-					<textarea id="tf-note" className="in area" value={who.note} onChange={(e) => setWho({ ...who, note: e.target.value.slice(0, NOTE_MAX) })} placeholder={T.notePh} maxLength={NOTE_MAX} aria-describedby="tf-note-n" />
-					{/* Owner, 22 Dec: a counter under every textarea ("0/500"), amber near the limit, red at it. */}
-					<small id="tf-note-n" className={`cnt${who.note.length >= NOTE_MAX ? ' max' : who.note.length >= NOTE_MAX * 0.9 ? ' near' : ''}`} aria-live="polite">{who.note.length}/{NOTE_MAX}</small>
-					{bad3('note') && <Err>{bad3('note')}</Err>}
+				{/* Owner, 30 Dec: the booking form's note: hidden until "Add a note" is ticked (same texts, same look). */}
+				<div className={`note-f${who.noteOn ? ' on' : ''}${bad3('note') ? ' err' : ''}`} data-field="note">
+					<label className="note-c">
+						<input type="checkbox" className="sr-only" checked={who.noteOn} disabled={sending} onChange={(e) => setWho({ ...who, noteOn: e.target.checked })} aria-controls="tf-note-w" />
+						<span className={`ncb${who.noteOn ? ' on' : ''}`} aria-hidden><svg viewBox="0 0 12 12" width="11" height="11" className="ic" style={{ '--ic': 11 } as CSSProperties}><path d="M2.5 6.2 5 8.6l4.6-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+						<b>{T.noteAdd}</b>
+						<small className="note-d" title={T.noteHint}>· {T.noteHint}</small>
+					</label>
+					{who.noteOn && (
+						<div className="note-w" id="tf-note-w">
+							<label htmlFor="tf-note" className="note-l">{T.noteLabel}</label>
+							<textarea id="tf-note" rows={3} value={who.note} maxLength={NOTE_MAX} placeholder={T.notePh} disabled={sending}
+								onChange={(e) => setWho({ ...who, note: e.target.value.slice(0, NOTE_MAX) })} aria-invalid={!!bad3('note') || undefined} aria-describedby="tf-note-n" />
+							{bad3('note') && <Err>{bad3('note')}</Err>}
+							<small id="tf-note-n" className={`note-n${who.note.length >= NOTE_MAX ? ' max' : ''}`} aria-live="polite">{who.note.length}/{NOTE_MAX}</small>
+						</div>
+					)}
 				</div>
 				{/* Anti-spam: a field people never see (bots fill it). */}
 				<input className="hp" tabIndex={-1} autoComplete="off" aria-hidden value={who.website} onChange={(e) => setWho({ ...who, website: e.target.value })} name="website" />
