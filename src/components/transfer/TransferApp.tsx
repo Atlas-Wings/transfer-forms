@@ -215,13 +215,13 @@ function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null }:
 /** Owner, 25 Dec: the passengers and bags in the receipt, as the booking form's "Tickets" (name, then − N +);
  *  phone: the same block as a card in step 1, after the date and time. */
 type CountRow = { k: string; t: string; s: string; n: number; min?: number; max?: number; set: (n: number) => void };
-function Counters({ rows, card, label = T.passengers }: { rows: CountRow[]; card?: boolean; label?: string | null }) {
+function Counters({ rows, card, label = T.passengers, aria }: { rows: CountRow[]; card?: boolean; label?: string | null; aria?: string }) {
 	return (
-		<div className={`tbx${card ? ' tbx-card' : ''}${label ? '' : ' no-h'}`} role="group" aria-label={label ?? T.bags}>
+		<div className={`tbx${card ? ' tbx-card' : ''}${label ? '' : ' no-h'}`} role="group" aria-label={aria ?? label ?? T.bags}>
 			{label && <div className="lines-h"><b>{label}</b></div>}
 			{rows.map((r) => (
 				<div key={r.k} className="tln">
-					<span className="tl">{r.t} <small>{r.s}</small></span>
+					<span className="tl">{r.t}{r.s && <> <small>{r.s}</small></>}</span>
 					<span className="cnt sm">
 						<button type="button" className="cb" disabled={r.n <= (r.min ?? 0)} aria-label={T.fewer(r.t)} onClick={() => r.set(r.n - 1)}><Ic n="Minus" v="Linear" size={12.5} /></button>
 						<b className="num" aria-live="polite">{r.n}</b>
@@ -388,7 +388,8 @@ export default function TransferApp() {
 			applyLook({ ...parseLook(sx.appearance ?? sx.formSettings?.appearance), ...devLook() }, arrival.current.brand ?? null);
 			// Coming back from Stripe with our saved trip: put it back (the quote is asked again for the summary).
 			if (ret && saved && saved.refs.reference === ret.ref) {
-				setTrip(saved.trip);
+				// Owner, 30 Dec: one count: a trip saved with children keeps the total as passengers.
+				setTrip({ ...saved.trip, adults: (saved.trip.adults ?? 0) + (saved.trip.children ?? 0) || 2, children: 0 });
 				setCarId(saved.carId);
 				setExtras(saved.extras);
 				setWho((w) => ({ ...w, ...saved.who }));
@@ -741,10 +742,10 @@ export default function TransferApp() {
 	// Golf product (zones-contract draft 2): ONE fixed price for the whole trip there and back; no km in the price words.
 	const golfPrice = product?.kind === 'GOLF' && product.fixedPrice ? product.fixedPrice : null;
 	const legKm = q?.route.outbound.km ?? null;
-	const people = trip.adults + trip.children;
+	const people = trip.adults + trip.children; // children is 0 now (one count); an old saved trip is folded on restore
 	const bagsAll = trip.bags + (trip.type === 'golf' ? trip.golfBags : 0);
 	// Owner, 26 Dec: the bags are not on the receipt.
-	const peopleText = T.group(trip.adults, trip.children, 0);
+	const peopleText = T.group(people, 0);
 	const total0 = car && qFresh ? car.price.total : null;
 	// Batch 17: the total after the promo (what is paid); total0 = before it (shown struck).
 	const total = total0 != null ? afterPromo(total0, promo) : null;
@@ -861,15 +862,16 @@ export default function TransferApp() {
 		);
 	};
 	const countRows: CountRow[] = [
-		{ k: 'adults', t: T.adults, s: T.adultsSub, n: trip.adults, min: 1, set: (n) => set({ adults: n }) },
-		{ k: 'children', t: T.children, s: T.childrenSub, n: trip.children, set: (n) => set({ children: n }) },
+		// Owner, 30 Dec: one count, passengers (no adults/children, no ages); sent as adults, children 0.
+		{ k: 'adults', t: T.passengers, s: '', n: trip.adults, min: 1, set: (n) => set({ adults: n, children: 0 }) },
 	];
 	// Owner, 26 Dec: the bags are optional, on step 2 (golf bags for golf only).
 	const bagRows: CountRow[] = [
 		{ k: 'bags', t: T.bags, s: T.bagsSub, n: trip.bags, set: (n) => set({ bags: n }) },
 		...(trip.type === 'golf' ? [{ k: 'golf', t: T.golfBags, s: T.golfBagsSub, n: trip.golfBags, set: (n: number) => set({ golfBags: n }) }] : []),
 	];
-	const counters = (card?: boolean) => <Counters rows={countRows} card={card} label={T.passengers} />;
+	// The row says "Passengers": no block title above it (the word once); the group keeps the name for screen readers.
+	const counters = (card?: boolean) => <Counters rows={countRows} card={card} label={null} aria={T.passengers} />;
 	const tripStep = (
 		<>
 			{/* Owner, 26 Dec: a product link starts with the trip card (its name stays as the page's h1 for screen readers);

@@ -61,18 +61,14 @@ export const EN = {
 	paxBags: 'Passengers and bags',
 	fewer: (what: string) => `Fewer: ${what}`,
 	more: (what: string) => `More: ${what}`,
-	adults: 'Adults',
-	adultsSub: 'Age 12+',
-	children: 'Children',
-	childrenSub: 'Age 0–11',
 	bags: 'Bags',
 	bagsSub: 'Suitcases',
 	golfBags: 'Golf bags',
 	golfBagsSub: 'Full size',
-	peopleN: (n: number) => `${n} ${s(n, 'person', 'people')}`,
+	/** Owner, 30 Dec: one count, passengers (no adults/children, no ages). */
+	peopleN: (n: number) => `${n} ${s(n, 'passenger', 'passengers')}`,
 	bagsN: (n: number) => `${n} ${s(n, 'bag', 'bags')}`,
-	group: (adults: number, children: number, bags: number) =>
-		`${adults} ${s(adults, 'adult', 'adults')}${children ? `, ${children} ${s(children, 'child', 'children')}` : ''}${bags ? ` · ${bags} ${s(bags, 'bag', 'bags')}` : ''}`,
+	group: (passengers: number, bags: number) => `${passengers} ${s(passengers, 'passenger', 'passengers')}${bags ? ` · ${bags} ${s(bags, 'bag', 'bags')}` : ''}`,
 
 	// ---- outside the zones ----
 	zoneNoPickup: "We don't pick up here yet.",
@@ -151,7 +147,7 @@ export const EN = {
 
 	// ---- step 2: car ----
 	chooseCar: 'Choose your car',
-	forGroup: (people: number, bags: number) => `For ${people} ${s(people, 'person', 'people')}${bags ? ` and ${bags} ${s(bags, 'bag', 'bags')}` : ''}`,
+	forGroup: (people: number, bags: number) => `For ${people} ${s(people, 'passenger', 'passengers')}${bags ? ` and ${bags} ${s(bags, 'bag', 'bags')}` : ''}`,
 	// Owner, 26 Dec: the receipt's people block; the optional step-2 section; a chosen car too small for the added bags.
 	passengers: 'Passengers',
 	tripDetails: 'Trip details',

@@ -5,12 +5,11 @@ import type { Copy } from '../copy';
 
 /** Arabic plural: 1 → one, 2 → two, 3–10 → few, otherwise many (each form already holds the number where needed). */
 const pl = (n: number, one: string, two: string, few: string, many: string) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? few : many);
-const persons = (n: number) => pl(n, 'شخص واحد', 'شخصان', `${n} أشخاص`, `${n} شخصًا`);
-const adultsW = (n: number) => pl(n, 'بالغ واحد', 'بالغان', `${n} بالغين`, `${n} بالغًا`);
-const childrenW = (n: number) => pl(n, 'طفل واحد', 'طفلان', `${n} أطفال`, `${n} طفلًا`);
+/** Owner, 30 Dec: passengers (راكب): 1 راكب واحد, 2 راكبان (genitive راكبَين), 3–10 ركاب, 11+ راكبًا. */
+const paxW = (n: number) => pl(n, 'راكب واحد', 'راكبان', `${n} ركاب`, `${n} راكبًا`);
+const paxGen = (n: number) => pl(n, 'راكب واحد', 'راكبَين', `${n} ركاب`, `${n} راكبًا`);
 const bagsW = (n: number) => (n === 0 ? 'بدون حقائب' : pl(n, 'حقيبة واحدة', 'حقيبتان', `${n} حقائب`, `${n} حقيبة`));
 /** After a preposition (لـ): the dual in its genitive form. */
-const personsGen = (n: number) => pl(n, 'شخص واحد', 'شخصين', `${n} أشخاص`, `${n} شخصًا`);
 const bagsGen = (n: number) => (n === 0 ? 'بدون حقائب' : pl(n, 'حقيبة واحدة', 'حقيبتين', `${n} حقائب`, `${n} حقيبة`));
 const hoursW = (n: number) => pl(n, 'ساعة واحدة', 'ساعتين', `${n} ساعات`, `${n} ساعة`);
 const minutesW = (n: number) => pl(n, 'دقيقة واحدة', 'دقيقتين', `${n} دقائق`, `${n} دقيقة`);
@@ -62,17 +61,13 @@ export const AR: Copy = {
 	paxBags: 'الركاب والأمتعة',
 	fewer: (what) => `أقل: ${what}`,
 	more: (what) => `أكثر: ${what}`,
-	adults: 'البالغون',
-	adultsSub: '12 سنة فأكثر',
-	children: 'الأطفال',
-	childrenSub: 'من 0 إلى 11 سنة',
 	bags: 'الحقائب',
 	bagsSub: 'حقائب السفر',
 	golfBags: 'حقائب الغولف',
 	golfBagsSub: 'الحجم الكامل',
-	peopleN: (n) => persons(n),
+	peopleN: (n) => paxW(n),
 	bagsN: (n) => bagsW(n),
-	group: (adults, children, bags) => `${adultsW(adults)}${children ? `، ${childrenW(children)}` : ''}${bags ? ` · ${bagsW(bags)}` : ''}`,
+	group: (passengers, bags) => `${paxW(passengers)}${bags ? ` · ${bagsW(bags)}` : ''}`,
 
 	zoneNoPickup: 'لا نستلم الركاب من هنا بعد.',
 	zoneNoDrop: 'لا نوصل الركاب إلى هنا بعد.',
@@ -144,7 +139,7 @@ export const AR: Copy = {
 	quoteFail: 'تعذّر الحصول على السعر. تحقّق من اتصالك؛ تتم المحاولة مجددًا عند تغيير الرحلة.',
 
 	chooseCar: 'اختر سيارتك',
-	forGroup: (people, bags) => `لـ${personsGen(people)}${bags ? ` و${bagsGen(bags)}` : ''}`,
+	forGroup: (people, bags) => `لـ${paxGen(people)}${bags ? ` و${bagsGen(bags)}` : ''}`,
 	passengers: 'الركاب',
 	tripDetails: 'تفاصيل الرحلة',
 	carTooSmallPick: (car) => `السيارة ${car} صغيرة جدًا لأمتعتك الآن. اختر سيارة أخرى.`,
