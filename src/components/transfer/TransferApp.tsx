@@ -414,6 +414,7 @@ export default function TransferApp() {
 				// Owner, 30 Dec: one count: a trip saved with children keeps the total as passengers.
 				setTrip({ ...saved.trip, adults: (saved.trip.adults ?? 0) + (saved.trip.children ?? 0) || 2, children: 0 });
 				setCarId(saved.carId);
+				preselected.current = true; // the saved choice is the client's: no preselect
 				setExtras(saved.extras);
 				setWho((w) => ({ ...w, ...saved.who }));
 				if (saved.promo) setPromo(saved.promo);
@@ -541,11 +542,20 @@ export default function TransferApp() {
 	const fitting = q?.vehicles.filter((v) => v.fits) ?? [];
 	// "Best for you" = the smallest car that fits (then the cheapest).
 	const best = [...fitting].sort((a, b) => a.capacity - b.capacity || a.price.total - b.price.total)[0] ?? null;
-	// Owner, 30 Dec: a car too small for the passengers or the bags is hidden. A chosen car that no longer fits is
-	// cleared and the preselect rule applies again (the best car that fits); one that fits again comes back.
+	// Owner, 30 Dec: "the client picks". A car too small for the passengers or the bags is hidden, and a chosen car
+	// that no longer fits (or is gone from the list) is cleared: NO car is chosen, the form never picks another one by
+	// itself. Only a new visitor's first list preselects the best car, once (never after a reload or a return from
+	// the payment page, where the saved choice is put back).
 	const carPick = q?.vehicles.find((v) => v.vehicleClassId === carId) ?? null;
 	const car = carPick?.fits ? carPick : null;
-	useEffect(() => { if (q && (!carPick || !carPick.fits)) { const next = best?.vehicleClassId ?? null; if (next !== carId) setCarId(next); } }, [q, carPick, best, carId]);
+	const preselected = useRef(false);
+	const [carTried, setCarTried] = useState(false); // Next on step 2 without a car: "Choose a car" at the cars
+	useEffect(() => {
+		if (!q) return;
+		if (carId && !car) { setCarId(null); return; }
+		if (!carId && !preselected.current && best) setCarId(best.vehicleClassId);
+		preselected.current = true;
+	}, [q, carId, car, best]);
 	// ---- batch 11: pay now (Stripe) when the rule allows it; else "Send request" as before ----
 	const rule = s?.payment ?? null;
 	const ruleDeposit = (t: number) => (!rule || rule.depositType === 'none' ? null : rule.depositType === 'fixed' ? Math.min(t, rule.depositValue ?? 0) : Math.round(t * (rule.depositValue ?? 0)) / 100);
@@ -644,7 +654,10 @@ export default function TransferApp() {
 	const go = useCallback((n: 1 | 2 | 3) => { setStep(n); setPop(''); setPin(null); window.scrollTo({ top: 0 }); }, []);
 	const next = () => {
 		if (step === 1) { setTried(true); if (step1Ok) go(2); else document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-		else if (step === 2) { if (car && qFresh) go(3); }
+		else if (step === 2) {
+			if (!car) { setCarTried(true); document.getElementById('s-car')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+			else if (qFresh) go(3);
+		}
 		else if (step === 3) void send();
 	};
 
@@ -653,6 +666,8 @@ export default function TransferApp() {
 		setSendErr(null);
 		setCardError(null);
 		if (!qFresh) return false; // the new total is still loading
+		// Never a hold or a payment without a car the client picked: back to the cars with "Choose a car".
+		if (!car) { go(2); setCarTried(true); return false; }
 		if (Object.keys(errs3).length || !body || !car) { document.querySelector('.det .bad, .det .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; }
 		// Apple Pay / Google Pay chosen: only a tap on its own button pays (as the booking form).
 		const payRef = method === 'gpay' ? gpayRef : method === 'apay' ? apayRef : cardRef;
@@ -980,7 +995,7 @@ export default function TransferApp() {
 	const carStep = q && (
 		<>
 			<div className="sec-b first"><h2>{T.chooseCar}</h2><p className="sub">{T.forGroup(people, bagsAll)}{golfPrice != null ? ` · ${T.oneFixedPrice}` : ` · ${T.km(legKm ?? 0)}`}</p></div>
-			<div className="cars" role="radiogroup" aria-label={T.carAria}>
+			<div className="cars" id="s-car" role="radiogroup" aria-label={T.carAria} aria-describedby={carTried && !car && fitting.length ? 'tf-car-err' : undefined}>
 				{fitting.map((v) => {
 					const on = v.vehicleClassId === carId;
 					const vc = S.vehicleClasses.find((c) => c.id === v.vehicleClassId);
@@ -998,6 +1013,7 @@ export default function TransferApp() {
 					);
 				})}
 			</div>
+			{carTried && !car && fitting.length > 0 && <span className="ferr car-err" id="tf-car-err" role="alert"><Ic n="Danger" size={11.5} />{T.chooseCarErr}</span>}
 			{!fitting.length && (
 				<p className="zone-out no-car" role="status">
 					<Ic n="Danger" size={14.5} />
@@ -1057,7 +1073,7 @@ export default function TransferApp() {
 					</div>
 				</section>
 			)}
-			{backBar(1, <button type="button" className="btn-main" onClick={next} disabled={!car}>{T.nextDetails}<Ic n="ArrowRight2" size={14.5} /></button>)}
+			{backBar(1, <button type="button" className="btn-main" onClick={next}>{T.nextDetails}<Ic n="ArrowRight2" size={14.5} /></button>)}
 		</>
 	);
 
@@ -1243,7 +1259,7 @@ export default function TransferApp() {
 						</>
 					)}
 					{!phone && step !== 3 && (
-						<button type="button" className="btn-main" onClick={next} disabled={step === 1 ? quoteBusy && !q : !car}>
+						<button type="button" className="btn-main" onClick={next} disabled={step === 1 && quoteBusy && !q}>
 							<span>{step === 1 ? T.nextCar : T.nextDetails}</span><Ic n="ArrowRight" v="Linear" size={16} />
 						</button>
 					)}
@@ -1322,7 +1338,7 @@ export default function TransferApp() {
 						<small className="tot-n">{booked && paidAmount != null ? (total != null && total - paidAmount > 0 ? T.onDay(eur(Math.round((total - paidAmount) * 100) / 100)) : '') : T.nothingPaid}</small>
 					</div>
 					<div className="d-next"><b>{T.whatNext}</b><ol><li>{T.next1}</li><li>{T.next2}</li><li>{T.next3(atAirport)}</li></ol></div>
-					<button type="button" className="btn-ghost2" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookAnother}</button>
+					<button type="button" className="btn-ghost2" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setCarTried(false); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookAnother}</button>
 				</main>
 				<Foot />
 			</div>
@@ -1348,7 +1364,7 @@ export default function TransferApp() {
 				<div className="pbar">
 					{holdLine(true)}
 					<span className="two"><small>{step === 1 ? (golfPrice != null ? T.fixedPrice : T.fromPrice) : T.total}</small><b className="num">{step === 1 && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b><button type="button" className="vd" onClick={() => setSheet(true)} aria-haspopup="dialog">{T.viewDetails}<Ic n="ArrowUp2" size={11.5} v="Linear" /></button></span>
-					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 2 && !car) || (step === 3 && payBlocked)}>
+					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 3 && payBlocked)}>
 						{step === 1 ? T.chooseCar : step === 2 ? T.nextDetails : sending ? (pay ? T.opening : T.sending) : pay && amountNow != null ? T.pay(eur(amountNow)) : T.sendRequest}
 						<Ic n={step === 3 ? (pay ? 'Lock1' : 'Send2') : 'ArrowRight'} v={step === 3 ? 'Bulk' : 'Linear'} size={16} />
 					</button>

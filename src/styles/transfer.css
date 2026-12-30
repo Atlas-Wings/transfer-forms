@@ -950,3 +950,6 @@ html[lang="ar"] { --font-ar: 'Cairo Variable'; }
 .note-c b { flex: none; } .note-d { min-width: 0; font-size: calc(12 * var(--u)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .note-w textarea::placeholder { color: var(--faint); opacity: 1; }
 .note-f.err textarea { border-color: var(--bad); }
+/* Owner, 30 Dec: Next without a car: "Choose a car" under the cars (the booking form's field error). */
+.ferr { display: inline-flex; align-items: center; gap: calc(4.5 * var(--u)); margin-top: calc(7 * var(--u)); font-size: calc(11.5 * var(--u)); color: var(--bad); } .ferr svg { flex: none; }
+.tf .col > .car-err { margin-top: calc(7 * var(--u) - var(--col-gap)); }

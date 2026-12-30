@@ -141,6 +141,7 @@ export const AR: Copy = {
 	quoteFail: 'تعذّر الحصول على السعر. تحقّق من اتصالك؛ تتم المحاولة مجددًا عند تغيير الرحلة.',
 
 	chooseCar: 'اختر سيارتك',
+	chooseCarErr: 'اختر سيارة',
 	forGroup: (people, bags) => `لـ${paxGen(people)}${bags ? ` و${bagsGen(bags)}` : ''}`,
 	passengers: 'الركاب',
 	tripDetails: 'تفاصيل الرحلة',

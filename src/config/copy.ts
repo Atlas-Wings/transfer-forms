@@ -149,6 +149,7 @@ export const EN = {
 
 	// ---- step 2: car ----
 	chooseCar: 'Choose your car',
+	chooseCarErr: 'Choose a car',
 	forGroup: (people: number, bags: number) => `For ${people} ${s(people, 'passenger', 'passengers')}${bags ? ` and ${bags} ${s(bags, 'bag', 'bags')}` : ''}`,
 	// Owner, 26 Dec: the receipt's people block; the optional step-2 section; a chosen car too small for the added bags.
 	passengers: 'Passengers',

@@ -131,6 +131,7 @@ export const ES: Copy = {
 	quoteFail: 'No hemos podido obtener el precio. Revisa tu conexión; se vuelve a intentar cuando cambias el trayecto.',
 
 	chooseCar: 'Elige tu vehículo',
+	chooseCarErr: 'Elige un vehículo',
 	forGroup: (people, bags) => `Para ${people} ${s(people, 'pasajero', 'pasajeros')}${bags ? ` y ${bags} ${s(bags, 'maleta', 'maletas')}` : ''}`,
 	passengers: 'Pasajeros',
 	tripDetails: 'Detalles del trayecto',
