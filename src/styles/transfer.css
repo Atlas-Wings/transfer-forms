@@ -761,8 +761,6 @@ label.pr { cursor: pointer; } .pr.on { background: var(--brand-soft); } .pr.on .
 .pm-sec { display: flex; align-items: center; justify-content: flex-start; gap: calc(5.5 * var(--u)); margin-top: calc(12.5 * var(--u)); font-size: calc(11.5 * var(--u)); color: var(--muted); } .pm-sec svg { color: var(--good); }
 .pm-r.dis { background: var(--line-2); } .pm-r.dis:last-child { border-radius: 0 0 var(--r-card) var(--r-card); } .pm-r.dis .pm-t { cursor: not-allowed; } .pm-r.dis .pm-t b { color: var(--faint); }
 .pm-r.dis .radio { background: var(--line-2); border-color: var(--line); } .pm-r.dis .soon { margin-left: auto; }
-.pp { width: calc(18 * var(--u)); height: calc(18 * var(--u)); display: grid; place-items: center; border-radius: calc(4.5 * var(--u) * var(--rk)); background: #003087; color: #fff; font-size: calc(11.5 * var(--u)); font-weight: 800; font-style: italic; flex: none; }
-.pm-r.dis .pp { opacity: .45; }
 .cardf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(12.5 * var(--u)); } .cardf .cf-n { grid-column: 1 / -1; } .cardf .lbl { min-width: 0; } .cardf .in input { min-width: 0; width: 100%; }
 .cardf .lbl > span:first-child { font-size: calc(12.5 * var(--u)); font-weight: 600; color: var(--ink); margin-bottom: calc(5.5 * var(--u)); }
 .cardf .in > svg { color: var(--muted); flex: none; }
@@ -784,8 +782,6 @@ label.pr { cursor: pointer; } .pr.on { background: var(--brand-soft); } .pr.on .
 .test-b { display: inline-flex; align-items: center; height: calc(20 * var(--u)); margin-left: calc(9 * var(--u)); padding: 0 calc(7 * var(--u)); border-radius: calc(99 * var(--u) * var(--rk)); background: #fff4e5; color: var(--warn); font-size: calc(11 * var(--u)); font-weight: 700; vertical-align: middle; }
 .pm-b.fold { height: 0; padding: 0; overflow: hidden; visibility: hidden; }
 .pm-r.on:not(:first-child) .pm-t { padding-top: calc(14.5 * var(--u)); }
-.gp-mark { width: calc(18 * var(--u)); height: calc(18 * var(--u)); display: grid; place-items: center; flex: none; border-radius: 50%; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); color: #fff; font-size: calc(11 * var(--u)); font-weight: 800; line-height: 1; }
-.pm-r.dis .gp-mark { opacity: .45; }
 .pm-na { margin-left: auto; font-size: calc(11.5 * var(--u)); font-weight: 500; color: var(--muted); text-align: right; }
 .gp-s { margin: 0 0 calc(11 * var(--u)); font-size: calc(12 * var(--u)); color: var(--muted); }
 .gp-box { min-height: calc(48 * var(--u)); }
@@ -1003,3 +999,10 @@ html:has(.tf-msg) { scrollbar-gutter: auto; }
 /* Owner, 30 Dec: with accentText "dark", the centre of a chosen radio (car rows, the ways to pay) is --on-accent, as the
    booking form. "white" keeps today's look exactly (the centre shows the row behind it). */
 html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower than .ptg-o.on .radio.on: the chosen Deposit card keeps its accent centre */
+/* Owner, 30 Dec (design/pay-logos SPEC): the brands' own logos in "Pay with". Width and height always set (PayPal's file
+   has only a viewBox). Never mirrored in Arabic, never recoloured; a greyed row only dims them. */
+.pay-logo { display: block; flex: none; direction: ltr; transform: none; }
+.pay-logo.gpay { width: calc(48.2 * var(--u)); height: calc(20 * var(--u)); }
+.pay-logo.paypal { width: calc(67.3 * var(--u)); height: calc(19 * var(--u)); }
+.pm-r.dis .pay-logo { opacity: .45; }
+.tf .paym-c { align-items: center; }

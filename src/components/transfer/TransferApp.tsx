@@ -1193,7 +1193,7 @@ export default function TransferApp() {
 					{/* Batch 12, like Headout's "Select your payment method": the ways to pay (all on Stripe's page). */}
 					<div className="paym">
 						<span className="paym-l"><Ic n="Lock1" size={12.5} />{T.stripe}</span>
-						<span className="paym-c" aria-label={T.payWith}>{['Visa', 'Mastercard', 'Amex', 'Apple Pay', 'Google Pay'].map((m) => <i key={m}>{m}</i>)}</span>
+						<span className="paym-c" aria-label={T.payWith}>{['Visa', 'Mastercard', 'Amex', 'Apple Pay'].map((m) => <i key={m}>{m}</i>)}<img className="pay-logo gpay" src="/pay/gpay.svg" width={41} height={17} alt="Google Pay" /></span>
 					</div>
 					{fullOk ? (
 						<div className="payopts" role="radiogroup" aria-label={T.howMuch}>
