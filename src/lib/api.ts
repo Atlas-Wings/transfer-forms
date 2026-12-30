@@ -4,12 +4,21 @@
 //   POST /api/public/transfer/requests?brand=…
 // Local dev without a back office: PUBLIC_USE_MOCK=true uses src/lib/mock.ts (a production build never does).
 import { mockFormOff, mockCancelPayment, mockCheckPromo, mockCreateHold, mockGetHold, mockPaymentStatus, mockQuote, mockProduct, mockReleaseHold, mockSend, mockSettings, mockZoneCheck } from './mock';
-import type { FormOff, Hold, HoldBody, HoldError, LoadResult, PaymentState, Promo, PromoCheck, PromoError, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult, TransferProduct, ZoneAnswer } from './types';
+import type { FormOff, Hold, HoldBody, HoldError, LoadResult, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult, TransferProduct, ZoneAnswer } from './types';
 
 export const USE_MOCK = import.meta.env.DEV && import.meta.env.PUBLIC_USE_MOCK === 'true';
 // Empty (the default): same-origin /api, which vercel.json rewrites to api.atlaswings.ma (no CORS needed).
 const API = (import.meta.env.PUBLIC_BACKOFFICE_API_URL ?? '').replace(/\/$/, '');
 const TIMEOUT_MS = 15000;
+
+/** A path on the API ("/api/public/...") gets the API's address (as the logo and the product cover): with
+ *  PUBLIC_BACKOFFICE_API_URL set it must not point at the form's own server. Empty: same-origin /api (Vercel rewrite). */
+export const onApi = (u: unknown): string | null => (typeof u === 'string' && u ? (u.startsWith('/') ? `${API}${u}` : u) : null);
+/** Owner, 30 Dec: the car photos of a quote, on the API base. Dev mock: ?mock_car_img=rel = relative paths (a 404 here). */
+function carImages(q: Quote): Quote {
+	const rel = USE_MOCK && new URLSearchParams(location.search).get('mock_car_img') === 'rel';
+	return { ...q, vehicles: q.vehicles.map((v) => ({ ...v, imageUrl: onApi(rel ? `/api/public/vehicle-classes/${v.vehicleClassId}/image` : v.imageUrl) })) };
+}
 
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
 	const ctrl = new AbortController();
@@ -58,7 +67,10 @@ export async function getSettings(brand: string | null): Promise<LoadResult> {
 	try {
 		const res = await call(`/api/public/transfer/settings${brandQ(brand)}`);
 		const b = await json(res);
-		if (res.ok && b) return { status: 'ok', settings: b as never };
+		if (res.ok && b) {
+			const vc = Array.isArray(b.vehicleClasses) ? (b.vehicleClasses as { imageUrl?: unknown }[]).map((c) => ({ ...c, imageUrl: onApi(c.imageUrl) })) : b.vehicleClasses;
+			return { status: 'ok', settings: { ...b, vehicleClasses: vc } as never };
+		}
 		const code = String(b?.error ?? '');
 		if (isOff(res, b) || code === 'transfer_form_off') return { status: 'off', off: mapFormOff(b) };
 		if (code.startsWith('brand')) return { status: 'inactive' };
@@ -70,10 +82,10 @@ export async function getSettings(brand: string | null): Promise<LoadResult> {
 
 /** Prices for every offered car (saves nothing). 400 → the field reasons. Throws on a network/server failure. */
 export async function getQuote(brand: string | null, body: QuoteBody): Promise<QuoteResult> {
-	if (USE_MOCK) { if (/^(1|hold)$/.test(new URLSearchParams(location.search).get('mock_off') ?? '') && mockOff('side')) throw new Error('quote 410'); return mockQuote(body); }
+	if (USE_MOCK) { if (/^(1|hold)$/.test(new URLSearchParams(location.search).get('mock_off') ?? '') && mockOff('side')) throw new Error('quote 410'); const m = await mockQuote(body); return m.ok ? { ok: true, quote: carImages(m.quote) } : m; }
 	const res = await call(`/api/public/transfer/quote${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 	const b = await json(res);
-	if (res.ok && b) return { ok: true, quote: b as never };
+	if (res.ok && b) return { ok: true, quote: carImages(b as unknown as Quote) };
 	if (isOff(res, b)) { offNow(b, 'side'); throw new Error('quote 410'); }
 	if (res.status === 400) return { ok: false, reasons: reasonsOf(b) };
 	throw new Error(`quote ${res.status}`);
@@ -88,8 +100,10 @@ export async function getProduct(brand: string | null, slug: string): Promise<Tr
 		const b = await json(res);
 		if (!res.ok || !b || typeof b.kind !== 'string') return null;
 		// The cover photo (owner, 27 Dec): a path on the API ("/api/public/...") gets the API's address.
-		const img = typeof b.imageUrl === 'string' && b.imageUrl ? (b.imageUrl.startsWith('/') ? `${API}${b.imageUrl}` : b.imageUrl) : null;
-		return { ...b, slug, imageUrl: img } as unknown as TransferProduct;
+		const img = onApi(b.imageUrl);
+		// The product's own cars (owner, 30 Dec): their photos on the API base too.
+		const cars = Array.isArray(b.cars) ? (b.cars as { imageUrl?: unknown }[]).map((c) => ({ ...c, imageUrl: onApi(c.imageUrl) })) : b.cars;
+		return { ...b, slug, imageUrl: img, cars } as unknown as TransferProduct;
 	} catch {
 		return null;
 	}
