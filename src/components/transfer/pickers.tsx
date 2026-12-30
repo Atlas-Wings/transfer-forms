@@ -1,7 +1,7 @@
 // Pickers of the transfer form: the From/To place field (airport or golf list, or an address search),
 // the date grid, the time grid (15-min steps) and the phone country list (as book.atlaswings.ma v4, no EH).
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { resolvePlace, searchPlaces, useGoogle, usingGoogle, type Suggestion } from '../../lib/maps';
+import { MIN_SEARCH, SEARCH_PAUSE, newSearch, resolvePlace, searchPlaces, useMapsMode, usingGoogle, type Suggestion } from '../../lib/maps';
 import { countries, countryOf } from '../../lib/phone';
 import { Ic, type IconName } from './Icon';
 import { intlLocale, T, uiLang } from '../../config/copy';
@@ -133,14 +133,18 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 	const input = useRef<HTMLInputElement>(null);
 	const isList = !!list;
 	// Google, or OpenStreetMap when there is no key or Google failed in this visit (the typed text stays in `q`).
-	const google = useGoogle();
+	// The key is asked when the field opens (null = still deciding: shown as OpenStreetMap until Google is sure).
+	const maps = useMapsMode(editing && !isList);
+	const google = maps === true;
 
 	useEffect(() => {
-		if (!google) { setFound([]); return; }
+		if (maps === false) { setFound([]); return; } // never Google results on the OpenStreetMap map
 		if (isList || !editing) return;
-		const t = setTimeout(() => { searchPlaces(q, near).then(setFound).catch(() => setFound([])); }, 250);
-		return () => clearTimeout(t);
-	}, [q, editing, isList, google]); // eslint-disable-line react-hooks/exhaustive-deps
+		if (q.trim().length < MIN_SEARCH) { setFound([]); return; } // at least 3 letters (each search costs)
+		let live = true;
+		const t = setTimeout(() => { searchPlaces(q, near).then((r) => { if (live) setFound(r); }).catch(() => { if (live) setFound([]); }); }, SEARCH_PAUSE);
+		return () => { live = false; clearTimeout(t); };
+	}, [q, editing, isList, maps]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const label = side === 'from' ? T.from : T.to;
 	const dot = <span className={`pl-dot ${side === 'from' ? 'a' : 'b'}`} />;
@@ -174,7 +178,7 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 	}
 
 	// An address. Google: type → suggestions. No key: the text is the address, then a pin on the map.
-	const startEdit = () => { setEditing(true); setQ(value?.kind === 'address' ? value.label : ''); setActive(0); p.setOpen(true); setTimeout(() => input.current?.focus(), 0); };
+	const startEdit = () => { newSearch(); setEditing(true); setQ(value?.kind === 'address' ? value.label : ''); setActive(0); p.setOpen(true); setTimeout(() => input.current?.focus(), 0); };
 	const finishText = () => {
 		const t = q.trim();
 		if (!google) onChange(t ? { kind: 'address', label: t, sub: value?.kind === 'address' && value.label === t ? value.sub : T.address, lat: value?.kind === 'address' ? value.lat : undefined, lng: value?.kind === 'address' ? value.lng : undefined, icon: 'Location' } : null);

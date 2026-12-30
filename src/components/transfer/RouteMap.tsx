@@ -6,7 +6,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
-import { loadGoogle, useGoogle } from '../../lib/maps';
+import { loadGoogle, useMapsMode, watchGoogleErrors } from '../../lib/maps';
 import { zonesBox, type Zone } from '../../lib/zones';
 import { Ic } from './Icon';
 import { T } from '../../config/copy';
@@ -39,7 +39,9 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 }) {
 	const el = useRef<HTMLDivElement>(null);
 	const api = useRef<{ draw: (a: Pt, b: Pt) => void; setPick: (p: 'from' | 'to' | null) => void; setZones: (z: Zone[]) => void } | null>(null);
-	const google = useGoogle();
+	// null while the key is asked (an empty box for up to 3 s), then Google or OpenStreetMap.
+	const maps = useMapsMode();
+	const google = maps === true;
 	const zonesRef = useRef(zones);
 	zonesRef.current = zones;
 	const box = (): Box | null => zonesBox(zonesRef.current);
@@ -54,9 +56,13 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 		let gone = false;
 		let cleanup = () => {};
 		const start = center ?? CENTER;
+		if (maps === null) return () => { gone = true; };
 		if (google) {
 			loadGoogle().then((g) => {
 				if (gone || !el.current) return;
+				// Quota, billing or referrer problems show as Google's error box in the map: drop to OpenStreetMap.
+				const stopWatch = watchGoogleErrors(el.current);
+				cleanup = stopWatch;
 				const map = new g.maps.Map(el.current, { center: start, zoom: 11, disableDefaultUI: true, zoomControl: true, gestureHandling: 'cooperative', clickableIcons: false });
 				const dot = (fill: string) => ({ path: g.maps.SymbolPath.CIRCLE, scale: 8, fillColor: fill, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3 });
 				const ma = new g.maps.Marker({ map, icon: dot(INK) }), mb = new g.maps.Marker({ map, icon: dot(brand()) });
@@ -133,7 +139,7 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 		}
 		return () => { gone = true; cleanup(); api.current = null; };
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [google]);
+	}, [maps]);
 
 	useEffect(() => { api.current?.draw(a, b); }, [a?.lat, a?.lng, b?.lat, b?.lng, showArea]); // eslint-disable-line react-hooks/exhaustive-deps
 	useEffect(() => { api.current?.setPick(pick); }, [pick]);
@@ -143,7 +149,7 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 	return (
 		<div className={`map${small ? ' sm' : ''}${pick ? ' picking' : ''}`} aria-label={info ? T.routeAria(info.km, duration(info.minutes)) : T.routeMap}>
 			{/* A new element when the map switches to OpenStreetMap (Google leaves its own nodes behind). */}
-			<div key={google ? 'g' : 'osm'} ref={el} className="map-el" />
+			<div key={maps === null ? 'wait' : google ? 'g' : 'osm'} ref={el} className="map-el" />
 			{areaLabel && !pick && <span className="map-area"><i />{areaLabel}</span>}
 			{pick && <span className="map-pick"><Ic n="Location" size={13.5} />{T.clickToPin(pick === 'from')}</span>}
 			{info && !pick && (

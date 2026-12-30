@@ -12,6 +12,7 @@ import { afterPromo, promoOff, PromoBox } from './Promo';
 import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, Flag, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
 import { RouteMap } from './RouteMap';
+import { useMapsMode } from '../../lib/maps';
 import { FooterLegal, LegalLine } from './Legal';
 import { HoldBar } from './HoldBar';
 import { useHold } from './useHold';
@@ -333,6 +334,14 @@ export default function TransferApp() {
 	const [step, setStep] = useState<Step>(1);
 	const [trip, setTrip] = useState<Trip>({ type: 'airport', round: false, from: null, to: null, date: null, time: null, retDate: null, retTime: null, flight: '', retFlight: '', adults: 2, children: 0, bags: 0, golfBags: 0 });
 	const [pop, setPop] = useState<'' | 'pd' | 'pt' | 'rd' | 'rt'>('');
+	// Owner, 30 Dec (maps): Google's places are never shown on the OpenStreetMap map. On OpenStreetMap (no key, or Google
+	// dropped in this visit), an address picked from Google keeps its name; its Google pin goes, the client drops it again.
+	const mapsOn = useMapsMode(false);
+	useEffect(() => {
+		if (mapsOn !== false) return;
+		const strip = (p: PlaceValue | null): PlaceValue | null => (p?.kind === 'address' && p.placeId ? { ...p, lat: undefined, lng: undefined, placeId: undefined, sub: T.address } : p);
+		setTrip((t) => { const f = strip(t.from), to = strip(t.to); return f === t.from && to === t.to ? t : { ...t, from: f, to }; });
+	}, [mapsOn, trip.from, trip.to]);
 	const [pin, setPin] = useState<'from' | 'to' | null>(null);
 	const [tried, setTried] = useState(false);
 	const [quote, setQuote] = useState<{ q: Quote; key: string; trip: string } | null>(null);
