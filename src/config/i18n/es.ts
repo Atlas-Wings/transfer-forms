@@ -72,6 +72,7 @@ export const ES: Copy = {
 	eRetDate: 'Elige la fecha de vuelta.',
 	eRetTime: 'Elige la hora de vuelta.',
 	eRetAfter: 'La vuelta debe ser después de la recogida.',
+	noReturnLeft: 'No queda hora de regreso ese día. Elige una recogida más temprana.',
 	eFlightFormat: (example) => `Usa el formato ${example}.`,
 	eFlight: 'Introduce tu número de vuelo.',
 

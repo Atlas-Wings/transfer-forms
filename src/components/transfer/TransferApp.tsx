@@ -740,6 +740,10 @@ export default function TransferApp() {
 	if (trip.round && !retDateOf) errs1.retDate = T.eRetDate;
 	if (trip.round && !trip.retTime) errs1.retTime = T.eRetTime;
 	else if (golfDay && trip.time && trip.retTime && trip.retTime <= trip.time) errs1.retTime = T.eRetAfter;
+	// Owner, 30 Dec: a golf pickup so late that no return time is left that day: said at once, and it can't go on.
+	const lastSlot = (() => { const [h, m] = hours.to.split(':').map(Number); const t = h * 60 + Math.floor(m / 15) * 15; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; })(); // the last 15-minute time
+	const noReturnLeft = golfDay && !!trip.time && trip.time >= lastSlot;
+	if (noReturnLeft) errs1.retTime = T.noReturnLeft;
 	// Owner, 26 Dec: the flight number is optional (step 2): never an error, never blocks Next.
 	const serverErr = (k: string) => (reasons[k] ? reasonText(k, reasons[k]!, s) : null);
 	const step1Ok = Object.keys(errs1).length === 0 && !anyOutside && !!q && qFresh && !Object.keys(reasons).length;
@@ -782,7 +786,21 @@ export default function TransferApp() {
 		if (to === 3 && !car) { restoreTo.current = null; setCarTried(true); go(2, false); return; }
 		restoreTo.current = null;
 	}, [q, qFresh, reasons, quoteFailed, step1Ok, car, step, go]);
+	// Owner, 30 Dec: a Next press while the new price is still loading is remembered (the button shows it is busy) and
+	// goes on once the price is there, or shows the error; a second press does not add a step.
+	const [nextWait, setNextWait] = useState(false);
+	const priceLoading = !qFresh && !quoteFailed && !Object.keys(reasons).length && (quoteBusy || !!bodyKey);
+	useEffect(() => {
+		if (!nextWait) return;
+		if (quoteFailed || Object.keys(reasons).length) { setNextWait(false); setTried(true); document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+		if (!qFresh) return;
+		setNextWait(false);
+		if (step === 1) { setTried(true); if (step1Ok) go(2); else document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+		else if (step === 2 && car) go(3);
+	}, [nextWait, qFresh, quoteFailed, reasons, step1Ok, car, step]); // eslint-disable-line react-hooks/exhaustive-deps
 	const next = () => {
+		if (nextWait) return; // already waiting for the price: one step only
+		if ((step === 1 && !Object.keys(errs1).length && !anyOutside && priceLoading) || (step === 2 && car && !qFresh)) { setNextWait(true); return; }
 		if (step === 1) { setTried(true); if (step1Ok) go(2); else document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 		else if (step === 2) {
 			// No car chosen: "Choose a car" at the cars; no car fits at all: the "no car fits" message (never a dead button).
@@ -1058,7 +1076,7 @@ export default function TransferApp() {
 	const golfWhen = () => {
 		const dErr = (tried && errs1.date) || serverErr('pickup') || serverErr('return');
 		const tErr = tried && errs1.time;
-		const rErr = (retCut && !trip.retTime ? T.eRetAfter : null) || (tried && errs1.retTime);
+		const rErr = (noReturnLeft ? T.noReturnLeft : null) || (retCut && !trip.retTime ? T.eRetAfter : null) || (tried && errs1.retTime);
 		return (
 			<div className="dt golf-day">
 				<div className="dt-h"><Ic n="Calendar" size={14.5} />{T.golfDay}</div>
@@ -1177,7 +1195,7 @@ export default function TransferApp() {
 			{/* Owner, 30 Dec: the booking form's buttons at the end of each step (desktop). */}
 			<div className="stepnav desk-only">
 				<span />
-				<button type="button" className="btn-main" onClick={next} disabled={quoteBusy && !q}>{T.nextCar}<Ic n="ArrowRight2" size={14.5} /></button>
+				<button type="button" className="btn-main" onClick={next} aria-busy={nextWait || undefined}>{T.nextCar}{nextWait ? <span className="spin sm" aria-hidden /> : <Ic n="ArrowRight2" size={14.5} />}</button>
 			</div>
 		</>
 	);
@@ -1272,7 +1290,7 @@ export default function TransferApp() {
 					</div>
 				</section>
 			)}
-			{backBar(1, <button type="button" className="btn-main" onClick={next}>{T.nextDetails}<Ic n="ArrowRight2" size={14.5} /></button>)}
+			{backBar(1, <button type="button" className="btn-main" onClick={next} aria-busy={nextWait || undefined}>{T.nextDetails}{nextWait ? <span className="spin sm" aria-hidden /> : <Ic n="ArrowRight2" size={14.5} />}</button>)}
 		</>
 	);
 
@@ -1461,8 +1479,8 @@ export default function TransferApp() {
 						</>
 					)}
 					{!phone && step !== 3 && (
-						<button type="button" className="btn-main" onClick={next} disabled={step === 1 && quoteBusy && !q}>
-							<span>{step === 1 ? T.nextCar : T.nextDetails}</span><Ic n="ArrowRight2" size={14.5} />
+						<button type="button" className="btn-main" onClick={next} aria-busy={nextWait || undefined}>
+							<span>{step === 1 ? T.nextCar : T.nextDetails}</span>{nextWait ? <span className="spin sm" aria-hidden /> : <Ic n="ArrowRight2" size={14.5} />}
 						</button>
 					)}
 					{!phone && step === 3 && sendBtn()}
@@ -1569,9 +1587,9 @@ export default function TransferApp() {
 				<div className="pbar">
 					{holdLine(true)}
 					<span className="two"><small>{step === 1 || !car ? (golfPrice != null ? T.fixedPrice : T.fromPrice) : T.total}</small><b className="num">{(step === 1 || !car) && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 || !car ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b><button type="button" className="vd" onClick={() => setSheet(true)} aria-haspopup="dialog">{T.viewDetails}<Ic n="ArrowUp2" size={11.5} v="Linear" /></button></span>
-					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 3 && payBlocked)}>
+					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 3 && payBlocked)} aria-busy={nextWait || undefined}>
 						{step === 1 ? T.chooseCar : step === 2 ? T.nextDetails : sending ? (pay ? T.opening : T.sending) : pay ? (amountNow != null ? T.pay(amountNow >= payNow!.full, eur(amountNow)) : T.payPlain) : T.sendRequest}
-						{step === 3 ? <Ic n={pay ? 'Lock1' : 'Send2'} size={16} /> : <Ic n="ArrowRight2" size={14.5} />}
+						{step === 3 ? <Ic n={pay ? 'Lock1' : 'Send2'} size={16} /> : nextWait ? <span className="spin sm" aria-hidden /> : <Ic n="ArrowRight2" size={14.5} />}
 					</button>
 				</div>
 			)}

@@ -82,6 +82,7 @@ export const AR: Copy = {
 	eRetDate: 'اختر تاريخ العودة.',
 	eRetTime: 'اختر وقت العودة.',
 	eRetAfter: 'يجب أن تكون العودة بعد وقت الاستلام.',
+	noReturnLeft: 'لم يعد هناك وقت للعودة في ذلك اليوم. اختر وقت استلام أبكر.',
 	eFlightFormat: (example) => `استخدم الصيغة ${example}.`,
 	eFlight: 'أدخل رقم رحلتك الجوية.',
 

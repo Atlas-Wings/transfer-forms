@@ -84,6 +84,7 @@ export const EN = {
 	eRetDate: 'Choose the return date.',
 	eRetTime: 'Choose the return time.',
 	eRetAfter: 'The return must be after the pickup.',
+	noReturnLeft: 'No return time is left that day. Choose an earlier pickup.',
 	eFlightFormat: (example: string) => `Use the format ${example}.`,
 	eFlight: 'Enter your flight number.',
 
