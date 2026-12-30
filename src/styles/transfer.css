@@ -469,7 +469,7 @@ html[data-bg=grey] { --page: #f3f4f6; }
 /* Owner, 25 Dec (with F2): the car's panel is drawn by us behind a plain car image, in the accent. A 3:2 box centred in
    the photo frame; the panel 15.1667%–62.3333% across, full height, corners 9.894% / 7%; the image fits the box. */
 .car-pic { position: relative; height: 100%; aspect-ratio: 3 / 2; max-width: 100%; overflow: hidden; }
-.car-pic::before { content: ""; position: absolute; left: 15.1667%; width: 47.1667%; top: 0; height: 100%; border-radius: 9.894% / 7%; background: var(--accent); }
+.car-pic::before { content: ""; position: absolute; left: 15.1667%; width: 47.1667%; top: 0; height: 100%; border-radius: 9.894% / 7%; background: var(--car-panel, var(--accent)); } /* owner, 30 Dec: appearance.carPanel, else the accent */
 .car-pic .car-img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
 .carc.dis .car-pic::before { background: var(--line); }
 .car-ph:has(.car-pic) { background: none; }
