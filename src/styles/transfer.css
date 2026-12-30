@@ -847,3 +847,4 @@ html[dir=rtl] :is(.ph1 h1, .sum-n) { unicode-bidi: plaintext; }
 html[dir=rtl] .hold > .hold-info .hold-pop { right: auto; left: 0; text-align: right; }
 /* Owner, 30 Dec: no car fits the group: one line in the list's place (the too small cars are hidden). */
 .zone-out.no-car { margin: 0 0 calc(14.5 * var(--u)); }
+.ex.ex-sw { cursor: pointer; }

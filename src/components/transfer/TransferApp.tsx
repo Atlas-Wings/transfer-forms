@@ -977,7 +977,9 @@ export default function TransferApp() {
 						const n = extras[x.id] ?? 0;
 						const toggle = x.maxQuantity === 1;
 						return (
-							<div key={x.id} className="ex">
+							// Owner, 30 Dec: a switch row reacts anywhere on the row (as the booking form's add-ons); the switch stays
+							// the one control for the keyboard. Counter rows keep their − / + buttons.
+							<div key={x.id} className={`ex${toggle ? ' ex-sw' : ''}`} onClick={toggle ? (e) => { if ((e.target as HTMLElement).closest('button, a') || window.getSelection()?.toString()) return; setExtras({ ...extras, [x.id]: n ? 0 : 1 }); } : undefined}>
 								<span className="two grow"><b>{x.name}</b></span>
 								<span className="ex-p num">{x.price ? eur(x.price) : T.free}{x.price && !toggle ? <small> {T.each}</small> : null}</span>
 								{toggle ? (
