@@ -916,3 +916,9 @@ html[lang="ar"] { --font-ar: 'Cairo Variable'; }
 .done .ref { flex-wrap: nowrap; justify-content: flex-start; }
 .tf .done small { display: inline; } .tf .done .tot-n { display: block; }
 @media (max-width: 767px) { .desk-only { display: none !important; } }
+/* Owner, 30 Dec: the brand's logo on the tile, round as on the booking form; a quiet tile while it loads (no initials). */
+.lk .logo.lk-logo { border-radius: 50%; overflow: hidden; background: var(--line-2); box-shadow: none; }
+.lk .logo.lk-logo img { width: 100%; height: 100%; display: block; object-fit: cover; opacity: 0; transition: opacity .15s; }
+.lk .logo.lk-logo.has-img { background: transparent; } .lk .logo.lk-logo.has-img img { opacity: 1; }
+/* The tile is 36 px everywhere, as the booking form's BrandLockup (size 36). */
+.top .lk .logo { width: 36px; height: 36px; }

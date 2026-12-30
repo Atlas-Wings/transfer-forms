@@ -196,11 +196,11 @@ function LangButton({ value, onChange }: { value: string; onChange: (code: strin
 	);
 }
 
-function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null }: { step: Step | null; phone: boolean; brand: string; onGo?: (n: 1 | 2 | 3) => void; provider?: Provider | null; lang?: { value: string; onChange: (c: string) => void }; waLink?: string | null }) {
+function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null, brandId = null, logoUrl = null }: { step: Step | null; phone: boolean; brand: string; brandId?: string | null; logoUrl?: string | null; onGo?: (n: 1 | 2 | 3) => void; provider?: Provider | null; lang?: { value: string; onChange: (c: string) => void }; waLink?: string | null }) {
 	return (
 		<header className="top">
 			<div className="top-in">
-				<Lockup brand={brand} provider={provider} />
+				<Lockup brand={brand} provider={provider} brandId={brandId} logoUrl={logoUrl} />
 				{!phone && step && <Steps s={step} onGo={onGo} />}
 				<span className="top-r">
 					{lang && <LangButton value={lang.value} onChange={lang.onChange} />}
@@ -752,7 +752,7 @@ export default function TransferApp() {
 		const offWa = off?.helpWhatsapp ? `https://wa.me/${off.helpWhatsapp}?text=${encodeURIComponent(T.offWaMsg(product?.name ?? null))}` : null;
 		return (
 			<div className="tf">
-				<Top step={null} phone={phone} brand={off?.brand?.name ?? brand} waLink={off ? offWa : waLink} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
+				<Top brandId={off?.brand?.id ?? arrival.current.brand} logoUrl={off?.brand?.logoUrl ?? null} step={null} phone={phone} brand={off?.brand?.name ?? brand} waLink={off ? offWa : waLink} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
 				{off ? (
 					<main className="form-off">
 						<h1>{T.offT}</h1>
@@ -954,16 +954,27 @@ export default function TransferApp() {
 			    column holds only the receipt. Phone: then the passengers and bags. */}
 			<div className="trip-map">{map()}</div>
 			{phone && counters(true)}
+			{/* Owner, 30 Dec: the booking form's buttons at the end of each step (desktop). */}
+			<div className="stepnav desk-only">
+				<span />
+				<button type="button" className="btn-main" onClick={next} disabled={quoteBusy && !q}>{T.nextCar}<Ic n="ArrowRight2" size={14.5} /></button>
+			</div>
 		</>
 	);
 
-	// Owner, 26 Dec: steps 2 and 3: back = our chevron alone, on the title's line (mirrored in Arabic).
-	const backBtn = (to: 1 | 2) => <button type="button" className="back-ic" aria-label={T.back} onClick={() => go(to)}><Ic n="ArrowLeft2" v="Linear" size={20} /></button>;
+	// Owner, 30 Dec (the booking form's look): Back is the outline button at the end of the step (desktop) and the
+	// arrow in the header (phone), no longer a chevron on the title.
+	const backBar = (to: 1 | 2, main: ReactNode) => (
+		<div className="stepnav desk-only">
+			<button type="button" className="btn-ghost2" onClick={() => go(to)} disabled={sending}><Ic n="ArrowLeft" v="Linear" size={14.5} />{T.back}</button>
+			{main}
+		</div>
+	);
 
 	// ---- step 2: car ----
 	const carStep = q && (
 		<>
-			<div className="h2r"><div className="h2-row">{backBtn(1)}<h2>{T.chooseCar}</h2></div><span className="muted">{T.forGroup(people, bagsAll)}{golfPrice != null ? ` · ${T.oneFixedPrice}` : ` · ${T.km(legKm ?? 0)}`}</span></div>
+			<div className="sec-b first"><h2>{T.chooseCar}</h2><p className="sub">{T.forGroup(people, bagsAll)}{golfPrice != null ? ` · ${T.oneFixedPrice}` : ` · ${T.km(legKm ?? 0)}`}</p></div>
 			<div className="cars" role="radiogroup" aria-label={T.carAria}>
 				{fitting.map((v) => {
 					const on = v.vehicleClassId === carId;
@@ -990,47 +1001,67 @@ export default function TransferApp() {
 			)}
 			{/* Owner, 26 Dec: the optional trip details: bags (golf bags for golf) and the flight number (airport). */}
 			{/* Pilot, 26 Dec: rows and title exactly as the Extras below (dashed lines, stepper at the right edge). */}
-			<section className="card extras trip-opt" aria-labelledby="tf-opt-h">
-				<div className="h3r"><h3 id="tf-opt-h">{T.tripDetails}</h3><small className="muted">{T.optionalCap}</small></div>
-				{bagRows.map((r) => (
-					<div key={r.k} className="ex">
-						<span className="two grow"><b>{r.t}</b><small>{r.s}</small></span>
-						<span className="mini-stp">
-							<button type="button" className="rb sm" disabled={r.n <= 0} aria-label={T.fewer(r.t)} onClick={() => r.set(r.n - 1)}><Ic n="Minus" v="Linear" size={12.5} /></button>
-							<b className="num" aria-live="polite">{r.n}</b>
-							<button type="button" className="rb sm on" disabled={r.n >= (r.max ?? 60)} aria-label={T.more(r.t)} onClick={() => r.set(r.n + 1)}><Ic n="Add" v="Linear" size={12.5} /></button>
-						</span>
-					</div>
-				))}
+			<section className="sec-b" id="s-trip-opt" aria-labelledby="tf-opt-h">
+				<h2 id="tf-opt-h">{T.tripDetails}</h2>
+				<p className="sub">{T.tripDetailsSub}</p>
+				<div className="adds safe" role="group" aria-label={T.tripDetails}>
+					{bagRows.map((r) => (
+						<div key={r.k} className={`add sfy${r.n ? ' on' : ''}`}>
+							<span className="add-i" aria-hidden><Ic n="Bag2" size={16} /></span>
+							<span className="two grow"><b className="ell" title={r.t}>{r.t}</b><small>{r.s}</small></span>
+							<span className="cnt sm">
+								<button type="button" className="cb" disabled={r.n <= 0} aria-label={T.fewer(r.t)} onClick={() => r.set(r.n - 1)}><Ic n="Minus" v="Linear" size={12.5} /></button>
+								<b className="num" aria-live="polite">{r.n}</b>
+								<button type="button" className="cb plus" disabled={r.n >= (r.max ?? 60)} aria-label={T.more(r.t)} onClick={() => r.set(r.n + 1)}><Ic n="Add" v="Linear" size={12.5} /></button>
+							</span>
+						</div>
+					))}
+				</div>
 				{trip.type === 'airport' && <div className={trip.round && retAtAirport ? 'when two-legs' : ''}>{flightBox(false)}{retAtAirport && flightBox(true)}</div>}
 			</section>
 			{S.extras.length > 0 && (
-				<section className="card extras">
-					<div className="h3r"><h3>{T.extras}</h3><small className="muted">{T.optionalCap}</small></div>
-					{S.extras.map((x) => {
-						const n = extras[x.id] ?? 0;
-						const toggle = x.maxQuantity === 1;
-						return (
-							// Owner, 30 Dec: a switch row reacts anywhere on the row (as the booking form's add-ons); the switch stays
-							// the one control for the keyboard. Counter rows keep their − / + buttons.
-							<div key={x.id} className={`ex${toggle ? ' ex-sw' : ''}`} onClick={toggle ? (e) => { if ((e.target as HTMLElement).closest('button, a') || window.getSelection()?.toString()) return; setExtras({ ...extras, [x.id]: n ? 0 : 1 }); } : undefined}>
-								<span className="two grow"><b>{x.name}</b></span>
-								<span className="ex-p num">{x.price ? eur(x.price) : T.free}{x.price && !toggle ? <small> {T.each}</small> : null}</span>
-								{toggle ? (
-									<button type="button" role="switch" aria-checked={n > 0} aria-label={x.name} className={`sw${n ? ' on' : ''}`} onClick={() => setExtras({ ...extras, [x.id]: n ? 0 : 1 })}><i /></button>
-								) : (
-									<span className="mini-stp">
-										<button type="button" className="rb sm" disabled={!n} aria-label={T.fewer(x.name)} onClick={() => setExtras({ ...extras, [x.id]: n - 1 })}><Ic n="Minus" v="Linear" size={12.5} /></button>
-										<b className="num">{n}</b>
-										<button type="button" className="rb sm on" disabled={n >= x.maxQuantity} aria-label={T.more(x.name)} onClick={() => setExtras({ ...extras, [x.id]: n + 1 })}><Ic n="Add" v="Linear" size={12.5} /></button>
+				<section className="sec-b" id="s-extras">
+					<h2>{T.extras}</h2>
+					<p className="sub">{T.extrasSub}</p>
+					<div className="adds" role="group" aria-label={T.extras}>
+						{S.extras.map((x) => {
+							const n = extras[x.id] ?? 0;
+							const line = `${x.price ? `${eur(x.price)} ${T.each}` : T.free}${x.maxQuantity > 1 ? ` · ${T.upTo(x.maxQuantity)}` : ''}`;
+							// A one-off extra is a switch row (the booking form's add-on); a counted one is − N + (its safety row).
+							return x.maxQuantity === 1 ? (
+								<label key={x.id} className={`add${n ? ' on' : ''}`}>
+									<span className="add-i" aria-hidden><Ic n="AddSquare" size={16} /></span>
+									<span className="two grow"><b className="ell" title={x.name}>{x.name}</b><small>{line}</small></span>
+									<span className="num add-p">{x.price ? eur(x.price) : T.free}</span>
+									<input type="checkbox" role="switch" className="sr-only" checked={n > 0} onChange={(e) => setExtras({ ...extras, [x.id]: e.target.checked ? 1 : 0 })} />
+									<span className={`sw${n ? ' on' : ''}`} aria-hidden><span /></span>
+								</label>
+							) : (
+								<div key={x.id} className={`add sfy${n ? ' on' : ''}`}>
+									<span className="add-i" aria-hidden><Ic n="AddSquare" size={16} /></span>
+									<span className="two grow"><b className="ell" title={x.name}>{x.name}</b><small>{line}</small></span>
+									<span className="cnt sm">
+										<button type="button" className="cb" disabled={!n} aria-label={T.fewer(x.name)} onClick={() => setExtras({ ...extras, [x.id]: n - 1 })}><Ic n="Minus" v="Linear" size={12.5} /></button>
+										<b className="num" aria-live="polite">{n}</b>
+										<button type="button" className="cb plus" disabled={n >= x.maxQuantity} aria-label={T.more(x.name)} onClick={() => setExtras({ ...extras, [x.id]: n + 1 })}><Ic n="Add" v="Linear" size={12.5} /></button>
 									</span>
-								)}
-							</div>
-						);
-					})}
+									<span className="num add-p">{n ? (x.price ? eur(Math.round(x.price * n * 100) / 100) : T.free) : x.price ? eur(x.price) : T.free}</span>
+								</div>
+							);
+						})}
+					</div>
 				</section>
 			)}
+			{backBar(1, <button type="button" className="btn-main" onClick={next} disabled={!car}>{T.nextDetails}<Ic n="ArrowRight2" size={14.5} /></button>)}
 		</>
+	);
+
+	// The send / pay button: the end of step 3 and the receipt (the booking form shows it in both places).
+	const sendBtn = () => (
+		<button type="button" className="btn-main" onClick={() => void send()} disabled={sending || payBlocked}>
+			{sending ? <span className="spin sm" /> : <Ic n={pay ? 'Lock1' : 'Send2'} size={16} />}
+			{sending ? (pay ? T.openingPay : T.sending) : pay && amountNow != null ? T.pay(eur(amountNow)) : `${T.sendRequest} · ${total != null ? eur(total) : ''}`}
+		</button>
 	);
 
 	// ---- step 3: details ----
@@ -1043,7 +1074,7 @@ export default function TransferApp() {
 					<span className="two"><b>{T.payCancelledTitle}</b><small className="muted">{T.payCancelledText}</small></span>
 				</div>
 			)}
-			<div className="h2r"><div className="h2-row">{backBtn(2)}<h2>{T.yourDetails}</h2></div><span className="muted">{T.yourDetailsSub}</span></div>
+			<div className="sec-b first"><h2>{T.yourDetails}</h2><p className="sub">{T.yourDetailsSub}</p></div>
 			<section className="card det">
 				<div className="grid">
 					<div className={`f${bad3('name') ? ' bad' : ''}`}>
@@ -1127,16 +1158,16 @@ export default function TransferApp() {
 					<span className="two"><b>{T.nothingNow}</b><small className="muted">{T.nothingNowText}</small></span>
 				</section>
 			)}
-			{sendErr && <Err>{sendErr}</Err>}
 			{!phone && (
 				<>
-					<button type="button" className="btn-main w big" onClick={() => void send()} disabled={sending || payBlocked}>
-						{sending ? <span className="spin sm" /> : <Ic n={pay ? 'Lock1' : 'Send2'} size={16} />}
-						{sending ? (pay ? T.openingPay : T.sending) : pay && amountNow != null ? T.pay(eur(amountNow)) : `${T.sendRequest} · ${total != null ? eur(total) : ''}`}
-					</button>
-					<LegalLine brandName={brand} brandId={arrival.current.brand} paying={pay} />
+					<section className="sec-b end" id="s-send">
+						<LegalLine brandName={brand} brandId={arrival.current.brand} paying={pay} />
+						{sendErr && <Err>{sendErr}</Err>}
+					</section>
+					{backBar(2, sendBtn())}
 				</>
 			)}
+			{phone && sendErr && <Err>{sendErr}</Err>}
 		</>
 	);
 
@@ -1200,6 +1231,7 @@ export default function TransferApp() {
 							<span>{step === 1 ? T.nextCar : T.nextDetails}</span><Ic n="ArrowRight" v="Linear" size={16} />
 						</button>
 					)}
+					{!phone && step === 3 && sendBtn()}
 				</div>
 			</aside>
 		</div>
@@ -1209,7 +1241,7 @@ export default function TransferApp() {
 	if (step === 'done' && sent && back?.kind === 'other') {
 		return (
 			<div className="tf">
-				<Top step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
+				<Top brandId={arrival.current.brand} step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
 				<main className="done">
 					{back.ok ? <span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span> : <span className="done-ic off"><Ic n="InfoCircle" size={39.5} /></span>}
 					<h1>{back.ok ? T.thankYou : T.payCancelled}</h1>
@@ -1228,7 +1260,7 @@ export default function TransferApp() {
 		if (paid === 'wait' || paid === 'failed') {
 			return (
 				<div className="tf">
-					<Top step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
+					<Top brandId={arrival.current.brand} step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
 					<main className="done">
 						{paid === 'wait' ? <span className="spin" aria-hidden /> : <span className="done-ic off"><Ic n="CloseCircle" size={39.5} /></span>}
 						<h1>{paid === 'wait' ? T.confirming : T.notCompleted}</h1>
@@ -1244,7 +1276,7 @@ export default function TransferApp() {
 		const paidAmount = savedPay?.amount ?? amountNow;
 		return (
 			<div className="tf">
-				<Top step="done" phone={phone} brand={brand} waLink={waLink} provider={provider} />
+				<Top brandId={arrival.current.brand} step="done" phone={phone} brand={brand} waLink={waLink} provider={provider} />
 				<main className="done">
 					<span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span>
 					{/* Owner, 23 Dec: never "Booked" or "confirmed": the team confirms the request. */}
@@ -1275,7 +1307,7 @@ export default function TransferApp() {
 	const stepBody = step === 1 ? tripStep : step === 2 ? carStep : detailsStep;
 	return (
 		<div className="tf">
-			<Top step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (!isUiLang(c)) return; changeLang(c); setWho((w) => ({ ...w, lang: c })); } }} />
+			<Top brandId={arrival.current.brand} step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (!isUiLang(c)) return; changeLang(c); setWho((w) => ({ ...w, lang: c })); } }} />
 			<div className="wrap">
 				<div className="col">
 					{stepBody}
