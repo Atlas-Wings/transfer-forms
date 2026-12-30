@@ -1019,3 +1019,12 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 .dt-row.three { grid-template-columns: 1.3fr 1fr 1fr; }
 @media (max-width: 767px) { .dt-row.three { grid-template-columns: 1fr 1fr; } .dt-row.three .gd-d { grid-column: 1 / -1; } }
 .tp-c:disabled { opacity: .35; cursor: default; }
+/* Owner, 30 Dec (flight on step 1): the flight field under its leg's date and time, opening with a short slide of its
+   own height (nothing else moves more); off with reduced motion. */
+.fl-slot { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .2s ease, opacity .2s ease, margin-top .2s ease; opacity: 0; margin-top: calc(-7 * var(--u)); /* cancels the row's gap while hidden */ }
+.fl-slot.on { margin-top: 0; }
+.fl-slot.on { grid-template-rows: 1fr; opacity: 1; }
+.fl-slot > .flight { min-height: 0; overflow: hidden; }
+.fl-slot.on > .flight { padding-top: calc(5 * var(--u)); }
+.dt .flight { grid-template-columns: 1fr; gap: calc(5.5 * var(--u)); }
+@media (prefers-reduced-motion: reduce) { .fl-slot { transition: none; } }

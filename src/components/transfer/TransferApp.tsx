@@ -45,6 +45,8 @@ function startLang(): UiLang {
 }
 /** "AT 805": 2 letters/digits + 1..4 digits (contract §d). */
 const FLIGHT = /^[A-Z0-9]{2}\s?\d{1,4}$/;
+/** Distance in km (haversine), for "is this pin at an airport". */
+const kmBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => { const R = 6371, r = (d: number) => (d * Math.PI) / 180; const x = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const cleanFlight = (s: string) => s.toUpperCase().replace(/[^A-Z0-9 ]/g, '').replace(/^([A-Z0-9]{2})\s*(\d)/, '$1 $2').slice(0, 8);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Batch 11: the trip is kept in this tab while the client is on Stripe's page, so "cancel" can retry and "paid" can
@@ -501,7 +503,16 @@ export default function TransferApp() {
 	const maxDay = s ? addDays(today, Math.round(s.window.maxMonthsAhead * 30.4)) : today;
 	const hours = s?.window.serviceHours ?? { from: '00:00', to: '23:59' };
 	const atAirport = trip.type === 'airport' && trip.from?.kind === 'airport'; // pickup AT the airport (arrival)
-	const retAtAirport = trip.type === 'airport' && trip.round && trip.to?.kind === 'airport';
+	// Owner, 30 Dec (flight on step 1): a leg whose pickup is an airport in Morocco gets a flight number field, whatever
+	// the trip type: an airport of the settings, a Google result typed "airport", or a point within about 2 km of one.
+	const airportPickup = (p: PlaceValue | null): boolean => {
+		if (!p) return false;
+		if (p.kind === 'airport' || p.airport) return true;
+		if (p.kind !== 'address' || p.placeId || p.lat == null || p.lng == null || !s) return false; // Google results: by their type only
+		return s.airports.some((a) => kmBetween(a, { lat: p.lat!, lng: p.lng! }) <= 2);
+	};
+	const outFlightOn = airportPickup(trip.from);
+	const retFlightOn = trip.round && !(trip.type === 'golf') && airportPickup(trip.to); // golf: the return starts at the course
 
 	// ---- zones: ask the server as soon as an address has its pin (before the date is chosen) ----
 	// Only with a product that has zones (zones-contract §3b), on the ends its kind checks; else the quote decides.
@@ -726,8 +737,9 @@ export default function TransferApp() {
 			...body,
 			vehicleClassId: car.vehicleClassId,
 			// Pilot, 26 Dec: what the visitor typed always goes to the driver (trimmed, upper case), even an odd format.
-			...(trip.type === 'airport' && trip.flight.trim() ? { flight: trip.flight.trim().toUpperCase() } : {}),
-			...(retAtAirport && trip.retFlight.trim() ? { returnFlight: trip.retFlight.trim().toUpperCase() } : {}),
+			// Any trip type (Backend, 30 Dec); a hidden field's text is never sent.
+			...(outFlightOn && trip.flight.trim() ? { flight: trip.flight.trim().toUpperCase() } : {}),
+			...(retFlightOn && trip.retFlight.trim() ? { returnFlight: trip.retFlight.trim().toUpperCase() } : {}),
 			fullName: who.name.trim(),
 			phone: { country: who.country, e164: e164! },
 			email: who.email.trim(),
@@ -948,6 +960,7 @@ export default function TransferApp() {
 					</div>
 				)}
 				{(dErr || tErr) && <Err>{dErr || tErr}</Err>}
+				{flightBox(ret)}
 			</div>
 		);
 	};
@@ -989,21 +1002,26 @@ export default function TransferApp() {
 					</div>
 				)}
 				{(dErr || tErr || rErr) && <Err>{dErr || tErr || rErr}</Err>}
+				{flightBox(false)}
 			</div>
 		);
 	};
 	const flightBox = (ret: boolean) => {
+		const on = ret ? retFlightOn : outFlightOn;
 		const v = ret ? trip.retFlight : trip.flight;
 		const ok = v.trim() && flightOk(v);
 		const odd = !!v.trim() && !ok && v.trim().length >= 3; // a soft hint, never blocks
+		// Opens with a short slide (its own height only); hidden = not in the tab order, its text kept for a swap back.
 		return (
-			<div className="flight">
-				<label className={`fld wide in-fld${ok ? ' ok' : ''}`}>
-					<small>{ret ? T.retFlight : T.flightNumber}<em> · {T.optional}</em></small>
-					<input value={v} onChange={(e) => set(ret ? { retFlight: cleanFlight(e.target.value) } : { flight: cleanFlight(e.target.value) })} placeholder={T.flightPh} maxLength={8} autoComplete="off" spellCheck={false} />
-					{ok ? <Ic n="TickCircle" v="Bold" size={16} /> : <Ic n="Airplane" size={16} />}
-				</label>
-				<p className={`hint${odd ? ' soft' : ''}`}><Ic n={ok ? 'TickCircle' : odd ? 'InfoCircle' : 'Airplane'} size={12.5} />{ok ? T.flightOk : odd ? T.flightCheck : ret ? T.flightRetHint : T.flightHint}</p>
+			<div className={`fl-slot${on ? ' on' : ''}`} aria-hidden={!on || undefined} inert={!on || undefined}>
+				<div className="flight">
+					<label className={`fld wide in-fld${ok ? ' ok' : ''}`}>
+						<small>{ret ? T.retFlight : T.flightNumber}<em> · {T.optional}</em></small>
+						<input value={v} onChange={(e) => set(ret ? { retFlight: cleanFlight(e.target.value) } : { flight: cleanFlight(e.target.value) })} placeholder={T.flightPh} maxLength={8} autoComplete="off" spellCheck={false} />
+						{ok ? <Ic n="TickCircle" v="Bold" size={16} /> : <Ic n="Airplane" size={16} />}
+					</label>
+					<p className={`hint${odd ? ' soft' : ''}`}><Ic n={ok ? 'TickCircle' : odd ? 'InfoCircle' : 'Airplane'} size={12.5} />{ok ? T.flightOk : odd ? T.flightCheck : T.flightHint}</p>
+				</div>
 			</div>
 		);
 	};
@@ -1112,7 +1130,7 @@ export default function TransferApp() {
 					<span><b>{T.noCarT(T.group(people, bagsAll))}</b> {T.noCarP}{waLink && <> {T.askOnPre} <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a>{T.askOnPost}</>}</span>
 				</p>
 			)}
-			{/* Owner, 26 Dec: the optional trip details: bags (golf bags for golf) and the flight number (airport). */}
+			{/* Owner, 26 Dec: the optional trip details: bags (golf bags for golf). Owner, 30 Dec: the flight is on step 1. */}
 			{/* Pilot, 26 Dec: rows and title exactly as the Extras below (dashed lines, stepper at the right edge). */}
 			<section className="sec-b" id="s-trip-opt" aria-labelledby="tf-opt-h">
 				<h2 id="tf-opt-h">{T.tripDetails}</h2>
@@ -1130,7 +1148,6 @@ export default function TransferApp() {
 						</div>
 					))}
 				</div>
-				{trip.type === 'airport' && <div className={trip.round && retAtAirport ? 'when two-legs' : ''}>{flightBox(false)}{retAtAirport && flightBox(true)}</div>}
 			</section>
 			{S.extras.length > 0 && (
 				<section className="sec-b" id="s-extras">
@@ -1323,10 +1340,10 @@ export default function TransferApp() {
 				</div>
 				<div className="sum-b">
 					<ul className="ilines">
-						<li><Ic n="Calendar" size={14.5} /><span>{trip.date ? <>{whenText}<b className="num">{trip.time}</b>{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">{T.dateNotChosen}</span>}</span></li>
+						<li><Ic n="Calendar" size={14.5} /><span>{trip.date ? <>{whenText}<b className="num">{trip.time}</b>{outFlightOn && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">{T.dateNotChosen}</span>}</span></li>
 						{trip.round && (golfDay
 							? <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retTime ? <>{T.ret} <b className="num">{trip.retTime}</b></> : <span className="muted">{T.retNotChosen}</span>}</span></li>
-							: <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retDate ? <>{T.ret} {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}</> : <span className="muted">{T.retNotChosen}</span>}</span></li>)}
+							: <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retDate ? <>{T.ret} {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}{retFlightOn && trip.retFlight.trim() ? ` · ${trip.retFlight.trim()}` : ''}</> : <span className="muted">{T.retNotChosen}</span>}</span></li>)}
 						{step === 3 && <li><Ic n="Profile2User" size={14.5} /><span>{peopleText}</span></li>}
 						<li><Ic n="Car" size={14.5} /><span>{step !== 1 && car ? <><bdi>{car.name}</bdi>{T.carLine('', car.capacity)}</> : <span className="muted">{step === 1 ? T.carNext : T.carNotChosen}</span>}</span></li>
 					</ul>
@@ -1425,8 +1442,8 @@ export default function TransferApp() {
 					<div className="d-card">
 						{route(true)}
 						<ul className="ilines">
-							<li><Ic n="Calendar" size={14.5} />{trip.date && dayText(trip.date)} · {trip.time}{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
-							{trip.round && retDateOf && <li><Ic n="ArrowSwapHorizontal" size={14.5} />{golfDay ? <>{T.ret} {trip.retTime}</> : <>{T.ret} {dayText(retDateOf)} · {trip.retTime}</>}</li>}
+							<li><Ic n="Calendar" size={14.5} />{trip.date && dayText(trip.date)} · {trip.time}{outFlightOn && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
+							{trip.round && retDateOf && <li><Ic n="ArrowSwapHorizontal" size={14.5} />{golfDay ? <>{T.ret} {trip.retTime}</> : <>{T.ret} {dayText(retDateOf)} · {trip.retTime}{retFlightOn && trip.retFlight.trim() ? ` · ${trip.retFlight.trim()}` : ''}</>}</li>}
 							<li><Ic n="Car" size={14.5} /><span><bdi>{car?.name}</bdi> · {peopleText}</span></li>
 						</ul>
 						{total != null && <div className="tot"><span>{T.total}</span><b className="num">{eur(total)}</b></div>}

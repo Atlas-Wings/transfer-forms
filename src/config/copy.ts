@@ -169,7 +169,7 @@ export const EN = {
 	bothWays: 'both ways',
 	wholeCar: 'whole car, fixed price',
 	extras: 'Extras',
-	tripDetailsSub: 'Your bags and your flight help your driver plan the pickup.',
+	tripDetailsSub: 'Your bags help your driver plan the pickup.',
 	extrasSub: 'Make your trip easier. Each extra is added to the total.',
 	copy: 'Copy',
 	copied: 'Copied',

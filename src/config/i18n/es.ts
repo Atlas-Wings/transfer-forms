@@ -149,7 +149,7 @@ export const ES: Copy = {
 	bothWays: 'ida y vuelta',
 	wholeCar: 'vehículo completo, precio fijo',
 	extras: 'Extras',
-	tripDetailsSub: 'Tus maletas y tu vuelo ayudan a tu conductor a preparar la recogida.',
+	tripDetailsSub: 'Tus maletas ayudan a tu conductor a preparar la recogida.',
 	extrasSub: 'Haz tu trayecto más fácil. Cada extra se suma al total.',
 	copy: 'Copiar',
 	copied: 'Copiado',

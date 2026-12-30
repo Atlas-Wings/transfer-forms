@@ -110,7 +110,8 @@ export function TimePop({ value, from, to, note, onDone, after }: { value: strin
 }
 
 // ---------------- places ----------------
-export type PlaceValue = { kind: 'airport' | 'golf' | 'address'; id?: string; label: string; sub: string; lat?: number; lng?: number; placeId?: string; icon?: IconName };
+/** airport: a Google result typed "airport" (the search is in Morocco only): its pickup gets a flight number field. */
+export type PlaceValue = { kind: 'airport' | 'golf' | 'address'; id?: string; label: string; sub: string; lat?: number; lng?: number; placeId?: string; icon?: IconName; airport?: boolean };
 export type ListItem = { id: string; label: string; sub: string; lat: number; lng: number; icon: IconName };
 const KIND_ICON: Record<Suggestion['kind'], IconName> = { hotel: 'Building4', house: 'House2', street: 'Location', place: 'Location' };
 
@@ -194,7 +195,8 @@ export function PlaceField({ side, value, list, listLabel, near, invalid, error,
 		const r = await resolvePlace(s).catch(() => null);
 		// Google failed on this pick: keep the name the client chose; they drop the pin on the map.
 		if (!r && !usingGoogle()) { onChange({ kind: 'address', label: s.name, sub: T.address, icon: KIND_ICON[s.kind] }); return; }
-		if (r) onChange({ kind: 'address', label: r.label, sub: r.sub, lat: r.lat, lng: r.lng, placeId: r.placeId, icon: KIND_ICON[s.kind] });
+		const airport = ((s.raw as { types?: string[] } | undefined)?.types ?? []).includes('airport') || undefined;
+		if (r) onChange({ kind: 'address', label: r.label, sub: r.sub, lat: r.lat, lng: r.lng, placeId: r.placeId, icon: airport ? 'Airplane' : KIND_ICON[s.kind], airport });
 	};
 	const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
 		if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(found.length - 1, a + 1)); }
