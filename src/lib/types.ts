@@ -213,9 +213,12 @@ export interface SendResult {
 /** A 400 answer: `reasons{field: code}` (e.g. { to: "outside_area", pickup: "too_soon" }). */
 export type Reasons = Partial<Record<string, string>>;
 
+/** Owner, 30 Dec (design/form-off): the form is turned off; the 410 body carries only what that page needs. */
+export interface FormOff { brand: { id: string | null; name: string; logoUrl: string | null } | null; appearance: unknown; languages: string[]; helpWhatsapp: string | null }
+
 export type LoadResult =
 	| { status: 'ok'; settings: TransferSettings }
-	| { status: 'off'; message: string }
+	| { status: 'off'; off: FormOff }
 	| { status: 'inactive' }
 	| { status: 'error' };
 
@@ -224,7 +227,7 @@ export type QuoteResult = { ok: true; quote: Quote } | { ok: false; reasons: Rea
 export type SendError =
 	| { kind: 'validation'; reasons: Reasons }
 	| { kind: 'rateLimited'; retryAfterSeconds: number | null }
-	| { kind: 'off'; message: string }
+	| { kind: 'off' }
 	| { kind: 'paymentUnavailable' } // 502: Stripe could not open the payment (the booking was cancelled)
 	| { kind: 'promo'; error: PromoError } // batch 17: 409 promo_invalid {reason}: the code no longer works
 	| { kind: 'holdExpired' } // owner, 26 Dec: 409 hold_expired (design/transfer-hold-pay/contract.md)
@@ -237,7 +240,7 @@ export interface Hold { token: string; expiresAt: string; serverNow: string; hol
 	/** Transfer: the held car total (price.total, before a promo); compared with the price on screen. */
 	total?: number | null }
 /** The booking form's hold errors (notEnough / full never come from a transfer hold: no seat stock). */
-export type HoldError = { kind: 'notEnough'; seatsLeft: number } | { kind: 'full' } | { kind: 'tooMany' } | { kind: 'failed' };
+export type HoldError = { kind: 'notEnough'; seatsLeft: number } | { kind: 'full' } | { kind: 'tooMany' } | { kind: 'failed' } | { kind: 'off' };
 
 /** Batch 17 (design/batch-17/promo-codes-contract.md): a promo code the server accepted. */
 export interface Promo { code: string; type: 'percent' | 'fixed'; value: number;

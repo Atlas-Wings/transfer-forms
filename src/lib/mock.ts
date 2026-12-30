@@ -1,8 +1,8 @@
 // Local dev only (PUBLIC_USE_MOCK=true): a fake back office that follows api-contract.md.
 // Distances are the straight line × 1.3 at 60 km/h (the backend's no-key estimate). Example fares, not real ones.
-// ?mock_off=1 shows the "form paused" answer. Payment (batch 11): ?mock_pay=none | fixed (default: 30 % deposit + full
+// ?mock_off=1 shows the "form is off" page (?mock_off=later: the next hold, promo or send is refused). Payment (batch 11): ?mock_pay=none | fixed (default: 30 % deposit + full
 // allowed). "Pay" goes straight to ?paid=REF (a stand-in for Stripe's page); the status turns CONFIRMED on the 3rd ask.
-import type { End, Hold, HoldBody, HoldError, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferProduct, TransferSettings, ZoneAnswer } from './types';
+import type { End, FormOff, Hold, HoldBody, HoldError, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferProduct, TransferSettings, ZoneAnswer } from './types';
 import { KIND_TYPE, zoneAnswerOf, zoneSides } from './zones';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -68,13 +68,23 @@ const depositOf = (r: PaymentRule, total: number) => (r.depositType === 'none' ?
 /** The mock brands (as the booking form's mock): brd_M4TR81 = "Marrakech Transfers", any other = "Atlas Wings". */
 const MOCK_BRANDS: Record<string, string> = { brd_M4TR81: 'Marrakech Transfers' };
 
+/** Owner, 30 Dec (form off): ?mock_off=1 = off from the start; ?mock_off=later = loads, then the next hold, promo or
+ *  send is refused. ?mock_wa=0: no help number saved. */
+let offLoaded = false;
+export function mockFormOff(onLoad = false): FormOff | null {
+	const m = new URLSearchParams(location.search).get('mock_off');
+	if (m !== '1' && !(m === 'later' && offLoaded && !onLoad)) return null;
+	const brand = new URLSearchParams(location.search).get('aw_brand');
+	return { brand: { id: brand, name: (brand && MOCK_BRANDS[brand]) || 'Atlas Wings', logoUrl: null }, appearance: null, languages: ['en', 'fr', 'es', 'ar'], helpWhatsapp: new URLSearchParams(location.search).get('mock_wa') === '0' ? null : '212600000000' };
+}
 export async function mockSettings(brand: string | null = null): Promise<LoadResult> {
 	await wait(350);
 	SETTINGS.payment = payRule();
 	SETTINGS.brand = { ...SETTINGS.brand, name: (brand && MOCK_BRANDS[brand]) || 'Atlas Wings' };
 	// ?mock_wa=1: a Help number (as the booking form's mock).
 	SETTINGS.helpWhatsapp = new URLSearchParams(location.search).get('mock_wa') === '1' ? '+212600000000' : null;
-	if (new URLSearchParams(location.search).get('mock_off') === '1') return { status: 'off', message: 'We are not taking new transfer requests online right now. Write to us on WhatsApp and we will help you.' };
+	if (new URLSearchParams(location.search).get('mock_off') === '1') return { status: 'off', off: mockFormOff(true)! };
+	if (new URLSearchParams(location.search).get('mock_off') === 'later') offLoaded = true;
 	return { status: 'ok', settings: SETTINGS };
 }
 

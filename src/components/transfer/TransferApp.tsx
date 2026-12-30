@@ -3,7 +3,7 @@
 // Prices in EUR, by distance, always from the server's quote (design/transfer-form/api-contract.md).
 import { applyLook, devLook, parseLook } from '../../lib/appearance';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { cancelPayment, checkPromo, checkZone, getPaymentStatus, getProduct, getQuote, getSettings, isSendError, sendRequest } from '../../lib/api';
+import { cancelPayment, checkPromo, checkZone, getPaymentStatus, getProduct, getQuote, getSettings, isSendError, onFormOff, sendRequest } from '../../lib/api';
 import { KIND_TYPE, zonesFor, zoneSides } from '../../lib/zones';
 import { captureArrival, type Arrival } from '../../lib/arrival';
 import { detectCountry, toE164 } from '../../lib/phone';
@@ -310,6 +310,11 @@ export default function TransferApp() {
 	}, []);
 	const arrival = useRef<Arrival>({ brand: null, channel: {} });
 	const [load, setLoad] = useState<{ status: 'loading' } | Awaited<ReturnType<typeof getSettings>>>({ status: 'loading' });
+	// Owner, 30 Dec (design/form-off): the next call the client starts that is refused (410) shows the "off" page.
+	useEffect(() => {
+		onFormOff((off) => { if (off.appearance) applyLook({ ...parseLook(off.appearance), ...devLook() }, arrival.current.brand ?? null); setLoad({ status: 'off', off }); });
+		return () => onFormOff(null);
+	}, []);
 	const s = load.status === 'ok' ? load.settings : null;
 	const waLink = waLinkOf(s?.helpWhatsapp);
 	const [step, setStep] = useState<Step>(1);
@@ -382,6 +387,7 @@ export default function TransferApp() {
 			const prod = found && r.status === 'ok' && r.settings.types.includes(KIND_TYPE[found.kind]) ? found : null;
 			setProduct(prod);
 			setLoad(r);
+			if (r.status === 'off' && r.off.appearance) applyLook({ ...parseLook(r.off.appearance), ...devLook() }, arrival.current.brand ?? null);
 			if (r.status !== 'ok') return;
 			// Batch 16c: the brand's look (accent, size, font) on the page, and kept for the next visit (no flash).
 			const sx = r.settings as TransferSettings & { formSettings?: { appearance?: unknown } };
@@ -707,7 +713,7 @@ export default function TransferApp() {
 				setReasons(e.reasons);
 				setSendErr(k ? `${reasonText(k, e.reasons[k]!, s)}` : T.sendCheckTrip);
 			} else if (e.kind === 'rateLimited') setSendErr(T.sendTooMany(e.retryAfterSeconds ? Math.ceil(e.retryAfterSeconds / 60) : null));
-			else if (e.kind === 'off') setLoad({ status: 'off', message: e.message });
+			else if (e.kind === 'off') { /* the "off" page is already shown (onFormOff) */ }
 			else if (e.kind === 'paymentUnavailable') setSendErr(T.sendPayUnavailable);
 			else if (e.kind === 'promo') { setPromo(null); setPromoErr(e.error); setSendErr(T.sendPromoGone); }
 			else if (e.kind === 'holdExpired') { hold.expire(); document.querySelector('.hold')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -724,16 +730,27 @@ export default function TransferApp() {
 	// steps), as the booking form. The no-flash script has already put the brand's accent on the page.
 	if (load.status === 'loading' || holdLoad) return <div className="page-load" role="status" aria-live="polite"><span className="page-spin" aria-hidden /><span className="sr-only">{T.loading}</span></div>;
 	if (load.status !== 'ok') {
-		const off = load.status === 'off';
+		const off = load.status === 'off' ? load.off : null;
+		// Owner, 30 Dec (design/form-off): turned off = the brand's header, a title, a line and the green WhatsApp button
+		// (a ready first message, with the product's name when the link has a known one). No steps, receipt or retry.
+		const offWa = off?.helpWhatsapp ? `https://wa.me/${off.helpWhatsapp}?text=${encodeURIComponent(T.offWaMsg(product?.name ?? null))}` : null;
 		return (
 			<div className="tf">
-				<Top step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
-				<main className="done">
-					<span className="done-ic off"><Ic n={off ? 'PauseCircle' : 'Danger'} size={39.5} /></span>
-					<h1>{off ? T.paused : load.status === 'inactive' ? T.notAvailable : T.loadFail}</h1>
-					<p>{off ? load.message || T.pausedText : load.status === 'inactive' ? T.notAvailableText : T.loadFailText}</p>
-					{load.status === 'error' ? <button type="button" className="btn-main" onClick={() => location.reload()}>{T.tryAgain}</button> : waLink && <a className="btn-main" href={waLink} target="_blank" rel="noreferrer"><Ic n="Whatsapp" size={16} />{T.writeWa}</a>}
-				</main>
+				<Top step={null} phone={phone} brand={off?.brand?.name ?? brand} waLink={off ? offWa : waLink} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
+				{off ? (
+					<main className="form-off">
+						<h1>{T.offT}</h1>
+						<p>{offWa ? T.offP : T.offPNoWa}</p>
+						{offWa && <a className="btn-wa" href={offWa} target="_blank" rel="noreferrer"><Ic n="Whatsapp" size={17} />{T.offWaBtn}</a>}
+					</main>
+				) : (
+					<main className="done">
+						<span className="done-ic off"><Ic n="Danger" size={39.5} /></span>
+						<h1>{load.status === 'inactive' ? T.notAvailable : T.loadFail}</h1>
+						<p>{load.status === 'inactive' ? T.notAvailableText : T.loadFailText}</p>
+						{load.status === 'error' ? <button type="button" className="btn-main" onClick={() => location.reload()}>{T.tryAgain}</button> : waLink && <a className="btn-main" href={waLink} target="_blank" rel="noreferrer"><Ic n="Whatsapp" size={16} />{T.writeWa}</a>}
+					</main>
+				)}
 			</div>
 		);
 	}

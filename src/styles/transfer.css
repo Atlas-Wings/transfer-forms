@@ -851,3 +851,11 @@ html[dir=rtl] .hold > .hold-info .hold-pop { right: auto; left: 0; text-align: r
 .ex.ex-sw { cursor: pointer; }
 /* Owner, 30 Dec: in Arabic every text is Cairo, whatever font Form settings chose (other languages never load it). */
 html[lang="ar"] { --font-ar: 'Cairo Variable'; }
+/* Owner, 30 Dec (design/form-off): the form is turned off. No card: a title, a line and the green WhatsApp button
+   (the same page as the booking form). */
+.form-off { display: flex; flex-direction: column; align-items: center; text-align: center; gap: calc(9 * var(--u)); max-width: calc(520 * var(--u)); margin: calc(72 * var(--u)) auto calc(48 * var(--u)); padding: 0 calc(20 * var(--u)); }
+.form-off h1 { margin: 0; font-size: calc(24 * var(--u)); line-height: 1.25; font-weight: 700; color: var(--ink); letter-spacing: -.015em; }
+.form-off p { margin: 0 0 calc(11 * var(--u)); color: var(--muted); font-size: calc(14.5 * var(--u)); line-height: 1.5; }
+.btn-wa { display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 calc(22 * var(--u)); border-radius: calc(11 * var(--u) * var(--rk)); background: #25d366; color: #fff; font-weight: 700; font-size: calc(14.5 * var(--u)); text-decoration: none; box-shadow: 0 calc(4 * var(--u)) calc(12 * var(--u)) calc(-4 * var(--u)) rgb(37 211 102 / .5); }
+.btn-wa:hover { background: #1fbe5b; } .btn-wa:focus-visible { outline: calc(2 * var(--u)) solid #1fbe5b; outline-offset: calc(2 * var(--u)); }
+@media (max-width: 767px) { .form-off { margin-top: calc(48 * var(--u)); } .form-off h1 { font-size: calc(21 * var(--u)); } .btn-wa { width: 100%; } }

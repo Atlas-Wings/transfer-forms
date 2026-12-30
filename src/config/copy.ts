@@ -102,10 +102,14 @@ export const EN = {
 	sendFailNet: 'We could not send your request. Check your connection and try again.',
 
 	// ---- form off / failed ----
-	paused: 'Transfers are paused',
+	// Owner, 30 Dec (design/form-off): the form is turned off (same page as the booking form).
+	offT: "We're not taking requests at the moment",
+	offP: 'You can still contact us directly on WhatsApp.',
+	offPNoWa: 'Please come back a little later.',
+	offWaBtn: 'Contact us on WhatsApp',
+	offWaMsg: (name: string | null) => (name ? `Hello, I'd like to book "${name}".` : "Hello, I'd like to book a transfer."),
 	notAvailable: 'This page is not available',
 	loadFail: 'We could not load the form',
-	pausedText: 'We are not taking new transfer requests online right now. Write to us on WhatsApp and we will help you.',
 	notAvailableText: 'Check the link, or write to us on WhatsApp.',
 	loadFailText: 'Check your connection and try again.',
 	tryAgain: 'Try again',

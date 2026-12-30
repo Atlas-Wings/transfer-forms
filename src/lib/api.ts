@@ -3,8 +3,8 @@
 //   POST /api/public/transfer/quote?brand=…
 //   POST /api/public/transfer/requests?brand=…
 // Local dev without a back office: PUBLIC_USE_MOCK=true uses src/lib/mock.ts (a production build never does).
-import { mockCancelPayment, mockCheckPromo, mockCreateHold, mockGetHold, mockPaymentStatus, mockQuote, mockProduct, mockReleaseHold, mockSend, mockSettings, mockZoneCheck } from './mock';
-import type { Hold, HoldBody, HoldError, LoadResult, PaymentState, Promo, PromoCheck, PromoError, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult, TransferProduct, ZoneAnswer } from './types';
+import { mockFormOff, mockCancelPayment, mockCheckPromo, mockCreateHold, mockGetHold, mockPaymentStatus, mockQuote, mockProduct, mockReleaseHold, mockSend, mockSettings, mockZoneCheck } from './mock';
+import type { FormOff, Hold, HoldBody, HoldError, LoadResult, PaymentState, Promo, PromoCheck, PromoError, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult, TransferProduct, ZoneAnswer } from './types';
 
 export const USE_MOCK = import.meta.env.DEV && import.meta.env.PUBLIC_USE_MOCK === 'true';
 // Empty (the default): same-origin /api, which vercel.json rewrites to api.atlaswings.ma (no CORS needed).
@@ -28,6 +28,26 @@ const reasonsOf = (b: Record<string, unknown> | null): Reasons => {
 	return r && typeof r === 'object' && !Array.isArray(r) ? (r as Reasons) : {};
 };
 
+// Owner, 30 Dec (design/form-off): a call the client starts (settings, quote, hold, promo, send) refused with 410
+// transfer_form_off shows the "not taking requests" page; TransferApp listens here. Payments already started finish.
+let offHook: ((off: FormOff) => void) | null = null;
+export const onFormOff = (fn: ((off: FormOff) => void) | null) => { offHook = fn; };
+const isOff = (res: Response, b: Record<string, unknown> | null) => res.status === 410 && /^(transfer_)?form_off$/.test(String(b?.error ?? b?.code ?? ''));
+export function mapFormOff(b: Record<string, unknown> | null): FormOff {
+	const br = b?.brand as { id?: unknown; publicId?: unknown; name?: unknown; logoUrl?: unknown } | undefined;
+	const logo = typeof br?.logoUrl === 'string' && br.logoUrl ? (br.logoUrl.startsWith('/') ? `${API}${br.logoUrl}` : br.logoUrl) : null;
+	const wa = String(b?.helpWhatsapp ?? '').replace(/\D/g, '');
+	return {
+		brand: br && typeof br.name === 'string' ? { id: String(br.publicId ?? br.id ?? '') || null, name: br.name, logoUrl: logo } : null,
+		appearance: b?.appearance ?? null,
+		languages: Array.isArray(b?.languages) ? (b!.languages as unknown[]).filter((x): x is string => typeof x === 'string') : [],
+		helpWhatsapp: wa || null,
+	};
+}
+const offNow = (b: Record<string, unknown> | null) => { offHook?.(mapFormOff(b)); };
+/** Mock: ?mock_off=1 (off from the start) or ?mock_off=later (the next hold, promo or send is refused). */
+const mockOff = () => { const o = mockFormOff(); if (o) offHook?.(o); return !!o; };
+
 /** The form's settings, or why it can't show (off / unknown brand / error). */
 export async function getSettings(brand: string | null): Promise<LoadResult> {
 	if (USE_MOCK) return mockSettings(brand);
@@ -36,7 +56,7 @@ export async function getSettings(brand: string | null): Promise<LoadResult> {
 		const b = await json(res);
 		if (res.ok && b) return { status: 'ok', settings: b as never };
 		const code = String(b?.error ?? '');
-		if (code === 'transfer_form_off') return { status: 'off', message: String(b?.message ?? '') };
+		if (isOff(res, b) || code === 'transfer_form_off') return { status: 'off', off: mapFormOff(b) };
 		if (code.startsWith('brand')) return { status: 'inactive' };
 		return { status: 'error' };
 	} catch {
@@ -50,6 +70,7 @@ export async function getQuote(brand: string | null, body: QuoteBody): Promise<Q
 	const res = await call(`/api/public/transfer/quote${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 	const b = await json(res);
 	if (res.ok && b) return { ok: true, quote: b as never };
+	if (isOff(res, b)) { offNow(b); throw new Error('quote 410'); }
 	if (res.status === 400) return { ok: false, reasons: reasonsOf(b) };
 	throw new Error(`quote ${res.status}`);
 }
@@ -87,7 +108,7 @@ export async function checkZone(brand: string | null, slug: string, p: { lat: nu
 
 /** Send the request. Resolves with the reference(s) (+ the Stripe Checkout when paying), or throws a SendError. */
 export async function sendRequest(brand: string | null, body: RequestBody): Promise<SendResult> {
-	if (USE_MOCK) return mockSend(body);
+	if (USE_MOCK) { if (mockOff()) throw { kind: 'off' } satisfies SendError; return mockSend(body); }
 	let res: Response;
 	try {
 		res = await call(`/api/public/transfer/requests${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -104,7 +125,7 @@ export async function sendRequest(brand: string | null, body: RequestBody): Prom
 		const extra = Number(b?.retryAfterSeconds);
 		throw { kind: 'rateLimited', retryAfterSeconds: extra > 0 ? extra : header > 0 ? header : null } satisfies SendError;
 	}
-	if (b?.error === 'transfer_form_off') throw { kind: 'off', message: String(b.message ?? '') } satisfies SendError;
+	if (isOff(res, b) || b?.error === 'transfer_form_off') { offNow(b); throw { kind: 'off' } satisfies SendError; }
 	if (b?.error === 'payment_unavailable') throw { kind: 'paymentUnavailable' } satisfies SendError;
 	if (res.status === 409 && b?.error === 'hold_expired') throw { kind: 'holdExpired' } satisfies SendError;
 	if (res.status === 409 && b?.error === 'hold_mismatch') throw { kind: 'holdMismatch' } satisfies SendError;
@@ -151,7 +172,7 @@ export function promoError(b: Record<string, unknown> | null, code: string, emai
 
 /** Batch 17: POST /api/public/promo/check?brand=… (kind "transfer") → the promo or why it doesn't work. */
 export async function checkPromo(brand: string | null, body: PromoCheck): Promise<{ ok: true; promo: Promo } | { ok: false; error: PromoError }> {
-	if (USE_MOCK) return mockCheckPromo(body);
+	if (USE_MOCK) { if (mockOff()) return { ok: false, error: { reason: 'failed', code: body.code } }; return mockCheckPromo(body); }
 	let res: Response;
 	try {
 		res = await call(`/api/public/promo/check${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -160,6 +181,7 @@ export async function checkPromo(brand: string | null, body: PromoCheck): Promis
 	}
 	const b = await json(res);
 	if (res.ok && b && (b.type === 'percent' || b.type === 'fixed') && Number(b.value) > 0) return { ok: true, promo: { code: String(b.code ?? body.code).toUpperCase(), type: b.type, value: Number(b.value), ...(Number.isFinite(Number(b.discount)) ? { discount: Number(b.discount), forTotal: body.total } : {}) } };
+	if (isOff(res, b)) { offNow(b); return { ok: false, error: { reason: 'failed', code: body.code } }; }
 	if (res.status === 429) return { ok: false, error: { reason: 'too_many', code: body.code } };
 	if (res.status === 409 || res.status === 400 || res.status === 404) return { ok: false, error: promoError(b, body.code, body.email) };
 	return { ok: false, error: { reason: 'failed', code: body.code } };
@@ -171,7 +193,7 @@ const body0 = (res: Response) => res.json().catch(() => null) as Promise<Record<
 
 /** POST /api/public/transfer/holds?brand=…: holds the car, the price, the trip and the promo. Throws a HoldError. */
 export async function createHold(brand: string, body: HoldBody): Promise<Hold> {
-	if (USE_MOCK) return mockCreateHold(body);
+	if (USE_MOCK) { if (mockOff()) throw { kind: 'off' } satisfies HoldError; return mockCreateHold(body); }
 	let res: Response;
 	try {
 		res = await call(`/api/public/transfer/holds${brandQ(brand || null)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -189,6 +211,7 @@ export async function createHold(brand: string, body: HoldBody): Promise<Hold> {
 		const total = typeof pt === 'number' ? pt : null;
 		return { token, expiresAt: exp, serverNow: now, holdMinutes: mins, seatsLeft: null, total };
 	}
+	if (isOff(res, b)) { offNow(b); throw { kind: 'off' } satisfies HoldError; }
 	if (res.status === 429 && String(b?.error ?? '') === 'too_many_holds') throw { kind: 'tooMany' } satisfies HoldError;
 	throw { kind: 'failed' } satisfies HoldError;
 }
