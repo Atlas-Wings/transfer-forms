@@ -1014,3 +1014,8 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 .lk-n { max-width: min(calc(240 * var(--u)), 100%); }
 .s1-wrap .s1 { margin: 0; }
 .s1-wrap + .top-r { margin-left: 0; margin-right: 0; }
+/* Owner, 30 Dec (golf, one date): Date, Pickup time, Return time in one row; phone: the date full width, the two times
+   side by side. */
+.dt-row.three { grid-template-columns: 1.3fr 1fr 1fr; }
+@media (max-width: 767px) { .dt-row.three { grid-template-columns: 1fr 1fr; } .dt-row.three .gd-d { grid-column: 1 / -1; } }
+.tp-c:disabled { opacity: .35; cursor: default; }

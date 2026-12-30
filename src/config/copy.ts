@@ -83,6 +83,7 @@ export const EN = {
 	eTime: 'Choose a time.',
 	eRetDate: 'Choose the return date.',
 	eRetTime: 'Choose the return time.',
+	eRetAfter: 'The return must be after the pickup.',
 	eFlightFormat: (example: string) => `Use the format ${example}.`,
 	eFlight: 'Enter your flight number.',
 
@@ -124,6 +125,8 @@ export const EN = {
 	pin: 'Pin',
 	landingTime: 'Landing time',
 	pickupTime: 'Pickup time',
+	returnTime: 'Return time',
+	golfDay: 'Your golf day',
 	ret: 'Return',
 	outbound: 'Outbound',
 	date: 'Date',

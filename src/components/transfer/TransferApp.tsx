@@ -336,6 +336,11 @@ export default function TransferApp() {
 	const [step, setStep] = useState<Step>(1);
 	const [trip, setTrip] = useState<Trip>({ type: 'airport', round: false, from: null, to: null, date: null, time: null, retDate: null, retTime: null, flight: '', retFlight: '', adults: 2, children: 0, bags: 0, golfBags: 0 });
 	const [pop, setPop] = useState<'' | 'pd' | 'pt' | 'rd' | 'rt'>('');
+	// Owner, 30 Dec: a golf day is one day: the return is on the pickup date (only its time is chosen), also for an old
+	// saved trip with another return date. retCut = the return time was cleared by a later pickup time.
+	const golfDay = trip.type === 'golf' && trip.round;
+	const retDateOf = golfDay ? trip.date : trip.retDate;
+	const [retCut, setRetCut] = useState(false);
 	// Owner, 30 Dec (maps): Google's places are never shown on the OpenStreetMap map. On OpenStreetMap (no key, or Google
 	// dropped in this visit), an address picked from Google keeps its name; its Google pin goes, the client drops it again.
 	const mapsOn = useMapsMode(false);
@@ -521,14 +526,14 @@ export default function TransferApp() {
 	const body = useMemo<QuoteBody | null>(() => {
 		if (!s || !pinned(trip.from) || !pinned(trip.to) || !trip.date || !trip.time) return null;
 		if ((zk.from && zoneOk[zk.from] === false) || (zk.to && zoneOk[zk.to] === false)) return null;
-		if (trip.round && (!trip.retDate || !trip.retTime)) return null;
+		if (trip.round && (!retDateOf || !trip.retTime)) return null;
 		return {
 			type: trip.type,
 			tripType: trip.round ? 'roundTrip' : 'oneWay',
 			from: endOf(trip.from!),
 			to: endOf(trip.to!),
 			pickup: { date: trip.date, time: trip.time },
-			...(trip.round ? { return: { date: trip.retDate!, time: trip.retTime! } } : {}),
+			...(trip.round ? { return: { date: retDateOf!, time: trip.retTime! } } : {}),
 			adults: trip.adults,
 			children: trip.children,
 			// Owner, 26 Dec: bags are optional (step 2): nothing is sent until the visitor adds some.
@@ -663,8 +668,9 @@ export default function TransferApp() {
 	else if (!pinned(trip.to)) errs1.to = T.ePin;
 	if (!trip.date) errs1.date = T.eDate;
 	if (!trip.time) errs1.time = T.eTime;
-	if (trip.round && !trip.retDate) errs1.retDate = T.eRetDate;
+	if (trip.round && !retDateOf) errs1.retDate = T.eRetDate;
 	if (trip.round && !trip.retTime) errs1.retTime = T.eRetTime;
+	else if (golfDay && trip.time && trip.retTime && trip.retTime <= trip.time) errs1.retTime = T.eRetAfter;
 	// Owner, 26 Dec: the flight number is optional (step 2): never an error, never blocks Next.
 	const serverErr = (k: string) => (reasons[k] ? reasonText(k, reasons[k]!, s) : null);
 	const step1Ok = Object.keys(errs1).length === 0 && !anyOutside && !!q && qFresh && !Object.keys(reasons).length;
@@ -945,6 +951,47 @@ export default function TransferApp() {
 			</div>
 		);
 	};
+	// Golf: Date, Pickup time, Return time in one row (the return is that same day, after the pickup).
+	const golfWhen = () => {
+		const dErr = (tried && errs1.date) || serverErr('pickup') || serverErr('return');
+		const tErr = tried && errs1.time;
+		const rErr = (retCut && !trip.retTime ? T.eRetAfter : null) || (tried && errs1.retTime);
+		return (
+			<div className="dt golf-day">
+				<div className="dt-h"><Ic n="Calendar" size={14.5} />{T.golfDay}</div>
+				<div className="dt-row three">
+					<button type="button" className={`fld gd-d${pop === 'pd' ? ' focus' : ''}${dErr ? ' bad' : ''}`} onClick={() => setPop(pop === 'pd' ? '' : 'pd')} aria-expanded={pop === 'pd'}>
+						<small>{T.date}</small><b>{trip.date ? dayText(trip.date) : <span className="ph">{T.choose}</span>}</b><Ic n="Calendar" size={15.5} />
+					</button>
+					<button type="button" className={`fld${pop === 'pt' ? ' focus' : ''}${tErr ? ' bad' : ''}`} onClick={() => setPop(pop === 'pt' ? '' : 'pt')} aria-expanded={pop === 'pt'}>
+						<small>{T.pickupTime}</small><b className="num">{trip.time ?? <span className="ph">--:--</span>}</b><Ic n="Clock" size={15.5} />
+					</button>
+					<button type="button" className={`fld${pop === 'rt' ? ' focus' : ''}${rErr ? ' bad' : ''}`} onClick={() => setPop(pop === 'rt' ? '' : 'rt')} aria-expanded={pop === 'rt'}>
+						<small>{T.returnTime}</small><b className="num">{trip.retTime ?? <span className="ph">--:--</span>}</b><Ic n="Clock" size={15.5} />
+					</button>
+				</div>
+				{pop === 'pd' && (
+					<div className="pop-anchor" onMouseDown={(e) => e.stopPropagation()}>
+						<DatePop value={trip.date} min={today} max={maxDay} note={T.minNotice(S.window.minNoticeHours)} onPick={(iso) => { set({ date: iso, retDate: null }); setPop(trip.time ? '' : 'pt'); }} />
+					</div>
+				)}
+				{pop === 'pt' && (
+					<div className="pop-anchor r">
+						<TimePop value={trip.time} from={hours.from} to={hours.to} note={T.timeNotePickup} onDone={(hhmm) => {
+							const cut = !!trip.retTime && trip.retTime <= hhmm;
+							set({ time: hhmm, ...(cut ? { retTime: null } : {}) }); setRetCut(cut); setPop(trip.retTime && !cut ? '' : 'rt');
+						}} />
+					</div>
+				)}
+				{pop === 'rt' && (
+					<div className="pop-anchor r">
+						<TimePop value={trip.retTime} from={hours.from} to={hours.to} after={trip.time} note={T.timeNotePickup} onDone={(hhmm) => { set({ retTime: hhmm }); setRetCut(false); setPop(''); }} />
+					</div>
+				)}
+				{(dErr || tErr || rErr) && <Err>{dErr || tErr || rErr}</Err>}
+			</div>
+		);
+	};
 	const flightBox = (ret: boolean) => {
 		const v = ret ? trip.retFlight : trip.flight;
 		const ok = v.trim() && flightOk(v);
@@ -1009,7 +1056,7 @@ export default function TransferApp() {
 						{golfPrice == null && <button type="button" className="swap" aria-label={T.swap} onClick={() => { set({ from: trip.to, to: trip.from }); setReasons({}); }}><Ic n="ArrowSwapVertical" v="Linear" size={16} /></button>}
 					</div>
 				</div>
-				<div className={`when${trip.round ? ' two-legs' : ''}`}>{dateTime(false)}{trip.round && dateTime(true)}</div>
+				{golfDay ? <div className="when">{golfWhen()}</div> : <div className={`when${trip.round ? ' two-legs' : ''}`}>{dateTime(false)}{trip.round && dateTime(true)}</div>}
 				{quoteFailed && <Err>{T.quoteFail}</Err>}
 				{reasons.tickets && <Err>{reasonText('tickets', reasons.tickets, S)}</Err>}
 				{reasons.type && <Err>{reasonText('type', reasons.type, S)}</Err>}
@@ -1277,7 +1324,9 @@ export default function TransferApp() {
 				<div className="sum-b">
 					<ul className="ilines">
 						<li><Ic n="Calendar" size={14.5} /><span>{trip.date ? <>{whenText}<b className="num">{trip.time}</b>{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">{T.dateNotChosen}</span>}</span></li>
-						{trip.round && <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retDate ? <>{T.ret} {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}</> : <span className="muted">{T.retNotChosen}</span>}</span></li>}
+						{trip.round && (golfDay
+							? <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retTime ? <>{T.ret} <b className="num">{trip.retTime}</b></> : <span className="muted">{T.retNotChosen}</span>}</span></li>
+							: <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retDate ? <>{T.ret} {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}</> : <span className="muted">{T.retNotChosen}</span>}</span></li>)}
 						{step === 3 && <li><Ic n="Profile2User" size={14.5} /><span>{peopleText}</span></li>}
 						<li><Ic n="Car" size={14.5} /><span>{step !== 1 && car ? <><bdi>{car.name}</bdi>{T.carLine('', car.capacity)}</> : <span className="muted">{step === 1 ? T.carNext : T.carNotChosen}</span>}</span></li>
 					</ul>
@@ -1377,7 +1426,7 @@ export default function TransferApp() {
 						{route(true)}
 						<ul className="ilines">
 							<li><Ic n="Calendar" size={14.5} />{trip.date && dayText(trip.date)} · {trip.time}{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
-							{trip.round && trip.retDate && <li><Ic n="ArrowSwapHorizontal" size={14.5} />{T.ret} {dayText(trip.retDate)} · {trip.retTime}</li>}
+							{trip.round && retDateOf && <li><Ic n="ArrowSwapHorizontal" size={14.5} />{golfDay ? <>{T.ret} {trip.retTime}</> : <>{T.ret} {dayText(retDateOf)} · {trip.retTime}</>}</li>}
 							<li><Ic n="Car" size={14.5} /><span><bdi>{car?.name}</bdi> · {peopleText}</span></li>
 						</ul>
 						{total != null && <div className="tot"><span>{T.total}</span><b className="num">{eur(total)}</b></div>}

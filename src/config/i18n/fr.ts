@@ -71,6 +71,7 @@ export const FR: Copy = {
 	eTime: 'Choisissez une heure.',
 	eRetDate: 'Choisissez la date du retour.',
 	eRetTime: 'Choisissez l’heure du retour.',
+	eRetAfter: 'Le retour doit être après la prise en charge.',
 	eFlightFormat: (example) => `Utilisez le format ${example}.`,
 	eFlight: 'Saisissez votre numéro de vol.',
 
@@ -107,6 +108,8 @@ export const FR: Copy = {
 	pin: 'Repère',
 	landingTime: 'Heure d’atterrissage',
 	pickupTime: 'Heure de prise en charge',
+	returnTime: 'Heure de retour',
+	golfDay: 'Votre journée de golf',
 	ret: 'Retour',
 	outbound: 'Aller',
 	date: 'Date',

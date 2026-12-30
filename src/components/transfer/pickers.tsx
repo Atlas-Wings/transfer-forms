@@ -81,11 +81,14 @@ export function DatePop({ value, min, max, note, onPick }: { value: string | nul
 }
 
 /** Hours inside the service hours, then 00 / 15 / 30 / 45. */
-export function TimePop({ value, from, to, note, onDone }: { value: string | null; from: string; to: string; note: ReactNode; onDone: (hhmm: string) => void }) {
+/** `after` (owner, 30 Dec: a golf return): only times after it can be picked; earlier ones show, turned off. */
+export function TimePop({ value, from, to, note, onDone, after }: { value: string | null; from: string; to: string; note: ReactNode; onDone: (hhmm: string) => void; after?: string | null }) {
 	const hours = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')).filter((h) => h >= from.slice(0, 2) && h <= to.slice(0, 2));
-	const [h, setH] = useState(value?.slice(0, 2) ?? (hours.includes('12') ? '12' : hours[0]));
-	const [mm, setMm] = useState(value?.slice(3, 5) ?? '00');
-	const ok = (hh: string, m: string) => `${hh}:${m}` >= from && `${hh}:${m}` <= to;
+	const ok = (hh: string, m: string) => `${hh}:${m}` >= from && `${hh}:${m}` <= to && (!after || `${hh}:${m}` > after);
+	const hourOk = (hh: string) => ['00', '15', '30', '45'].some((m) => ok(hh, m));
+	const firstOk = hours.find(hourOk) ?? hours[0];
+	const [h, setH] = useState(value?.slice(0, 2) ?? (hours.includes('12') && hourOk('12') ? '12' : firstOk));
+	const [mm, setMm] = useState(value?.slice(3, 5) ?? (['00', '15', '30', '45'].find((m) => ok(value?.slice(0, 2) ?? (hours.includes('12') && hourOk('12') ? '12' : firstOk), m)) ?? '00'));
 	const hourRef = useRef<HTMLDivElement>(null);
 	useEffect(() => { hourRef.current?.querySelector('.on')?.scrollIntoView({ block: 'center' }); }, []);
 	return (
@@ -93,7 +96,7 @@ export function TimePop({ value, from, to, note, onDone }: { value: string | nul
 			<div className="tp-cols">
 				<div ref={hourRef} className="tp-h">
 					<small>{T.hour}</small>
-					{hours.map((x) => <button type="button" key={x} className={`tp-c${x === h ? ' on' : ''}`} onClick={() => setH(x)} aria-pressed={x === h}>{x}</button>)}
+					{hours.map((x) => <button type="button" key={x} disabled={!hourOk(x)} className={`tp-c${x === h ? ' on' : ''}`} onClick={() => { setH(x); if (!ok(x, mm)) { const m = ['00', '15', '30', '45'].find((y) => ok(x, y)); if (m) setMm(m); } }} aria-pressed={x === h}>{x}</button>)}
 				</div>
 				<div>
 					<small>{T.minutes}</small>

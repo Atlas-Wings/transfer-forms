@@ -81,6 +81,7 @@ export const AR: Copy = {
 	eTime: 'اختر وقتًا.',
 	eRetDate: 'اختر تاريخ العودة.',
 	eRetTime: 'اختر وقت العودة.',
+	eRetAfter: 'يجب أن تكون العودة بعد وقت الاستلام.',
 	eFlightFormat: (example) => `استخدم الصيغة ${example}.`,
 	eFlight: 'أدخل رقم رحلتك الجوية.',
 
@@ -117,6 +118,8 @@ export const AR: Copy = {
 	pin: 'علامة',
 	landingTime: 'وقت الهبوط',
 	pickupTime: 'وقت الاستلام',
+	returnTime: 'وقت العودة',
+	golfDay: 'يوم الغولف',
 	ret: 'العودة',
 	outbound: 'الذهاب',
 	date: 'التاريخ',
