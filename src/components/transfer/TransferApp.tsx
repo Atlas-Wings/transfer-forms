@@ -312,9 +312,17 @@ export default function TransferApp() {
 	}, []);
 	const arrival = useRef<Arrival>({ brand: null, channel: {} });
 	const [load, setLoad] = useState<{ status: 'loading' } | Awaited<ReturnType<typeof getSettings>>>({ status: 'loading' });
+	const holdLive = useRef(false); // the client's hold is active (set where the hold is read, below)
 	// Owner, 30 Dec (design/form-off): the next call the client starts that is refused (410) shows the "off" page.
 	useEffect(() => {
-		onFormOff((off) => { if (off.appearance) applyLook({ ...parseLook(off.appearance), ...devLook() }, arrival.current.brand ?? null); setLoad({ status: 'off', off }); });
+		// Owner, 30 Dec: while the client's hold is active, a refused side call (quote refresh, promo check) keeps the last
+		// data: they can finish (the server still takes their request). A refused new hold or request switches the page;
+		// so does any refused call once the hold has ended.
+		onFormOff((off, from) => {
+			if (from === 'side' && holdLive.current) return;
+			if (off.appearance) applyLook({ ...parseLook(off.appearance), ...devLook() }, arrival.current.brand ?? null);
+			setLoad({ status: 'off', off });
+		});
 		return () => onFormOff(null);
 	}, []);
 	const s = load.status === 'ok' ? load.settings : null;
@@ -366,8 +374,9 @@ export default function TransferApp() {
 	useEffect(() => { if (import.meta.env.DEV && new URLSearchParams(location.search).has('mock_loading')) setHoldLoad(true); }, []);
 	// Dev only: open a state straight from the URL (?mock_ui=step2 | step3 | success | note), for checks and
 	// screenshots, as on the booking form: a trip to a riad in 3 days at 14:30 is filled in first.
+	const devPaidBack = useRef(typeof location !== 'undefined' && new URLSearchParams(location.search).has('paid'));
 	useEffect(() => {
-		if (!import.meta.env.DEV || load.status !== 'ok') return;
+		if (!import.meta.env.DEV || load.status !== 'ok' || devPaidBack.current) return; // back from the payment: its own page
 		const m = (new URLSearchParams(location.search).get('mock_ui') ?? '').split(',').filter(Boolean);
 		if (!m.length) return;
 		const day = new Date(Date.now() + 3 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
@@ -569,8 +578,12 @@ export default function TransferApp() {
 	// pays online: the car, the price, the trip and the promo are held; any change of them makes a new hold.
 	const holdMinutes = rule?.holdMinutes ?? 15;
 	const holdOn = step === 3 && pay && !!car && !!body;
-	const holdBody = useMemo(() => (holdOn && body && car ? { ...body, vehicleClassId: car.vehicleClassId, ...(promo ? { promoCode: promo.code } : {}) } : null), [holdOn, body, car?.vehicleClassId, promo?.code]); // eslint-disable-line react-hooks/exhaustive-deps
+	// Owner, 30 Dec (form off): the hold is for the trip and the car only, never the promo code. The server keeps the
+	// price without the promo and checks the code again with the request, so a code applied while the hold runs needs
+	// no new hold (a new hold is refused once the form is off; the client with an active hold must be able to finish).
+	const holdBody = useMemo(() => (holdOn && body && car ? { ...body, vehicleClassId: car.vehicleClassId } : null), [holdOn, body, car?.vehicleClassId]); // eslint-disable-line react-hooks/exhaustive-deps
 	const hold = useHold({ on: holdOn, brandId: arrival.current.brand ?? '', body: holdBody, minutes: holdMinutes });
+	holdLive.current = hold.state.s === 'active';
 	// The hold line: a rose box above the receipt (desktop and the "View details" sheet), above the Pay bar (phone).
 	const holdLine = (up: boolean, className = '') => step === 3 && pay && <HoldBar state={hold.state} left={hold.left} minutes={holdMinutes} onAgain={hold.again} className={className} up={up} />;
 	// Pay waits for an active hold ("Send request" has no hold).
@@ -603,7 +616,7 @@ export default function TransferApp() {
 	const fromPrice = fitting.length ? Math.min(...fitting.map((v) => v.price.total - v.price.extras)) : null;
 	// Batch 17: check the code (Apply), and again (debounced) when the trip, the car or the email changes.
 	// Final API: {code, kind, total (before the promo), email?}.
-	const promoBody = (code: string): PromoCheck => ({ code, kind: 'transfer', total: car ? car.price.total : fromPrice ?? 0, ...(step === 3 && EMAIL.test(who.email.trim()) ? { email: who.email.trim() } : {}) });
+	const promoBody = (code: string): PromoCheck => ({ code, kind: 'transfer', total: car ? car.price.total : fromPrice ?? 0, ...(step === 3 && EMAIL.test(who.email.trim()) ? { email: who.email.trim() } : {}), ...(hold.token ? { holdToken: hold.token } : {}) });
 	const applyPromo = async (code: string): Promise<PromoError | null> => {
 		const r = await checkPromo(arrival.current.brand, promoBody(code));
 		if (r.ok) { setPromo(r.promo); setPromoErr(null); return null; }
