@@ -12,7 +12,7 @@ import { afterPromo, promoOff, PromoBox } from './Promo';
 import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, Flag, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
 import { RouteMap } from './RouteMap';
-import { LegalLine } from './Legal';
+import { FooterLegal, LegalLine } from './Legal';
 import { HoldBar } from './HoldBar';
 import { useHold } from './useHold';
 import { PayOnPage, minor, type CardPay, type PayInfo, type PayMethod, type Wallet } from './PayOnPage';
@@ -360,6 +360,19 @@ export default function TransferApp() {
 	// Dev only: ?mock_loading=1 keeps the loading screen (to look at it).
 	const [holdLoad, setHoldLoad] = useState(false);
 	useEffect(() => { if (import.meta.env.DEV && new URLSearchParams(location.search).has('mock_loading')) setHoldLoad(true); }, []);
+	// Dev only: open a state straight from the URL (?mock_ui=step2 | step3 | success | note), for checks and
+	// screenshots, as on the booking form: a trip to a riad in 3 days at 14:30 is filled in first.
+	useEffect(() => {
+		if (!import.meta.env.DEV || load.status !== 'ok') return;
+		const m = (new URLSearchParams(location.search).get('mock_ui') ?? '').split(',').filter(Boolean);
+		if (!m.length) return;
+		const day = new Date(Date.now() + 3 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
+		setTrip((t) => ({ ...t, to: t.to ?? { kind: 'address', label: 'Riad Dar Sara', sub: 'Derb Sidi Bouloukat, Medina', lat: 31.6258, lng: -7.9891 }, from: t.from ?? { kind: 'address', label: 'Riad Dar Sara', sub: 'Derb Sidi Bouloukat, Medina', lat: 31.6258, lng: -7.9891 }, date: day, time: '14:30', flight: 'AT 811' }));
+		if (m.includes('step2')) setStep(2);
+		if (m.includes('step3')) setStep(3);
+		if (m.includes('note')) setWho((w) => ({ ...w, note: 'We are staying at Riad Dar Sara. One of us is vegetarian, and we may be 10 minutes late.' }));
+		if (m.includes('success')) { setSent({ reference: 'AW-7K3Q9', returnReference: null, payment: null }); setStep('done'); }
+	}, [load.status]); // eslint-disable-line react-hooks/exhaustive-deps
 	// Owner, 26 Dec: the interface language. English on the server; right after mount: ?lang=, else this visit's
 	// choice, else the browser's language when we have it, else English.
 	const [uiLang, setUiLangState] = useState<UiLang>('en');
@@ -724,6 +737,9 @@ export default function TransferApp() {
 		return false;
 	}
 
+	// Owner, 30 Dec: the page footer, as the booking form's: © year · provider, then every published legal page (each
+	// opens in the modal over the form). On every screen, also the final page and the "form is off" page.
+	const Foot = () => <footer className="tf-foot muted">{T.footer(new Date().getFullYear(), provider?.name ?? (s?.brand.name ?? 'Atlas Wings'))}<FooterLegal brandId={arrival.current.brand} /></footer>;
 	// ---------------- screens ----------------
 	const brand = s?.brand.name ?? 'Atlas Wings';
 	// Owner, 26 Dec: while the form loads, only a small spinner in the accent, in the middle of the page (no header or
@@ -751,6 +767,7 @@ export default function TransferApp() {
 						{load.status === 'error' ? <button type="button" className="btn-main" onClick={() => location.reload()}>{T.tryAgain}</button> : waLink && <a className="btn-main" href={waLink} target="_blank" rel="noreferrer"><Ic n="Whatsapp" size={16} />{T.writeWa}</a>}
 					</main>
 				)}
+				<Foot />
 			</div>
 		);
 	}
@@ -1200,6 +1217,7 @@ export default function TransferApp() {
 					<div className="ref"><small>{T.yourRef}</small><b className="mono">{back.ref}</b></div>
 					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookTransfer}</button>
 				</main>
+				<Foot />
 			</div>
 		);
 	}
@@ -1218,6 +1236,7 @@ export default function TransferApp() {
 						<div className="ref"><small>{T.yourRef}</small><b className="mono">{sent.reference}</b></div>
 						{paid === 'failed' && <button type="button" className="btn-main" onClick={() => { setBack(null); setSent(null); setStep(savedPay ? 3 : 1); try { sessionStorage.removeItem(PAY_KEY); sessionStorage.removeItem(DONE_KEY); } catch { /* ignore */ } }}><Ic n="ArrowLeft" v="Linear" size={16} />{T.tryAgain}</button>}
 					</main>
+					<Foot />
 				</div>
 			);
 		}
@@ -1248,6 +1267,7 @@ export default function TransferApp() {
 					</div>
 					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookAnother}</button>
 				</main>
+				<Foot />
 			</div>
 		);
 	}
@@ -1289,6 +1309,7 @@ export default function TransferApp() {
 				</>
 			)}
 			{pop && <div className="pop-bd" onClick={() => setPop('')} />}
+			<Foot />
 		</div>
 	);
 }

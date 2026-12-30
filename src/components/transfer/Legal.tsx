@@ -1,9 +1,9 @@
 // Owner, 26 Dec: the agreement line under the Pay / Send button. "Terms and Conditions" and "Privacy Policy" open the
 // brand's Legal pages (lib/legal.ts) in a modal over the form, so the trip stays as it is. A page that is missing or
 // off: its name stays, without a link.
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { cleanLegalHtml, getLegalList, getLegalPage, pickLegal, type LegalRef } from '../../lib/legal';
+import { calmTitle, cleanLegalHtml, footerPages, getLegalList, getLegalPage, pickLegal, type LegalRef } from '../../lib/legal';
 import { Ic } from './Icon';
 import { T } from '../../config/copy';
 
@@ -17,6 +17,23 @@ export function LegalLine({ brandName, brandId, paying }: { brandName: string; b
 			{T.agreePre(paying)}{link(pages?.terms, T.terms)}{T.agreeMid}{link(pages?.privacy, T.privacy)}{T.agreePost(brandName)}
 			{open && <LegalModal page={open} brandId={brandId} onClose={() => setOpen(null)} />}
 		</small>
+	);
+}
+
+/** Owner, 30 Dec: the page footer's legal links, as the booking form's: every published page of the brand (nothing
+ *  hard-coded): Terms, Privacy, Cancellation, Legal Notice by their short names, then the others by their own title (never
+ *  in capitals). No list (empty or failed): nothing, so the footer is the © line alone. */
+export function FooterLegal({ brandId }: { brandId: string | null }) {
+	const [pages, setPages] = useState<ReturnType<typeof footerPages>>([]);
+	const [open, setOpen] = useState<LegalRef | null>(null);
+	useEffect(() => { let live = true; void getLegalList(brandId).then((l) => { if (live) setPages(footerPages(l)); }); return () => { live = false; }; }, [brandId]);
+	return (
+		<>
+			{pages.map(({ ref, kind }) => (
+				<Fragment key={ref.slug}> <span aria-hidden>·</span> <span className="foot-l"><button type="button" className="legal-l" onClick={() => setOpen(ref)}>{kind ? T.legalNames[kind] : calmTitle(ref.title)}</button></span></Fragment>
+			))}
+			{open && <LegalModal page={open} brandId={brandId} onClose={() => setOpen(null)} />}
+		</>
 	);
 }
 

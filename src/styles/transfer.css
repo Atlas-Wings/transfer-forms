@@ -859,3 +859,60 @@ html[lang="ar"] { --font-ar: 'Cairo Variable'; }
 .btn-wa { display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 calc(22 * var(--u)); border-radius: calc(11 * var(--u) * var(--rk)); background: #25d366; color: #fff; font-weight: 700; font-size: calc(14.5 * var(--u)); text-decoration: none; box-shadow: 0 calc(4 * var(--u)) calc(12 * var(--u)) calc(-4 * var(--u)) rgb(37 211 102 / .5); }
 .btn-wa:hover { background: #1fbe5b; } .btn-wa:focus-visible { outline: calc(2 * var(--u)) solid #1fbe5b; outline-offset: calc(2 * var(--u)); }
 @media (max-width: 767px) { .form-off { margin-top: calc(48 * var(--u)); } .form-off h1 { font-size: calc(21 * var(--u)); } .btn-wa { width: 100%; } }
+/* Owner, 30 Dec: the page footer, as the booking form's (© · provider, then every published legal page). On a phone it
+   wraps between pages (never inside a name) and stays clear of the bottom bar. */
+.tf-foot { max-width: calc(1080 * var(--u)); margin: 0 auto; padding: calc(7 * var(--u)) calc(21.5 * var(--u)) calc(29 * var(--u)); text-align: center; font-size: calc(11 * var(--u)); color: var(--muted); }
+.tf-foot .legal-l { color: inherit; } .tf-foot .foot-l { white-space: nowrap; }
+@media (max-width: 767px) { .tf:has(.pbar) .tf-foot { padding-bottom: calc(99 * var(--u)); } .tf:has(.pbar .hold) .tf-foot { padding-bottom: calc(150 * var(--u)); } }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Owner, 30 Dec: "the same look as the booking form": the booking form's own rules, copied as they are
+   (booking-forms/src/styles/booking.css). The booking form is the reference; keep these in step with it.
+   --------------------------------------------------------------------------------------------------------------- */
+.b-logo { flex: none; display: inline-grid; place-items: center; border-radius: calc(9 * var(--u) * var(--rk)); color: #fff; font-weight: 800; letter-spacing: .02em; overflow: hidden; }
+.b-logo.has-img { background: transparent; } .b-logo img { width: 100%; height: 100%; object-fit: cover; }
+.sec-b { padding: calc(29 * var(--u)) 0 0; scroll-margin-top: calc(75.5 * var(--u)); min-width: 0; }
+.sec-b h2 { margin: 0 0 calc(14.5 * var(--u)); font-size: calc(20 * var(--u)); font-weight: 700; color: var(--ink); letter-spacing: -.015em; display: flex; align-items: center; gap: calc(9 * var(--u)); }
+.sec-b .sub { margin: calc(-9 * var(--u)) 0 calc(16 * var(--u)); font-size: calc(12.5 * var(--u)); color: var(--muted); }
+.sec-b.end { display: flex; flex-direction: column; gap: calc(11 * var(--u)); padding-top: calc(32.5 * var(--u)); margin-top: calc(29 * var(--u)); border-top: 1px solid var(--line); }
+.tot { display: flex; justify-content: space-between; align-items: baseline; gap: calc(11 * var(--u)); font-size: calc(15.5 * var(--u)); font-weight: 700; color: var(--ink); } .tot b { font-size: calc(18 * var(--u)); }
+.tot.big { font-size: calc(20 * var(--u)); } .tot.big b { font-size: calc(23.5 * var(--u)); }
+.tot-n { font-size: calc(11 * var(--u)); color: var(--muted); }
+.btn-ghost2 { display: inline-flex; align-items: center; gap: calc(7 * var(--u)); height: calc(43 * var(--u)); padding: 0 calc(18 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-btn); background: #fff; color: var(--ink); font-weight: 600; cursor: pointer; text-decoration: none; }
+.done { max-width: calc(504 * var(--u)); margin: 0 auto; padding: calc(43 * var(--u)) 0 calc(36 * var(--u)); display: flex; flex-direction: column; align-items: center; text-align: center; gap: calc(12.5 * var(--u)); }
+.d-ic { color: var(--good); } .done h1 { margin: 0; font-size: calc(27 * var(--u)); font-weight: 700; color: var(--ink); letter-spacing: -.02em; } .done > p { margin: 0; font-size: calc(14.5 * var(--u)); color: var(--text); max-width: calc(396 * var(--u)); overflow-wrap: anywhere; }
+.ref { display: flex; align-items: center; gap: calc(11 * var(--u)); margin: calc(7 * var(--u)) 0; padding: calc(11 * var(--u)) calc(12.5 * var(--u)) calc(11 * var(--u)) calc(16 * var(--u)); border: 1.5px dashed var(--brand-line); border-radius: calc(12.5 * var(--u) * var(--rk)); background: var(--brand-soft); }
+.ref small { font-size: calc(11 * var(--u)); color: var(--muted); } .ref b { font-size: calc(20 * var(--u)); letter-spacing: .08em; color: var(--ink); }
+.copy { display: inline-flex; align-items: center; gap: calc(5.5 * var(--u)); height: calc(32.5 * var(--u)); padding: 0 calc(11 * var(--u)); border: 1px solid var(--line); border-radius: calc(9 * var(--u) * var(--rk)); background: #fff; font-size: calc(12.5 * var(--u)); font-weight: 600; cursor: pointer; color: var(--ink); }
+.d-card { width: 100%; text-align: left; padding: calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); display: flex; flex-direction: column; gap: calc(11 * var(--u)); }
+.d-card .tot { padding-top: calc(11 * var(--u)); border-top: 1px solid var(--line); } .d-card .two { gap: calc(7 * var(--u)); } .d-pn { font-size: calc(13.5 * var(--u)); color: var(--ink); }
+.d-next { width: 100%; text-align: left; padding: calc(14.5 * var(--u)) calc(16 * var(--u)); border-radius: var(--r-card); background: var(--line-2); font-size: calc(12.5 * var(--u)); } .d-next b { color: var(--ink); } .d-next ol { margin: calc(7 * var(--u)) 0 0; padding-left: calc(18 * var(--u)); list-style: decimal; display: flex; flex-direction: column; gap: calc(3.5 * var(--u)); }
+.d-ic.off { color: var(--muted); }
+.tot-n.paid { display: flex; align-items: center; gap: calc(5.5 * var(--u)); color: var(--good); font-weight: 600; }
+.adds { display: flex; flex-direction: column; }
+.add { display: flex; align-items: center; gap: calc(14.5 * var(--u)); padding: calc(12.5 * var(--u)) 0; cursor: pointer; }
+.add + .add { border-top: 1px dashed var(--line); }
+.add b { font-size: calc(14.5 * var(--u)); color: var(--ink); font-weight: 600; display: block; } .add small { font-size: calc(11.5 * var(--u)); color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: calc(3.5 * var(--u)) calc(9 * var(--u)); }
+/* Owner, 22 Dec: the add-on's perk type icon, as in the back office (Iconsax Bulk in a soft tile). */
+.add-i { flex: none; width: calc(32.5 * var(--u)); height: calc(32.5 * var(--u)); display: grid; place-items: center; border-radius: calc(9 * var(--u) * var(--rk)); background: var(--line-2); color: var(--muted); }
+.add.on .add-i { background: var(--brand-soft); color: var(--brand); }
+.add-p { font-size: calc(14.5 * var(--u)); font-weight: 600; color: var(--ink); flex: none; } .add:not(.on) .add-p { color: var(--muted); font-weight: 500; }
+/* The switch: the back office's switch (backoffice-frontend/components/ui/switch.tsx) in plain CSS. Track 36 x 18,
+   knob 14 x 14 sitting calc(2 * var(--u)) inside on every side, knob corner = track corner - calc(2 * var(--u)) (same squircle). */
+.sw { --sw-r: calc(5.5 * var(--u)); --sw-i: calc(2 * var(--u)); position: relative; flex: none; width: calc(32.5 * var(--u)); height: calc(16 * var(--u)); border-radius: var(--sw-r);
+	background: oklch(0.922 0 0); box-shadow: 0 0 0 1px oklch(0.87 0 0); transition: background-color 150ms ease-out, box-shadow 150ms ease-out; }
+.sw > span { position: absolute; top: var(--sw-i); left: var(--sw-i); width: calc(12.5 * var(--u)); height: calc(12.5 * var(--u)); border-radius: calc(var(--sw-r) - var(--sw-i));
+	background: #fff; box-shadow: 0 0 1px .5px oklch(0 0 0 / .12), 0 1px calc(2 * var(--u)) oklch(0 0 0 / .08); transition: left 150ms ease-out, background-color 150ms ease-out; }
+@supports (corner-shape: squircle) { .sw { --sw-r: calc(9 * var(--u)); corner-shape: squircle; } .sw > span { corner-shape: squircle; } }
+.sw.on { background: var(--brand); box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand) 85%, black); } .sw.on > span { left: calc(18 * var(--u)); }
+.add input:focus-visible + .sw { box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand) 85%, black), 0 0 0 calc(2.5 * var(--u)) var(--bg), 0 0 0 calc(4.5 * var(--u)) var(--brand); }
+.add input:disabled + .sw { opacity: .5; cursor: not-allowed; } .add.req { cursor: not-allowed; }
+.req-n { display: inline-flex; align-items: center; gap: calc(3.5 * var(--u)); padding: 1px calc(7 * var(--u)); border-radius: calc(899 * var(--u) * var(--rk)); background: var(--brand-soft); border: 1px solid var(--brand-line); color: var(--brand-d); font-size: calc(11 * var(--u)); font-weight: 600; }
+.stepnav { display: flex; justify-content: space-between; align-items: center; gap: calc(11 * var(--u)); padding-top: calc(25 * var(--u)); margin-top: calc(7 * var(--u)); }
+.stepnav .btn-main { min-width: calc(234 * var(--u)); }
+.tot s { margin-right: calc(7 * var(--u)); font-size: .7em; font-weight: 500; color: var(--muted); }
+.add.sfy { cursor: default; } .add.sfy .cnt.sm { flex: none; } .add.sfy .add-p { min-width: calc(52 * var(--u)); text-align: right; }
+.add.sfy:not(.on) .add-i { color: var(--muted); }
+.done .ref { flex-wrap: nowrap; justify-content: flex-start; }
+.tf .done small { display: inline; } .tf .done .tot-n { display: block; }
+@media (max-width: 767px) { .desk-only { display: none !important; } }
