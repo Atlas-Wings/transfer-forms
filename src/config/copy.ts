@@ -65,8 +65,6 @@ export const EN = {
 	bagsSub: 'Suitcases',
 	golfBags: 'Golf bags',
 	golfBagsSub: 'Full size',
-	/** Owner, 30 Dec: one count, passengers (no adults/children, no ages). */
-	peopleN: (n: number) => `${n} ${s(n, 'passenger', 'passengers')}`,
 	bagsN: (n: number) => `${n} ${s(n, 'bag', 'bags')}`,
 	group: (passengers: number, bags: number) => `${passengers} ${s(passengers, 'passenger', 'passengers')}${bags ? ` · ${bags} ${s(bags, 'bag', 'bags')}` : ''}`,
 
@@ -151,13 +149,14 @@ export const EN = {
 	// Owner, 26 Dec: the receipt's people block; the optional step-2 section; a chosen car too small for the added bags.
 	passengers: 'Passengers',
 	tripDetails: 'Trip details',
-	carTooSmallPick: (car: string) => `The ${car} is too small for your bags now. Choose another car.`,
 	oneFixedPrice: 'one fixed price',
 	km: (n: number) => `${n} km`,
 	carAria: 'Car',
 	bestForYou: 'Best for you',
 	upTo: (n: number) => `Up to ${n}`,
-	tooSmallFor: (what: string) => `Too small for ${what}`,
+	/** Owner, 30 Dec: no car fits the group (the too small ones are hidden). */
+	noCarT: (group: string) => `No car for ${group}`,
+	noCarP: 'Change the number of passengers or bags.',
 	fixedThereBack2: 'fixed price, there and back',
 	bothWays: 'both ways',
 	wholeCar: 'whole car, fixed price',

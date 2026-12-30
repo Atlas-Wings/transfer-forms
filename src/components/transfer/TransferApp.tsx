@@ -518,11 +518,11 @@ export default function TransferApp() {
 	const fitting = q?.vehicles.filter((v) => v.fits) ?? [];
 	// "Best for you" = the smallest car that fits (then the cheapest).
 	const best = [...fitting].sort((a, b) => a.capacity - b.capacity || a.price.total - b.price.total)[0] ?? null;
-	// The chosen car stays chosen: when added bags no longer fit it, it is flagged and the visitor picks another one
-	// (owner, 26 Dec: never switched silently). The best car is only picked when none is chosen yet.
+	// Owner, 30 Dec: a car too small for the passengers or the bags is hidden. A chosen car that no longer fits is
+	// cleared and the preselect rule applies again (the best car that fits); one that fits again comes back.
 	const carPick = q?.vehicles.find((v) => v.vehicleClassId === carId) ?? null;
 	const car = carPick?.fits ? carPick : null;
-	useEffect(() => { if (q && !carPick && best) setCarId(best.vehicleClassId); }, [q, carPick, best]);
+	useEffect(() => { if (q && (!carPick || !carPick.fits)) { const next = best?.vehicleClassId ?? null; if (next !== carId) setCarId(next); } }, [q, carPick, best, carId]);
 	// ---- batch 11: pay now (Stripe) when the rule allows it; else "Send request" as before ----
 	const rule = s?.payment ?? null;
 	const ruleDeposit = (t: number) => (!rule || rule.depositType === 'none' ? null : rule.depositType === 'fixed' ? Math.min(t, rule.depositValue ?? 0) : Math.round(t * (rule.depositValue ?? 0)) / 100);
@@ -931,26 +931,29 @@ export default function TransferApp() {
 		<>
 			<div className="h2r"><div className="h2-row">{backBtn(1)}<h2>{T.chooseCar}</h2></div><span className="muted">{T.forGroup(people, bagsAll)}{golfPrice != null ? ` · ${T.oneFixedPrice}` : ` · ${T.km(legKm ?? 0)}`}</span></div>
 			<div className="cars" role="radiogroup" aria-label={T.carAria}>
-				{[...q.vehicles].sort((x, y) => Number(!x.fits) - Number(!y.fits)).map((v) => {
-					const on = v.vehicleClassId === carId, small = !v.fits;
+				{fitting.map((v) => {
+					const on = v.vehicleClassId === carId;
 					const vc = S.vehicleClasses.find((c) => c.id === v.vehicleClassId);
-					const why = v.tooSmall === 'bags' ? T.bagsN(bagsAll) : T.peopleN(people);
 					return (
-						<label key={v.vehicleClassId} className={`carc${on ? ' on' : ''}${small ? ' dis' : ''}`}>
-							<input type="radio" name="car" className="sr-only" checked={on} disabled={small} onChange={() => setCarId(v.vehicleClassId)} />
+						<label key={v.vehicleClassId} className={`carc${on ? ' on' : ''}`}>
+							<input type="radio" name="car" className="sr-only" checked={on} onChange={() => setCarId(v.vehicleClassId)} />
 							<span className="car-ph"><CarArt v={v} />{best?.vehicleClassId === v.vehicleClassId && <span className="car-tag good">{T.bestForYou}</span>}</span>
 							<span className="car-b">
 								<span className="car-t"><b>{v.name}</b>{vc?.description && <small className="muted">{vc.description}</small>}</span>
 								<span className="car-cap"><span><Ic n="Profile2User" size={13.5} />{T.upTo(v.capacity)}</span>{v.maxBags != null && <span><Ic n="Bag2" size={13.5} />{T.bagsN(v.maxBags)}</span>}</span>
-								{small ? <span className="car-no"><Ic n="InfoCircle" size={12.5} />{T.tooSmallFor(why)}</span>
-									: <span className="car-p"><b className="num">{promo && <s>{eur(v.price.total - v.price.extras)}</s>}{eur(afterPromo(v.price.total - v.price.extras, promo))}</b><small className="muted">{golfPrice != null ? T.fixedThereBack2 : trip.round ? T.bothWays : T.wholeCar}</small></span>}
+								<span className="car-p"><b className="num">{promo && <s>{eur(v.price.total - v.price.extras)}</s>}{eur(afterPromo(v.price.total - v.price.extras, promo))}</b><small className="muted">{golfPrice != null ? T.fixedThereBack2 : trip.round ? T.bothWays : T.wholeCar}</small></span>
 							</span>
 							<span className={`radio${on ? ' on' : ''}`} />
 						</label>
 					);
 				})}
 			</div>
-			{carPick && !carPick.fits && <Err>{T.carTooSmallPick(carPick.name)}</Err>}
+			{!fitting.length && (
+				<p className="zone-out no-car" role="status">
+					<Ic n="Danger" size={14.5} />
+					<span><b>{T.noCarT(T.group(people, bagsAll))}</b> {T.noCarP}{waLink && <> {T.askOnPre} <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a>{T.askOnPost}</>}</span>
+				</p>
+			)}
 			{/* Owner, 26 Dec: the optional trip details: bags (golf bags for golf) and the flight number (airport). */}
 			{/* Pilot, 26 Dec: rows and title exactly as the Extras below (dashed lines, stepper at the right edge). */}
 			<section className="card extras trip-opt" aria-labelledby="tf-opt-h">

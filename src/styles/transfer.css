@@ -152,7 +152,7 @@ button { font: inherit; color: inherit; }
 .cars { display: flex; flex-direction: column; gap: calc(11 * var(--u)); }
 .carc { display: flex; align-items: center; gap: calc(16 * var(--u)); padding: calc(12.5 * var(--u)) calc(18 * var(--u)) calc(12.5 * var(--u)) calc(12.5 * var(--u)); background: #fff; border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-card); cursor: pointer; }
 .carc.on { border: calc(2 * var(--u)) solid var(--brand); padding: calc(11.5 * var(--u)) calc(17 * var(--u)) calc(11.5 * var(--u)) calc(11.5 * var(--u)); box-shadow: 0 0 0 calc(3.5 * var(--u)) var(--brand-soft), var(--shadow-card); }
-.carc.dis { opacity: .55; box-shadow: none; background: #fbfbfb; cursor: not-allowed; } .carc.dis .car-art { filter: grayscale(1); opacity: .6; }
+
 .car-ph { position: relative; width: calc(171 * var(--u)); height: calc(101 * var(--u)); flex: none; border-radius: calc(11.5 * var(--u) * var(--rk)); display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 20%, #ffffff 0%, var(--line-2) 70%); }
 .car-art { width: calc(142 * var(--u)); }
 .car-tag { position: absolute; left: calc(7 * var(--u)); top: calc(7 * var(--u)); padding: calc(2.5 * var(--u)) calc(7 * var(--u)); border-radius: calc(6.5 * var(--u) * var(--rk)); font-size: calc(10 * var(--u)); font-weight: 700; background: var(--ink); color: #fff; } .car-tag.good { background: var(--good); }
@@ -160,7 +160,6 @@ button { font: inherit; color: inherit; }
 .car-t { display: flex; flex-direction: column; } .car-t b { font-size: calc(16 * var(--u)); color: var(--ink); } .car-t small { font-size: calc(11.5 * var(--u)); }
 .car-cap { grid-column: 1; display: flex; flex-wrap: wrap; gap: calc(5.5 * var(--u)) calc(12.5 * var(--u)); font-size: calc(11.5 * var(--u)); color: var(--text); } .car-cap span { display: inline-flex; align-items: center; gap: calc(4.5 * var(--u)); } .car-cap svg { color: var(--muted); }
 .car-p { grid-column: 2; grid-row: 1 / span 2; text-align: right; display: flex; flex-direction: column; align-items: flex-end; } .car-p b { font-size: calc(23.5 * var(--u)); color: var(--ink); letter-spacing: -.02em; } .car-p small { font-size: calc(11 * var(--u)); }
-.car-no { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: calc(5.5 * var(--u)); max-width: calc(180 * var(--u)); font-size: calc(11.5 * var(--u)); font-weight: 600; color: var(--muted); }
 .radio { width: calc(20 * var(--u)); height: calc(20 * var(--u)); flex: none; border-radius: 50%; border: calc(2 * var(--u)) solid #c8c8cc; } .radio.on { border: calc(6.5 * var(--u)) solid var(--brand); }
 .extras { padding: calc(7 * var(--u)) calc(20 * var(--u)); } .h3r { display: flex; align-items: baseline; gap: calc(9 * var(--u)); padding: calc(11 * var(--u)) 0 calc(5.5 * var(--u)); } .h3r h3 { margin: 0; font-size: calc(15.5 * var(--u)); color: var(--ink); }
 .ex { display: flex; align-items: center; gap: calc(14.5 * var(--u)); padding: calc(12.5 * var(--u)) 0; border-top: 1px solid var(--line); } .ex b { font-size: calc(13 * var(--u)); color: var(--ink); } .ex small { font-size: calc(11 * var(--u)); }
@@ -268,7 +267,7 @@ button { font: inherit; color: inherit; }
 .aw-pin span { display: block; width: calc(20 * var(--u)); height: calc(20 * var(--u)); border-radius: 50%; border: calc(3.5 * var(--u)) solid #fff; box-shadow: 0 calc(2 * var(--u)) calc(5.5 * var(--u)) rgba(0,0,0,.3); }
 .map .leaflet-control-attribution { font-size: calc(9 * var(--u)); }
 /* cars: a real photo when the class has one */
-.car-img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(11.5 * var(--u) * var(--rk)); } .carc.dis .car-img { filter: grayscale(1); opacity: .6; }
+.car-img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(11.5 * var(--u) * var(--rk)); }
 .carc:focus-within { outline: calc(2 * var(--u)) solid var(--brand); outline-offset: calc(2 * var(--u)); }
 .sw { border: 0; padding: 0; cursor: pointer; }
 /* details */
@@ -326,7 +325,7 @@ img.flag { flex: none; width: calc(20 * var(--u)); height: calc(13.5 * var(--u))
   .carc { align-items: flex-start; gap: calc(11 * var(--u)); padding: calc(11 * var(--u)); position: relative; } .carc.on { padding: calc(10 * var(--u)); }
   .car-ph { width: calc(93.5 * var(--u)); height: calc(68.5 * var(--u)); border-radius: calc(10 * var(--u) * var(--rk)); } .car-art { width: calc(81 * var(--u)); } .car-tag { left: calc(3.5 * var(--u)); top: calc(3.5 * var(--u)); font-size: calc(9 * var(--u)); padding: calc(2 * var(--u)) calc(5.5 * var(--u)); }
   .car-b { grid-template-columns: 1fr; gap: calc(5.5 * var(--u)); } .car-t { padding-right: calc(25 * var(--u)); } .car-t b { font-size: calc(14.5 * var(--u)); } .car-t small { font-size: calc(11 * var(--u)); }
-  .car-cap { gap: calc(2 * var(--u)) calc(9 * var(--u)); font-size: calc(11 * var(--u)); } .car-p, .car-no { grid-column: 1; grid-row: auto; flex-direction: row; align-items: baseline; gap: calc(5.5 * var(--u)); text-align: left; } .car-p b { font-size: calc(19 * var(--u)); } .car-no { font-size: calc(11 * var(--u)); max-width: none; }
+  .car-cap { gap: calc(2 * var(--u)) calc(9 * var(--u)); font-size: calc(11 * var(--u)); } .car-p { grid-column: 1; grid-row: auto; flex-direction: row; align-items: baseline; gap: calc(5.5 * var(--u)); text-align: left; } .car-p b { font-size: calc(19 * var(--u)); }
   .carc > .radio { position: absolute; right: calc(11 * var(--u)); top: calc(11 * var(--u)); }
   .extras { padding: calc(3.5 * var(--u)) calc(14.5 * var(--u)); } .ex { gap: calc(9 * var(--u)); flex-wrap: wrap; } .ex .two { flex-basis: 100%; } .ex-p { flex: 1; }
   .grid { grid-template-columns: 1fr; }
@@ -471,7 +470,7 @@ html[data-bg=grey] { --page: #f3f4f6; }
 .car-pic { position: relative; height: 100%; aspect-ratio: 3 / 2; max-width: 100%; overflow: hidden; }
 .car-pic::before { content: ""; position: absolute; left: 15.1667%; width: 47.1667%; top: 0; height: 100%; border-radius: 9.894% / 7%; background: var(--car-panel, var(--accent)); } /* owner, 30 Dec: appearance.carPanel, else the accent */
 .car-pic .car-img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
-.carc.dis .car-pic::before { background: var(--line); }
+
 .car-ph:has(.car-pic) { background: none; }
 /* Owner, 25 Dec: only "good" notes (free cancellation) are the fixed green; the step ticks and "Best for you" follow the accent. */
 .st.past i { color: var(--brand); } .st-line.past { background: var(--brand); }
@@ -650,7 +649,7 @@ html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 
 .tf .carc + .carc { border-top: 1px solid var(--line); }
 .tf .carc:hover:not(.dis):not(.on) { background: var(--line-2); }
 .tf .carc.on { background: color-mix(in oklab, var(--brand-soft) 70%, #fff); }
-.tf .carc.dis { background: none; }
+
 .tf .carc:focus-within { outline-offset: calc(-2 * var(--u)); }
 .tf .carc .car-ph { width: calc(210 * var(--u)); height: calc(140 * var(--u)); border-radius: 0; background: none; }
 .tf .carc .car-t b { font-size: calc(17 * var(--u)); }
@@ -846,3 +845,5 @@ html[dir=rtl] :is(.ph1 h1, .sum-n) { unicode-bidi: plaintext; }
 .hold > .hold-info { position: static; }
 .hold > .hold-info .hold-pop { right: 0; left: auto; }
 html[dir=rtl] .hold > .hold-info .hold-pop { right: auto; left: 0; text-align: right; }
+/* Owner, 30 Dec: no car fits the group: one line in the list's place (the too small cars are hidden). */
+.zone-out.no-car { margin: 0 0 calc(14.5 * var(--u)); }
