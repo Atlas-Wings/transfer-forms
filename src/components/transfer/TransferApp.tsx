@@ -196,10 +196,12 @@ function LangButton({ value, onChange }: { value: string; onChange: (code: strin
 	);
 }
 
-function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null, brandId = null, logoUrl = null }: { step: Step | null; phone: boolean; brand: string; brandId?: string | null; logoUrl?: string | null; onGo?: (n: 1 | 2 | 3) => void; provider?: Provider | null; lang?: { value: string; onChange: (c: string) => void }; waLink?: string | null }) {
+function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null, brandId = null, logoUrl = null, onBack }: { step: Step | null; phone: boolean; brand: string; brandId?: string | null; logoUrl?: string | null; onBack?: () => void; onGo?: (n: 1 | 2 | 3) => void; provider?: Provider | null; lang?: { value: string; onChange: (c: string) => void }; waLink?: string | null }) {
 	return (
 		<header className="top">
 			<div className="top-in">
+				{/* Owner, 30 Dec (the booking form's header): on the phone, steps 2–3 start with a back arrow. */}
+				{phone && onBack && <button type="button" className="tb-ic" onClick={onBack} aria-label={T.back}><Ic n="ArrowLeft" v="Linear" size={18} /></button>}
 				<Lockup brand={brand} provider={provider} brandId={brandId} logoUrl={logoUrl} />
 				{!phone && step && <Steps s={step} onGo={onGo} />}
 				<span className="top-r">
@@ -349,6 +351,8 @@ export default function TransferApp() {
 	const startedAt = useRef(new Date().toISOString());
 	// Owner, 26 Dec (as the booking form): the phone's "View details" sheet with the whole receipt.
 	const [sheet, setSheet] = useState(false);
+	// The final page's Copy button, as the booking form's.
+	const [copied, setCopied] = useState(false);
 	useEffect(() => {
 		if (!sheet) return;
 		const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setSheet(false); };
@@ -1243,11 +1247,11 @@ export default function TransferApp() {
 			<div className="tf">
 				<Top brandId={arrival.current.brand} step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
 				<main className="done">
-					{back.ok ? <span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span> : <span className="done-ic off"><Ic n="InfoCircle" size={39.5} /></span>}
+					{back.ok ? <span className="d-ic"><Ic n="TickCircle" v="Bold" size={50.5} /></span> : <span className="d-ic off"><Ic n="InfoCircle" size={50.5} /></span>}
 					<h1>{back.ok ? T.thankYou : T.payCancelled}</h1>
 					<p>{back.ok ? T.paidOther : T.cancelledOther}</p>
 					<div className="ref"><small>{T.yourRef}</small><b className="mono">{back.ref}</b></div>
-					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookTransfer}</button>
+					<button type="button" className="btn-ghost2" onClick={() => { setSent(null); setBack(null); setStep(1); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookTransfer}</button>
 				</main>
 				<Foot />
 			</div>
@@ -1255,6 +1259,9 @@ export default function TransferApp() {
 	}
 	if (step === 'done' && sent) {
 		const first = who.name.trim().split(/\s+/)[0];
+		const copyRef = async () => {
+			try { await navigator.clipboard.writeText(sent.reference); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
+		};
 		const paid = back?.kind === 'paid' ? back.state : null;
 		const savedPay = paid ? paidSaved.current : null;
 		if (paid === 'wait' || paid === 'failed') {
@@ -1262,7 +1269,7 @@ export default function TransferApp() {
 				<div className="tf">
 					<Top brandId={arrival.current.brand} step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
 					<main className="done">
-						{paid === 'wait' ? <span className="spin" aria-hidden /> : <span className="done-ic off"><Ic n="CloseCircle" size={39.5} /></span>}
+						{paid === 'wait' ? <span className="spin big" aria-hidden /> : <span className="d-ic off"><Ic n="CloseCircle" size={50.5} /></span>}
 						<h1>{paid === 'wait' ? T.confirming : T.notCompleted}</h1>
 						<p>{paid === 'wait' ? T.confirmingText : T.notCompletedText}</p>
 						<div className="ref"><small>{T.yourRef}</small><b className="mono">{sent.reference}</b></div>
@@ -1276,9 +1283,9 @@ export default function TransferApp() {
 		const paidAmount = savedPay?.amount ?? amountNow;
 		return (
 			<div className="tf">
-				<Top brandId={arrival.current.brand} step="done" phone={phone} brand={brand} waLink={waLink} provider={provider} />
+				<Top brandId={arrival.current.brand} step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} />
 				<main className="done">
-					<span className="done-ic"><Ic n="TickCircle" v="Bold" size={39.5} /></span>
+					<span className="d-ic"><Ic n="TickCircle" v="Bold" size={50.5} /></span>
 					{/* Owner, 23 Dec: never "Booked" or "confirmed": the team confirms the request. */}
 					<h1>{T.received}</h1>
 					<p>
@@ -1286,18 +1293,24 @@ export default function TransferApp() {
 							? T.thanksPaid(first ?? '', paidAmount != null ? eur(paidAmount) : null)
 							: S.texts.thankYou || T.thanksReq(first ?? '')}
 					</p>
-					<div className="ref"><small>{T.yourRef}</small><b className="mono">{sent.reference}</b>{sent.returnReference && <><small>{T.ret}</small><b className="mono">{sent.returnReference}</b></>}</div>
+					<div className="ref">
+						<small>{T.yourRef}</small><b className="mono">{sent.reference}</b>{sent.returnReference && <><small>{T.ret}</small><b className="mono">{sent.returnReference}</b></>}
+						<button type="button" className="copy" onClick={copyRef} aria-live="polite"><Ic n="Copy" size={14.5} />{copied ? T.copied : T.copy}</button>
+					</div>
+					{/* Owner, 30 Dec: the booking form's final page: the summary card with the total, then "What's next" in a grey box. */}
 					<div className="d-card">
 						<Route big />
 						<ul className="ilines">
 							<li><Ic n="Calendar" size={14.5} />{trip.date && dayText(trip.date)} · {trip.time}{trip.type === 'airport' && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
 							{trip.round && trip.retDate && <li><Ic n="ArrowSwapHorizontal" size={14.5} />{T.ret} {dayText(trip.retDate)} · {trip.retTime}</li>}
 							<li><Ic n="Car" size={14.5} /><bdi>{car?.name}</bdi> · {peopleText}</li>
-							<li><Ic n="Wallet2" size={14.5} />{booked && paidAmount != null ? <>{T.paid(eur(paidAmount))}{total != null && total - paidAmount > 0 ? ` · ${T.onDay(eur(Math.round((total - paidAmount) * 100) / 100))}` : ''}</> : <>{total != null && eur(total)} · {T.nothingPaid}</>}</li>
 						</ul>
-						<div className="d-next"><b>{T.whatNext}</b><ol><li>{T.next1}</li><li>{T.next2}</li><li>{T.next3(atAirport)}</li></ol></div>
+						{total != null && <div className="tot"><span>{T.total}</span><b className="num">{eur(total)}</b></div>}
+						{booked && paidAmount != null ? <small className="tot-n paid"><Ic n="TickCircle" v="Bold" size={12.5} />{T.paid(eur(paidAmount))}</small> : null}
+						<small className="tot-n">{booked && paidAmount != null ? (total != null && total - paidAmount > 0 ? T.onDay(eur(Math.round((total - paidAmount) * 100) / 100)) : '') : T.nothingPaid}</small>
 					</div>
-					<button type="button" className="btn-ghost" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookAnother}</button>
+					<div className="d-next"><b>{T.whatNext}</b><ol><li>{T.next1}</li><li>{T.next2}</li><li>{T.next3(atAirport)}</li></ol></div>
+					<button type="button" className="btn-ghost2" onClick={() => { setSent(null); setBack(null); setStep(1); setCarId(null); setExtras({}); setTried(false); setTried3(false); window.scrollTo({ top: 0 }); }}><Ic n="Add" v="Linear" size={14.5} />{T.bookAnother}</button>
 				</main>
 				<Foot />
 			</div>
@@ -1307,7 +1320,7 @@ export default function TransferApp() {
 	const stepBody = step === 1 ? tripStep : step === 2 ? carStep : detailsStep;
 	return (
 		<div className="tf">
-			<Top brandId={arrival.current.brand} step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (!isUiLang(c)) return; changeLang(c); setWho((w) => ({ ...w, lang: c })); } }} />
+			<Top brandId={arrival.current.brand} step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} onBack={step === 2 || step === 3 ? () => go(step === 3 ? 2 : 1) : undefined} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (!isUiLang(c)) return; changeLang(c); setWho((w) => ({ ...w, lang: c })); } }} />
 			<div className="wrap">
 				<div className="col">
 					{stepBody}

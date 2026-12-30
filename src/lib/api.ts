@@ -11,16 +11,6 @@ export const USE_MOCK = import.meta.env.DEV && import.meta.env.PUBLIC_USE_MOCK =
 const API = (import.meta.env.PUBLIC_BACKOFFICE_API_URL ?? '').replace(/\/$/, '');
 const TIMEOUT_MS = 15000;
 
-/** Owner, 30 Dec (as the booking form's header): the brand's logo, GET /api/public/brands/{brandId}/logo. A 404 (no
- *  logo) fails the image and the lockup shows the initials. Mock: none, unless ?mock_logo=<https URL> (dev only). */
-export function brandLogoUrl(brandId: string | null | undefined): string | null {
-	if (USE_MOCK) {
-		const u = new URLSearchParams(location.search).get('mock_logo');
-		return u && /^https?:\/\//.test(u) ? u : null;
-	}
-	return brandId ? `${API}/api/public/brands/${encodeURIComponent(brandId)}/logo` : null;
-}
-
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
 	const ctrl = new AbortController();
 	const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);

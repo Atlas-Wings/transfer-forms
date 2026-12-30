@@ -922,3 +922,15 @@ html[lang="ar"] { --font-ar: 'Cairo Variable'; }
 .lk .logo.lk-logo.has-img { background: transparent; } .lk .logo.lk-logo.has-img img { opacity: 1; }
 /* The tile is 36 px everywhere, as the booking form's BrandLockup (size 36). */
 .top .lk .logo { width: 36px; height: 36px; }
+.spin.big { width: calc(43 * var(--u)); height: calc(43 * var(--u)); border-width: calc(3.5 * var(--u)); }
+/* The step column keeps its gap between blocks; the booking form's sections set their own space (padding 29), so
+   the gap is taken back before a section, after a step title and before the step buttons. */
+.tf .col { --col-gap: calc(29 * var(--u)); }
+.tf .col > .sec-b:not(.first):not(.end), .tf .col > .sec-b.first + * { margin-top: calc(-1 * var(--col-gap)); }
+.tf .col > .sec-b.end { margin-top: 0; }
+.tf .col > .stepnav { margin-top: calc(7 * var(--u) - var(--col-gap)); }
+.stepnav .btn-main { width: auto; padding: 0 calc(20 * var(--u)); }
+@media (max-width: 767px) { .tf .col { --col-gap: calc(25 * var(--u)); } }
+/* The final page's summary box is the booking form's (a thin line, no shadow); the steps stay without cards. */
+.tf .done .d-card { padding: calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); }
+@media (max-width: 767px) { .tf .done { padding-left: calc(14.5 * var(--u)); padding-right: calc(14.5 * var(--u)); } }
