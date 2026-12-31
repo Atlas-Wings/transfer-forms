@@ -1081,3 +1081,13 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 .f.bad .in, .in.bad { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--bad-soft); }
 .tf .lines { color: var(--ink); }
 .tf .tot b { letter-spacing: normal; }
+
+/* ===== Same identity H — the phone (booking.css, max-width 767px): the end of step 3 (29 above the line, 32.5 to the
+   legal words, gap 9) and the extras rows (gap 11, name 13.5). ===== */
+@media (max-width: 767px) {
+	.tf .col > .sec-b.end { margin-top: calc(4 * var(--u)); padding-top: calc(32.5 * var(--u)); gap: calc(9 * var(--u)); } /* + the column's 25 = 29 */
+	.tf .adds .add { gap: calc(11 * var(--u)); } .tf .adds .add b { font-size: calc(13.5 * var(--u)); }
+}
+/* Focus (booking.css --ring 35 %, a 2.5 ring on fields). */
+.tf { --ring: color-mix(in oklab, var(--brand) 35%, transparent); }
+.in:focus, .in:focus-within, .fld.in-fld:focus-within { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--ring); }
