@@ -1111,3 +1111,10 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 
 /* ===== Same identity, round 2 — 1: "Add a note" 18 under the fields, as the booking form (no extra 16 gap). ===== */
 .tf .card.det { gap: 0; }
+
+/* ===== Same identity, round 2 — 2: the receipt's "Edit" links on step 3 (booking.css .sum-edit, .lines-h, .sum-when). ===== */
+.sum-when { position: relative; }
+.sum-edit { all: unset; display: inline-flex; align-items: center; gap: calc(3.5 * var(--u)); margin-left: auto; flex: none; font-size: calc(11.5 * var(--u)); font-weight: 600; color: var(--brand-d); cursor: pointer; }
+.sum-edit:hover { text-decoration: underline; text-underline-offset: calc(2.5 * var(--u)); } .sum-edit:focus-visible { outline: calc(2 * var(--u)) solid var(--brand); }
+.tf .lines-h { display: flex; justify-content: space-between; align-items: center; font-size: calc(11.5 * var(--u)); } .tf .lines .lines-h b { color: var(--muted); font-weight: 600; font-size: inherit; }
+html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }

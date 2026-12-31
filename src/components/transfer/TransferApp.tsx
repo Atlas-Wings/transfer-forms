@@ -1467,11 +1467,15 @@ export default function TransferApp() {
 						{step === 3 && <li><Ic n="Profile2User" size={14.5} /><span>{peopleText}</span></li>}
 						<li><Ic n="Car" size={14.5} /><span>{step !== 1 && car ? <><bdi>{car.name}</bdi>{T.carLine('', car.capacity)}</> : <span className="muted">{step === 1 ? T.carNext : T.carNotChosen}</span>}</span></li>
 					</ul>
+					{/* Owner, 31 Dec (same identity): "Edit" on step 3, as the booking form's receipt: the trip → step 1. The hold
+					    stays if nothing changes, and is renewed with the new choices if something does (as the booking form). */}
+					{step === 3 && <button type="button" className="sum-edit" onClick={() => { setSheet(false); go(1); }} aria-label={T.editTrip}><Ic n="Edit2" size={12.5} />{T.edit}</button>}
 					</div>
 					{step !== 3 && counters()}
 					{step !== 1 && car ? (
 						<>
 							<div className="lines">
+								{step === 3 && <div className="lines-h"><b>{T.stepCar}</b><button type="button" className="sum-edit" onClick={() => { setSheet(false); go(2); }} aria-label={T.editCar}><Ic n="Edit2" size={12.5} />{T.edit}</button></div>}
 								<div className="ln">{golfPrice != null ? <span>{T.golfTrip}</span> : <span><bdi>{car.name}</bdi> · {T.km(legKm ?? 0)}{trip.round && <small> × 2</small>}</span>}<span className="num">{eur(legsTotal)}</span></div>
 								{zoneSum > 0 && <div className="ln"><span>{zoneLine}{zoneLegs > 1 && <small> × {zoneLegs}</small>}</span><span className="num">{eur(zoneSum)}</span></div>}
 								{extraLines.map((x) => <div key={x.id} className="ln"><span><bdi>{x.name}</bdi>{(extras[x.id] ?? 0) > 1 || x.maxQuantity > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : T.free}</span></div>)}

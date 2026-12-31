@@ -292,6 +292,8 @@ export const FR: Copy = {
 	payApayUse: 'Utilisez le bouton Apple Pay ci-dessous pour payer.',
 	payGpayUse: 'Utilisez le bouton Google Pay ci-dessous pour payer.',
 	edit: 'Modifier',
+	editTrip: 'Modifier le trajet',
+	editCar: 'Changer de véhicule',
 
 	thankYou: 'Merci',
 	payCancelled: 'Paiement annulé',

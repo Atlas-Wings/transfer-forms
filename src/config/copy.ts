@@ -316,6 +316,8 @@ export const EN = {
 	payApayUse: 'Use the Apple Pay button below to pay.',
 	payGpayUse: 'Use the Google Pay button below to pay.',
 	edit: 'Edit',
+	editTrip: 'Change the trip',
+	editCar: 'Change the car',
 
 	// ---- done ----
 	thankYou: 'Thank you',

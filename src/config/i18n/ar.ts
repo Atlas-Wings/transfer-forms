@@ -302,6 +302,8 @@ export const AR: Copy = {
 	payApayUse: 'استخدم زر Apple Pay أدناه للدفع.',
 	payGpayUse: 'استخدم زر Google Pay أدناه للدفع.',
 	edit: 'تعديل',
+	editTrip: 'تعديل الرحلة',
+	editCar: 'تغيير السيارة',
 
 	thankYou: 'شكرًا لك',
 	payCancelled: 'أُلغي الدفع',
