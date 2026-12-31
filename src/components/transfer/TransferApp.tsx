@@ -22,7 +22,7 @@ import { onPagePay } from '../../lib/stripe';
 import { USE_MOCK } from '../../lib/api';
 import { useProvider, type Provider } from '../../lib/provider';
 import { Lockup } from './Lockup';
-import { intlLocale, isUiLang, setUiLang, T, type UiLang } from '../../config/copy';
+import { intlLocale, isUiLang, setUiLang, T, UI_LANGS, type UiLang } from '../../config/copy';
 
 type Step = 1 | 2 | 3 | 'done';
 const TYPES: [TransferType, () => string, IconName][] = [['airport', () => T.typeAirport, 'Airplane'], ['cityToCity', () => T.typeCity, 'Routing2'], ['inCity', () => T.typeInCity, 'Building'], ['golf', () => T.typeGolf, 'Flag']];
@@ -37,13 +37,18 @@ const waLinkOf = (n: string | null | undefined): string | null => { const d = (n
 const eur = (n: number) => new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 /** Owner, 26 Dec: this visit's interface language (sessionStorage). */
 const LANG_KEY = 'aw_ui_lang';
-function startLang(): UiLang {
+/** Owner, 31 Dec (languages, as the booking form): ?lang=, else this visit's choice, else the browser's languages, each
+ *  only when switched on (`on`); else English when on, else the first one on. `on` empty = not known yet: all. */
+function startLang(on: string[] = []): UiLang {
+	const ok = (c: unknown): c is UiLang => isUiLang(c) && (!on.length || on.includes(c));
 	const q = new URLSearchParams(location.search).get('lang');
-	if (isUiLang(q)) return q;
-	try { const v = sessionStorage.getItem(LANG_KEY); if (isUiLang(v)) return v; } catch { /* ignore */ }
-	for (const b of navigator.languages ?? [navigator.language]) { const c = String(b).slice(0, 2).toLowerCase(); if (isUiLang(c)) return c; }
-	return 'en';
+	if (ok(q)) return q;
+	try { const v = sessionStorage.getItem(LANG_KEY); if (ok(v)) return v; } catch { /* ignore */ }
+	for (const b of navigator.languages ?? [navigator.language]) { const c = String(b).slice(0, 2).toLowerCase(); if (ok(c)) return c; }
+	return on.length && !on.includes('en') ? (on.find(isUiLang) ?? 'en') : 'en';
 }
+/** The languages of the menu: those switched on that the form is written in, in the hub's order. */
+const langsOn = (list: string[] | null | undefined): UiLang[] => { const l = (list ?? []).map((c) => String(c).toLowerCase()).filter(isUiLang); return [...new Set(l)]; };
 /** "AT 805": 2 letters/digits + 1..4 digits (contract §d). */
 const FLIGHT = /^[A-Z0-9]{2}\s?\d{1,4}$/;
 /** Distance in km (haversine), for "is this pin at an airport". */
@@ -186,7 +191,7 @@ function Steps({ s, onGo }: { s: Step; onGo?: (n: 1 | 2 | 3) => void }) {
 
 /** Owner, 26 Dec: the globe (no box) + the language code; a small menu of the languages the form is written in. A pick
  *  switches the text at once (and the language we contact the client in). */
-function LangButton({ value, onChange }: { value: string; onChange: (code: string) => void }) {
+function LangButton({ value, options, onChange }: { value: string; options: UiLang[]; onChange: (code: string) => void }) {
 	const [open, setOpen] = useState(false);
 	const wrap = useRef<HTMLSpanElement>(null);
 	useEffect(() => {
@@ -198,6 +203,7 @@ function LangButton({ value, onChange }: { value: string; onChange: (code: strin
 		return () => { document.removeEventListener('mousedown', out); document.removeEventListener('keydown', k); };
 	}, [open]);
 	const name = (c: string) => LANGS.find(([k]) => k === c)?.[1] ?? c.toUpperCase();
+	if (options.length < 2) return null; // one language on: no button (as the booking form)
 	return (
 		<span className="lang" ref={wrap}>
 			<button type="button" className="lang-b" aria-haspopup="menu" aria-expanded={open} aria-label={T.language(name(value))} onClick={() => setOpen((o) => !o)}>
@@ -205,7 +211,7 @@ function LangButton({ value, onChange }: { value: string; onChange: (code: strin
 			</button>
 			{open && (
 				<div className="lang-m" role="menu">
-					{LANGS.filter(([c]) => isUiLang(c)).map(([c, t]) => (
+					{options.map((c) => [c, LANGS.find(([k]) => k === c)?.[1] ?? c.toUpperCase()] as const).map(([c, t]) => (
 						<button type="button" key={c} role="menuitemradio" aria-checked={c === value} className={`lang-o${c === value ? ' on' : ''}`} onClick={() => { onChange(c); setOpen(false); }}>
 							<span className="lang-l">{LANG_FLAG[c] && <Flag iso={LANG_FLAG[c]} />}<span className="lang-t">{t}</span></span>{c === value && <Ic n="TickCircle" size={14} v="Bold" />}
 						</button>
@@ -216,7 +222,7 @@ function LangButton({ value, onChange }: { value: string; onChange: (code: strin
 	);
 }
 
-function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null, brandId = null, logoUrl = null, onBack }: { step: Step | null; phone: boolean; brand: string; brandId?: string | null; logoUrl?: string | null; onBack?: () => void; onGo?: (n: 1 | 2 | 3) => void; provider?: Provider | null; lang?: { value: string; onChange: (c: string) => void }; waLink?: string | null }) {
+function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null, brandId = null, logoUrl = null, onBack }: { step: Step | null; phone: boolean; brand: string; brandId?: string | null; logoUrl?: string | null; onBack?: () => void; onGo?: (n: 1 | 2 | 3) => void; provider?: Provider | null; lang?: { value: string; options: UiLang[]; onChange: (c: string) => void }; waLink?: string | null }) {
 	return (
 		<header className="top">
 			<div className="top-in">
@@ -227,7 +233,7 @@ function Top({ step, phone, brand, onGo, provider = null, lang, waLink = null, b
 				    and the right part and sit in its middle, at every width. */}
 				{!phone && step && <div className="s1-wrap"><Steps s={step} onGo={onGo} /></div>}
 				<span className="top-r">
-					{lang && <LangButton value={lang.value} onChange={lang.onChange} />}
+					{lang && <LangButton value={lang.value} options={lang.options} onChange={lang.onChange} />}
 					{waLink && <a className="help" href={waLink} target="_blank" rel="noreferrer" aria-label={T.helpAria}><Ic n="Whatsapp" size={15.5} />{!phone && T.help}</a>}
 				</span>
 			</div>
@@ -454,6 +460,10 @@ export default function TransferApp() {
 		try { const u = new URL(location.href); if (l === 'en') u.searchParams.delete('lang'); else u.searchParams.set('lang', l); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch { /* ignore */ }
 	}, []);
 	useEffect(() => { const l = startLang(); if (l !== 'en') changeLang(l); }, [changeLang]);
+	// Once the settings (or the form-off page) say which languages are on: a language that is off falls back (the
+	// start order again, among those on). Missing or empty list = all four.
+	const langOptions = useMemo(() => { const l = langsOn(load.status === 'ok' ? load.settings.languages : load.status === 'off' ? load.off.languages : null); return l.length ? l : [...UI_LANGS]; }, [load]);
+	useEffect(() => { if (!langOptions.includes(uiLang)) changeLang(startLang(langOptions)); }, [langOptions, uiLang, changeLang]);
 	useEffect(() => { const h = document.documentElement; h.lang = uiLang; h.dir = uiLang === 'ar' ? 'rtl' : 'ltr'; }, [uiLang]);
 
 	// Load the settings (brand + channel from the link).
@@ -975,7 +985,7 @@ export default function TransferApp() {
 		// message in the middle of the free space, the footer at the bottom of the screen (.tf-msg).
 		return (
 			<div className="tf tf-msg">
-				<Top brandId={off?.brand?.id ?? arrival.current.brand} logoUrl={off?.brand?.logoUrl ?? null} step={null} phone={phone} brand={off?.brand?.name ?? brand} waLink={off ? offWa : waLink} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
+				<Top brandId={off?.brand?.id ?? arrival.current.brand} logoUrl={off?.brand?.logoUrl ?? null} step={null} phone={phone} brand={off?.brand?.name ?? brand} waLink={off ? offWa : waLink} provider={provider} lang={{ value: uiLang, options: langOptions, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
 				{off ? (
 					<main className="form-off msg-page">
 						<h1>{T.offT}</h1>
@@ -1616,7 +1626,7 @@ export default function TransferApp() {
 	const stepBody = step === 1 ? tripStep : step === 2 ? carStep : detailsStep;
 	return (
 		<div className="tf">
-			<Top brandId={arrival.current.brand} step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} onBack={step === 2 || step === 3 ? () => go(step === 3 ? 2 : 1) : undefined} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
+			<Top brandId={arrival.current.brand} step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} onBack={step === 2 || step === 3 ? () => go(step === 3 ? 2 : 1) : undefined} provider={provider} lang={{ value: uiLang, options: langOptions, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
 			{/* Owner, 31 Dec (same identity, choice G): the booking form's phone hero on every step: a photo band (the
 			    product's photo, else the accent tint) and a white card with the title, the date tile, short lines and free
 			    cancellation. Phone only (CSS). */}

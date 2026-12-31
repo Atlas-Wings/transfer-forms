@@ -35,6 +35,8 @@ export interface TransferSettings {
 	brand: { name: string; websiteUrl: string | null };
 	/** Form settings › Help: the WhatsApp number (E.164) or null = no Help button (as the booking form). */
 	helpWhatsapp?: string | null;
+	/** The languages switched on in the hub (form settings → contact), in their order. Missing or empty = all. */
+	languages?: string[];
 	currency: 'EUR';
 	types: TransferType[];
 	roundTrip: boolean;

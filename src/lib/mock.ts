@@ -82,7 +82,7 @@ export function mockFormOff(onLoad = false, holdToken: string | null = null): Fo
 	if (m === 'hold' && (onLoad || !offHoldMade || mockHoldLive(holdToken))) return null;
 	if (m !== '1' && m !== 'hold' && !(m === 'later' && offLoaded && !onLoad)) return null;
 	const brand = new URLSearchParams(location.search).get('aw_brand');
-	return { brand: { id: brand, name: (brand && MOCK_BRANDS[brand]) || 'Atlas Wings', logoUrl: null }, appearance: null, ...{ offMessage: 'aaaa' } /* an old hub text: never shown */, languages: ['en', 'fr', 'es', 'ar'], helpWhatsapp: new URLSearchParams(location.search).get('mock_wa') === '0' ? null : '212600000000' };
+	return { brand: { id: brand, name: (brand && MOCK_BRANDS[brand]) || 'Atlas Wings', logoUrl: null }, appearance: null, ...{ offMessage: 'aaaa' } /* an old hub text: never shown */, languages: (new URLSearchParams(location.search).get('mock_langs') ?? 'en,fr,es,ar').split(',').filter(Boolean), helpWhatsapp: new URLSearchParams(location.search).get('mock_wa') === '0' ? null : '212600000000' };
 }
 export async function mockSettings(brand: string | null = null): Promise<LoadResult> {
 	await wait(350);
@@ -90,6 +90,8 @@ export async function mockSettings(brand: string | null = null): Promise<LoadRes
 	SETTINGS.brand = { ...SETTINGS.brand, name: (brand && MOCK_BRANDS[brand]) || 'Atlas Wings' };
 	// ?mock_wa=1: a Help number (as the booking form's mock).
 	SETTINGS.helpWhatsapp = new URLSearchParams(location.search).get('mock_wa') === '1' ? '+212600000000' : null;
+	// ?mock_langs=fr,en: the languages switched on, in that order (as the hub sends them). Default: the four.
+	SETTINGS.languages = (new URLSearchParams(location.search).get('mock_langs') ?? 'en,fr,es,ar').split(',').filter(Boolean);
 	// Owner, 30 Dec (message pages): ?mock_load=error (loading failed / offline) | inactive (the page is not available).
 	const ml = new URLSearchParams(location.search).get('mock_load');
 	if (ml === 'error' || ml === 'inactive') return { status: ml };
