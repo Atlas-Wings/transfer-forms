@@ -46,16 +46,16 @@ const DROP = (fill: string) => `<svg class="mk-d" viewBox="0 0 36 44" aria-hidde
 const INK = '#111418';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-/** Does the segment p→q cross the box r? (Liang–Barsky clipping.) */
-function segHits(p: { x: number; y: number }, q: { x: number; y: number }, r: Rect): boolean {
+/** How much of the segment p→q lies inside the box r, in px (-1 = none; 0 = it only touches). Liang–Barsky clipping. */
+function segIn(p: { x: number; y: number }, q: { x: number; y: number }, r: Rect): number {
 	let t0 = 0, t1 = 1;
 	const dx = q.x - p.x, dy = q.y - p.y;
 	for (const [pp, qq] of [[-dx, p.x - r.x1], [dx, r.x2 - p.x], [-dy, p.y - r.y1], [dy, r.y2 - p.y]] as const) {
-		if (pp === 0) { if (qq < 0) return false; continue; }
+		if (pp === 0) { if (qq < 0) return -1; continue; }
 		const t = qq / pp;
-		if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+		if (pp < 0) { if (t > t1) return -1; if (t > t0) t0 = t; } else { if (t < t0) return -1; if (t < t1) t1 = t; }
 	}
-	return true;
+	return (t1 - t0) * Math.hypot(dx, dy);
 }
 const inter = (a: Rect, b: Rect) => !(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1);
 
@@ -74,8 +74,8 @@ export function drawMarks(layer: HTMLElement, scene: MarkScene): void {
 	if (!W || !H || !scene.points.length) return;
 	const one = scene.points.length === 1;
 	const road = (scene.road ?? []).map(([lat, lng]) => scene.toPx(lat, lng));
-	// The road covers a box when any of its segments (not only its points) crosses the box (3 px wider).
-	const onRoad = (r: Rect) => { const R = { x1: r.x1 - 3, y1: r.y1 - 3, x2: r.x2 + 3, y2: r.y2 + 3 }; for (let k = 1; k < road.length; k++) if (segHits(road[k - 1], road[k], R)) return true; return road.length === 1 && segHits(road[0], road[0], R); };
+	// How much road (px) a box hides: every segment, not only the points, clipped to the box (3 px wider). -1 = none.
+	const roadIn = (r: Rect) => { const R = { x1: r.x1 - 3, y1: r.y1 - 3, x2: r.x2 + 3, y2: r.y2 + 3 }; let sum = -1; for (let k = 1; k < road.length; k++) { const l = segIn(road[k - 1], road[k], R); if (l >= 0) sum = Math.max(sum, 0) + l; } return sum; };
 	const marks: Rect[] = [], placed: Rect[] = [...(scene.avoid ?? [])];
 	// 1) the pins first, so the labels avoid them (owner, 31 Dec: the same drop pin on each end, its tip on the road's
 	// end, its icon inside; pickup ink, drop-off accent; one place alone: the accent pin). The pickup is drawn first, so
@@ -118,21 +118,27 @@ export function drawMarks(layer: HTMLElement, scene: MarkScene): void {
 		const horiz = dx > 0 ? (['left', 'right'] as const) : (['right', 'left'] as const);
 		const vert = dy > 0 ? (['above', 'below'] as const) : (['below', 'above'] as const);
 		const order = Math.abs(dx) >= Math.abs(dy) ? [...horiz, ...vert] : [...vert, ...horiz];
-		let pick: [string, number, number] | null = null, soft: [string, number, number] | null = null;
+		let pick: [string, number, number] | null = null, soft: [string, number, number, number] | null = null;
 		const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-		for (const s of order) {
-			let [x, y] = cand[s];
-			// Near an edge a side may slide along it, as long as the label stays next to its point.
-			if (s === 'above' || s === 'below') { x = clamp(x, MARGIN, W - w - MARGIN); if (q.x < x + 6 || q.x > x + w - 6) continue; }
-			else { const top0 = y; y = clamp(y, MARGIN, H - h - MARGIN - BOTTOM); if (Math.abs(y - top0) > h / 2 - 4) continue; }
-			const r = { x1: x, y1: y, x2: x + w, y2: y + h };
-			if (r.x1 < MARGIN || r.y1 < MARGIN || r.x2 > W - MARGIN || r.y2 > H - MARGIN - BOTTOM) continue;
-			if (placed.some((b) => inter(b, r)) || marks.some((m) => inter(m, r))) continue; // never over a pin, its own included
-			if (onRoad(r)) { soft ??= [s, x, y]; continue; }
-			pick = [s, x, y];
-			break;
+		// Each side has a few positions: above / below slide left and right along the pin (pilot, 31 Dec: the label only has
+		// to stay next to its pin, centre first), left / right slide up and down near an edge.
+		const slides = [0, -0.25, 0.25, -0.42, 0.42];
+		outer: for (const s of order) {
+			const [x0, y0] = cand[s];
+			const tries: [number, number][] = s === 'above' || s === 'below'
+				? slides.map((f) => [clamp(x0 + f * w, MARGIN, W - w - MARGIN), y0] as [number, number]).filter(([x]) => q.x >= x + 12 && q.x <= x + w - 12)
+				: (() => { const y = clamp(y0, MARGIN, H - h - MARGIN - BOTTOM); return Math.abs(y - y0) > h / 2 - 4 ? [] : [[x0, y] as [number, number]]; })();
+			for (const [x, y] of tries) {
+				const r = { x1: x, y1: y, x2: x + w, y2: y + h };
+				if (r.x1 < MARGIN || r.y1 < MARGIN || r.x2 > W - MARGIN || r.y2 > H - MARGIN - BOTTOM) continue;
+				if (placed.some((b) => inter(b, r)) || marks.some((m) => inter(m, r))) continue; // never over a pin, its own included
+				const hid = roadIn(r);
+				if (hid >= 0) { if (!soft || hid < soft[3]) soft = [s, x, y, hid]; continue; } // keep the one that hides the LEAST road
+				pick = [s, x, y];
+				break outer;
+			}
 		}
-		pick ??= soft;
+		if (!pick && soft) pick = [soft[0], soft[1], soft[2]];
 		if (!pick) { const s = order[0], [x, y] = cand[s]; pick = [s, Math.min(Math.max(x, MARGIN), W - w - MARGIN), Math.min(Math.max(y, MARGIN), H - h - MARGIN - BOTTOM)]; }
 		const [s, x, y] = pick;
 		lb.style.left = `${x}px`;
