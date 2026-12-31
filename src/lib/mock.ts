@@ -225,7 +225,7 @@ export async function mockRoad(b: { type: TransferType; from: End; to: End }): P
 	return m === 'none' ? { geometry: null, km: k, minutes: Math.max(5, Math.round(k)), source: 'estimate' } : { geometry: encodePolyline(mockRoadPts(a, z)), km: k, minutes: Math.max(5, Math.round(k)), source: 'osrm' };
 }
 export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
-	await wait(300);
+	await wait(new URLSearchParams(location.search).get('mock_quote') === 'slow' ? 1500 : 300); // ?mock_quote=slow: 1.5 s
 	const reasons = check(b);
 	if (Object.keys(reasons).length) return { ok: false, reasons };
 	const a = pinOf(b.from)!, z = pinOf(b.to)!;

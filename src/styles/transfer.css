@@ -1215,3 +1215,8 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
 .mp-row > .tbx { flex: 1; } .mp-row .tln { border: 0 !important; padding: 0 !important; margin: 0 !important; } .mp-row .tl { color: var(--ink); font-weight: 600; }
 .mp-wa { font-size: calc(13 * var(--u)); color: var(--muted); }
 .tf .zone-out.min-people .cb svg { color: inherit; margin: 0; } /* the stepper keeps its own colours (the old note paints every icon) */
+/* The cars while a fresh quote loads (never a "no car" note from an old quote). */
+.cars-sk { display: flex; flex-direction: column; gap: calc(4 * var(--u)); margin-bottom: calc(14.5 * var(--u)); }
+.cars-sk span { height: calc(120 * var(--u)); border-radius: var(--r-card); background: var(--sk, #f1f1f3); animation: sk-pulse 1.2s ease-in-out infinite; }
+@keyframes sk-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .cars-sk span { animation: none; } }

@@ -1356,6 +1356,9 @@ export default function TransferApp() {
 			{carTried && !car && fitting.length > 0 && <span className="ferr car-err" id="tf-car-err" role="alert"><Ic n="Danger" size={11.5} />{T.chooseCarErr}</span>}
 			{/* Owner, 31 Dec (min passengers): no car only because of a minimum: say from how many people the trip is, with
 			    the passenger count right here (the list follows it at once) and WhatsApp when there is a number. */}
+			{/* Pilot, 31 Dec: an old quote never says "no car" (going up 7 → 8, its list lacks the car the new one brings):
+			    while the fresh quote loads and nothing fits, the cars show as loading. */}
+			{qStale && !fitting.length && minNeeded == null && <div className="cars-sk" role="status" aria-label={T.loading}><span /><span /></div>}
 			{!fitting.length && minNeeded != null && (
 				<div className="zone-out no-car min-people" role="status">
 					<Ic n="Profile2User" size={16} />
@@ -1366,7 +1369,7 @@ export default function TransferApp() {
 					</div>
 				</div>
 			)}
-			{!fitting.length && minNeeded == null && (
+			{!fitting.length && minNeeded == null && !qStale && (
 				<p className="zone-out no-car" role="status">
 					<Ic n="Danger" size={14.5} />
 					<span><b>{T.noCarT(T.group(people, bagsAll))}</b> {T.noCarP}{waLink && <> {T.askOnPre} <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a>{T.askOnPost}</>}</span>
