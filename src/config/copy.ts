@@ -90,9 +90,9 @@ export const EN = {
 
 	// ---- step 3 checks ----
 	eName: 'Enter your full name.',
-	ePhone: 'Enter your phone number.',
+	ePhone: 'Enter a valid phone number.',
 	ePhoneBad: 'This number does not look right for this country.',
-	eEmail: 'Enter a valid email.',
+	eEmail: 'Enter a full email, like name@example.com.',
 	eEmail2: 'The two emails are not the same.',
 	eNoteMax: (n: number) => `${n} characters at most.`,
 
@@ -102,7 +102,7 @@ export const EN = {
 	sendTooMany: (min: number | null) => `Too many tries. Wait ${min ? `${min} min` : 'a moment'} and try again.`,
 	sendPayUnavailable: 'Online payment is not available right now. Try again in a moment, or write to us on WhatsApp.',
 	sendPromoGone: 'Your promo code no longer works. We took it off the total: check the new price, then send again.',
-	sendFailNet: 'We could not send your request. Check your connection and try again.',
+	sendFailNet: 'Could not send. Check your connection and try again. Nothing was lost.',
 
 	// ---- form off / failed ----
 	// Owner, 30 Dec (design/form-off): the form is turned off (same page as the booking form).

@@ -77,9 +77,9 @@ export const ES: Copy = {
 	eFlight: 'Introduce tu número de vuelo.',
 
 	eName: 'Introduce tu nombre completo.',
-	ePhone: 'Introduce tu número de teléfono.',
+	ePhone: 'Escribe un número de teléfono válido.',
 	ePhoneBad: 'Este número no parece correcto para este país.',
-	eEmail: 'Introduce un correo electrónico válido.',
+	eEmail: 'Escribe un correo completo, como nombre@ejemplo.com.',
 	eEmail2: 'Los dos correos no son iguales.',
 	eNoteMax: (n) => `${n} caracteres como máximo.`,
 
@@ -88,7 +88,7 @@ export const ES: Copy = {
 	sendTooMany: (min) => `Demasiados intentos. Espera ${min ? `${min} min` : 'un momento'} e inténtalo de nuevo.`,
 	sendPayUnavailable: 'El pago en línea no está disponible ahora mismo. Inténtalo de nuevo en un momento o escríbenos por WhatsApp.',
 	sendPromoGone: 'Tu código promocional ya no es válido. Lo hemos quitado del total: revisa el nuevo precio y vuelve a enviar.',
-	sendFailNet: 'No hemos podido enviar tu solicitud. Revisa tu conexión e inténtalo de nuevo.',
+	sendFailNet: 'No se pudo enviar. Revisa tu conexión e inténtalo de nuevo. No se perdió nada.',
 
 	offT: 'No aceptamos solicitudes por el momento',
 	offP: 'Aún puedes contactarnos directamente por WhatsApp.',
