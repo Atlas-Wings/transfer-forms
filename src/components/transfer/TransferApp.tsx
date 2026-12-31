@@ -263,7 +263,7 @@ const ZoneOut = ({ side, waLink }: { side: 'from' | 'to'; waLink: string | null 
 		<span><b>{side === 'from' ? T.zoneNoPickup : T.zoneNoDrop}</b> {T.zoneArea}{waLink && <> {T.askOnPre} <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a>{T.askOnPost}</>}</span>
 	</p>
 );
-const Err = ({ children }: { children: ReactNode }) => <p className="err" role="alert"><Ic n="Danger" size={12.5} />{children}</p>;
+const Err = ({ children }: { children: ReactNode }) => <p className="err" role="alert"><Ic n="Danger" size={11.5} />{children}</p>; // the booking form's .ferr look
 
 /** Car picture: the class's cover photo, else a drawing by size. */
 function CarArt({ v }: { v: Pick<QuoteVehicle, 'capacity' | 'imageUrl' | 'name'> }) {

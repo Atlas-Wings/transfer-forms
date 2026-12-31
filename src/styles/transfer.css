@@ -1070,3 +1070,14 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
    the legal words aligned to the start; the 29 above the line comes from the column's gap, as measured). ===== */
 .sw.on > span { background: var(--on-accent); }
 .tf .sec-b.end .legal { text-align: start; }
+
+/* ===== Same identity G — radios, the "Test mode" badge, field errors, receipt price lines (booking .radio, .test-b,
+   .ferr, .in.err, .lines, .tot b). ===== */
+.tf { --warn: #b45309; --bad-soft: #fdecec; }
+.radio { width: calc(18 * var(--u)); height: calc(18 * var(--u)); border: 1.5px solid #c4c4cc; background: #fff; }
+.radio.on { border: calc(5.5 * var(--u)) solid var(--brand); }
+.tf .err { align-items: center; gap: calc(4.5 * var(--u)); margin-top: calc(7 * var(--u)); font-weight: 400; } .tf .err svg { margin-top: 0; }
+.tf :is(.f, .dt, .note-w) > .err { margin-top: 0; }
+.f.bad .in, .in.bad { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--bad-soft); }
+.tf .lines { color: var(--ink); }
+.tf .tot b { letter-spacing: normal; }
