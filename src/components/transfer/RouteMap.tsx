@@ -68,17 +68,22 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 	// Room around the two ends when the map is fitted, so a label finds a free side (pilot, 31 Dec): the sides get most
 	// of a label's width (at most 30 % of the map), the top a label's height, the bottom that and the km chip.
 	const room = () => {
-		const box0 = el.current, W = box0?.clientWidth ?? 600;
-		if (!box0) return { top: 56, bottom: 60, left: 60, right: 60 };
+		const box0 = el.current, W = box0?.clientWidth ?? 600, H = box0?.clientHeight ?? 300;
+		if (!box0) return { top: 56, bottom: 60, left: 60, right: 60, pin: 52 };
 		const probe = document.createElement('i');
 		probe.style.cssText = 'position:absolute;visibility:hidden;width:calc(100 * var(--u))';
 		box0.appendChild(probe);
 		const u = probe.offsetWidth / 100 || 1;
 		probe.remove();
 		const phone = window.innerWidth < 768;
-		// Labels mostly sit above or below a pin; the top also holds the pin itself (44u).
+		// Labels mostly sit above or below a pin; the top also holds the pin itself (44u). Pilot, 31 Dec (live Google, a map
+		// of 617 x 240): on a LOW map that room left ~60 px for the road. So the room follows the map's height: the top keeps
+		// at least the pin, at most a quarter of the height; the bottom at least Google's logo line (24 px), at most 12 %
+		// (20 % on OpenStreetMap, where the km box sits at the bottom). Labels that don't fit above go to the sides.
 		const side = Math.round(Math.min(120 * u, W * 0.2)), lab = ((phone ? 32 : 40) + 9) * u;
-		return { top: Math.round(lab + 44 * u + 8), bottom: Math.round(lab + 30), left: side, right: side };
+		const top = Math.round(Math.min(lab + 44 * u + 8, Math.max(44 * u + 8, H * 0.25)));
+		const bottom = Math.round(google ? Math.min(lab, Math.max(24, H * 0.12)) : Math.min(lab + 30, Math.max(40, H * 0.2)));
+		return { top, bottom, left: side, right: side, pin: Math.round(44 * u + 8) };
 	};
 	const api = useRef<{ draw: (a: Pt, b: Pt) => void; marks: () => void; setPick: (p: 'from' | 'to' | null) => void; setZones: (z: Zone[]) => void } | null>(null);
 	// null while the key is asked (an empty box for up to 3 s), then Google or OpenStreetMap.
@@ -105,7 +110,7 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 				// Quota, billing or referrer problems show as Google's error box in the map: drop to OpenStreetMap.
 				const stopWatch = watchGoogleErrors(el.current);
 				cleanup = stopWatch;
-				const map = new g.maps.Map(el.current, { center: start, zoom: 11, disableDefaultUI: true, zoomControl: true, gestureHandling: 'cooperative', clickableIcons: false });
+				const map = new g.maps.Map(el.current, { center: start, zoom: 11, disableDefaultUI: true, zoomControl: true, gestureHandling: 'cooperative', clickableIcons: false, isFractionalZoomEnabled: true }); // pilot, 31 Dec: whole zoom steps could halve the road on a low map
 				// The road in ink on a white halo (design map-pins); the ends are drawn by lib/mapMarks in our own layer.
 				const halo = new g.maps.Polyline({ map, strokeColor: '#fff', strokeOpacity: 0.95, strokeWeight: 8, zIndex: 2, clickable: false });
 				const line = new g.maps.Polyline({ map, strokeColor: ROAD, strokeOpacity: 0.95, strokeWeight: 4.5, zIndex: 3, clickable: false });
@@ -126,7 +131,7 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 						const gp = rd ? rd.map(([lat, lng]) => ({ lat, lng })) : [];
 						halo.setPath(gp); line.setPath(gp); // the real road only, never a straight line
 						const bx = box();
-						if (pa && pb) { const bd = new g.maps.LatLngBounds(); bd.extend(pa); bd.extend(pb); if (rd) for (const [lat, lng] of rd) bd.extend({ lat, lng }); if (bx && areaRef.current) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } map.fitBounds(bd, bx && areaRef.current ? 24 : room()); }
+						if (pa && pb) { const bd = new g.maps.LatLngBounds(); bd.extend(pa); bd.extend(pb); if (rd) for (const [lat, lng] of rd) bd.extend({ lat, lng }); if (bx && areaRef.current) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } { const R = room(); map.fitBounds(bd, bx && areaRef.current ? { top: Math.max(24, R.pin), bottom: 24, left: 24, right: 24 } : R); } }
 						// One pin: with the whole served area around it (else the city), so the other end is easy to drop.
 						else if (pa || pb) { const p = (pa ?? pb)!, bd = new g.maps.LatLngBounds(); bd.extend(p); if (bx) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } else bd.extend(start); map.fitBounds(bd, 24); }
 						else fitBox(bx);
@@ -168,7 +173,7 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 						halo.setLatLngs(path); line.setLatLngs(path);
 						const area = areaRef.current ? box() : null;
 						const ends = pa && pb ? [[pa.lat, pa.lng], [pb.lat, pb.lng], ...path] as [number, number][] : [];
-						if (pa && pb) { const R = room(); map.fitBounds(L.latLngBounds(area ? [...ends, ...area] : ends), area ? { padding: [20, 20], maxZoom: 14, animate: false } : { paddingTopLeft: [R.left, R.top], paddingBottomRight: [R.right, R.bottom], maxZoom: 14, animate: false }); }
+						if (pa && pb) { const R = room(); map.fitBounds(L.latLngBounds(area ? [...ends, ...area] : ends), area ? { paddingTopLeft: [20, Math.max(20, R.pin)], paddingBottomRight: [20, 20], maxZoom: 14, animate: false } /* the whole served area: still room for the pin on top */ : { paddingTopLeft: [R.left, R.top], paddingBottomRight: [R.right, R.bottom], maxZoom: 14, animate: false }); }
 						// One pin: with the whole served area around it (else the city), so the other end is easy to drop.
 						else if (pa || pb) { const p = (pa ?? pb)!, bx = box(); map.fitBounds(L.latLngBounds(bx ? [[p.lat, p.lng], ...bx] : [[p.lat, p.lng], [start.lat, start.lng]]), { padding: bx ? [14, 14] : [36, 36], maxZoom: 12, animate: false }); }
 						// No pin yet: show the whole served area.
@@ -204,13 +209,13 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 	useEffect(() => { api.current?.setZones(zones); if (!a && !b) api.current?.draw(null, null); }, [zonesKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	return (
-		<div className={`map${small ? ' sm' : ''}${pick ? ' picking' : ''}`} aria-label={info ? T.routeAria(info.km, duration(info.minutes)) : T.routeMap}>
+		<div className={`map${small ? ' sm' : ''}${pick ? ' picking' : ''}${google ? ' g' : ''}`} aria-label={info ? T.routeAria(info.km, duration(info.minutes)) : T.routeMap}>
 			{/* A new element when the map switches to OpenStreetMap (Google leaves its own nodes behind). */}
 			<div key={maps === null ? 'wait' : google ? 'g' : 'osm'} ref={el} className="map-el" />
 			{areaLabel && !pick && <span className="map-area"><i />{areaLabel}</span>}
 			{pick && <span className="map-pick"><Ic n="Location" size={13.5} />{T.clickToPin(pick === 'from')}</span>}
 			{roadWait && a && b && !pick && <span className="map-road" role="status"><span className="spin sm" aria-hidden />{T.roadWait}</span>}
-			{info && !pick && (
+			{info && !pick && !(google && roadWait && a && b) && (
 				<span className="map-info"><Ic n="Routing2" size={13.5} /><b className="num">{T.km(info.km)}</b><span>{T.about(duration(info.minutes))}</span></span>
 			)}
 		</div>

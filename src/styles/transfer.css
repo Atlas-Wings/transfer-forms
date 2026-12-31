@@ -1220,3 +1220,6 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
 .cars-sk span { height: calc(120 * var(--u)); border-radius: var(--r-card); background: var(--sk, #f1f1f3); animation: sk-pulse 1.2s ease-in-out infinite; }
 @keyframes sk-pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .cars-sk span { animation: none; } }
+/* Pilot, 31 Dec (live Google): Google's terms need its logo visible at the bottom left, so on Google the km box sits at
+   the top left (it hides while "Finding the road…" shows at the top). */
+.map.g .map-info { top: calc(9 * var(--u)); bottom: auto; }
