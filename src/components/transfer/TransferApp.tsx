@@ -1472,10 +1472,12 @@ export default function TransferApp() {
 						</>
 					) : (
 						<>
-							{golfPrice != null ? (
-								<div className="tot from"><span>{T.fixedPrice}</span><b className="num">{promo && <s>{eur(golfPrice)}</s>}{eur(afterPromo(golfPrice, promo))}</b><small className="muted">{T.thereBack}</small></div>
-							) : <div className="tot from"><span>{T.fromPrice}</span><b className="num">{promo && fromPrice != null && fromShown !== fromPrice && <s>{eur(fromPrice)}</s>}{fromShown != null ? eur(fromShown) : quoteBusy ? '…' : '—'}</b>{legKm != null && <small className="muted">{T.forKm(legKm)}</small>}</div>}
+							{/* Owner, 31 Dec (same identity): the booking form's order and look: the promo, the total row (label left,
+							    price right), then its note. */}
 							<PromoBox {...promoProps} total={fromPrice} off={null} note={promo ? T.promoNext : undefined} />
+							{golfPrice != null ? (
+								<><div className="tot from"><span>{T.fixedPrice}</span><b className="num">{promo && <s>{eur(golfPrice)}</s>}{eur(afterPromo(golfPrice, promo))}</b></div><small className="tot-n">{T.thereBack}</small></>
+							) : <><div className="tot from"><span>{T.fromPrice}</span><b className="num">{promo && fromPrice != null && fromShown !== fromPrice && <s>{eur(fromPrice)}</s>}{fromShown != null ? eur(fromShown) : quoteBusy ? '…' : '—'}</b></div>{legKm != null && <small className="tot-n">{T.forKm(legKm)}</small>}</>}
 						</>
 					)}
 					{!phone && step !== 3 && (

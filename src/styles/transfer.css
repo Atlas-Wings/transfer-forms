@@ -1040,3 +1040,18 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 	.tf .pbar b { font-size: calc(18 * var(--u)); }
 	.tf .pbar .btn-main { flex: 0 0 56%; height: calc(47 * var(--u)); padding: 0 calc(20 * var(--u)); font-size: calc(15 * var(--u)); }
 }
+
+/* ===== Same identity B — the layout (booking.css .wrap, also its tablet columns). ===== */
+.tf .wrap { gap: calc(43 * var(--u)); }
+@media (max-width: 1080px) and (min-width: 768px) { .tf .wrap { grid-template-columns: minmax(0, 1fr) calc(288 * var(--u)); gap: calc(25 * var(--u)); } }
+/* ===== Same identity C — the receipt (booking.css .rshape, .sum-b, .ilines, .lines, .tbx, .tot, .free, .legal). ===== */
+.rshape { filter: drop-shadow(0 0 .6px rgba(0, 0, 0, .55)) drop-shadow(0 calc(5.5 * var(--u)) calc(12.5 * var(--u)) rgba(0, 0, 0, .07)); }
+.tf .sum { border: 0; }
+.tf .sum-b { padding: calc(16 * var(--u)) calc(16 * var(--u)) calc(25 * var(--u)); }
+.tf .ilines { gap: calc(6.5 * var(--u)); } .tf .ilines li { gap: calc(7 * var(--u)); }
+.tf .lines { gap: calc(5.5 * var(--u)); } .tf .ln { gap: calc(9 * var(--u)); }
+.tf .tbx .tln { font-size: calc(12.5 * var(--u)); } .tf .tbx .tl { font-weight: 400; }
+.tf .tot.from { justify-content: space-between; gap: calc(11 * var(--u)); } .tf .tot.from span { font-size: inherit; color: var(--ink); font-weight: 700; }
+.tf .tot-n { margin-top: 0; }
+.tf .free { font-size: calc(12.5 * var(--u)); }
+.tf .legal { line-height: 1.5; }
