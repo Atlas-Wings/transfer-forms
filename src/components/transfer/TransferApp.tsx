@@ -703,7 +703,7 @@ export default function TransferApp() {
 		try { sessionStorage.setItem(k, JSON.stringify(d)); draftHasHold.current = !!h; } catch { draftHasHold.current = false; }
 	}, [load.status, step, trip, carId, extras, who, choice, method, promo, hold.token, hold.state, cardError, holdResume]); // eslint-disable-line react-hooks/exhaustive-deps
 	const payInfo: PayInfo | null = onPage && payNow && pay
-		? { deposit: payNow.deposit!, full: payNow.full, fullOk, choice: payChoice, now: amountNow ?? payNow.deposit!, minutes: holdMinutes, currency: 'EUR', before: promo && car ? car.price.total : null }
+		? { deposit: payNow.deposit!, full: payNow.full, fullOk, choice: payChoice, now: amountNow ?? payNow.deposit!, minutes: hold.state.s === 'active' ? hold.state.minutes : holdMinutes, currency: 'EUR', before: promo && car ? car.price.total : null }
 		: null;
 	const walletFor = (ref: React.RefObject<CardPay | null>): Wallet => ({
 		ref,
@@ -1376,7 +1376,7 @@ export default function TransferApp() {
 			{/* Batch 17: phone has no summary panel: the promo code is a card here, above the pay choice. */}
 			{payInfo ? (
 				<PayOnPage pay={payInfo} onChoice={setChoice} amountErr={payTried && !payChoice ? T.chooseAmount : null} wayErr={payTried && !method ? T.chooseWay : null} cancelled={false} cardError={cardError} onCardError={setCardError} cardRef={cardRef} disabled={sending}
-					holdNote={false} stripeKey={rule?.publishableKey ?? null} testMode={rule?.mode === 'test' || USE_MOCK} method={method} onMethod={(m) => { setMethod(m); setCardError(null); }}
+					holdNote stripeKey={rule?.publishableKey ?? null} testMode={rule?.mode === 'test' || USE_MOCK} method={method} onMethod={(m) => { setMethod(m); setCardError(null); }}
 					wallets={{ apay: walletFor(apayRef), gpay: walletFor(gpayRef) }} />
 			) : pay && payNow ? (
 				<section className="card pay-now" aria-labelledby="tf-pay-h">

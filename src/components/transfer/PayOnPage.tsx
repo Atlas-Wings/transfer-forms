@@ -117,7 +117,7 @@ export function PayOnPage({ pay, onChoice, cancelled, cardError, onCardError, ca
 				</div>
 			</div>
 			{wayErr && <p className="ferr pay-miss" role="alert" data-miss="way"><Ic n="Danger" size={11.5} />{wayErr}</p>}
-			{holdNote && <small className="note"><Ic n="Clock" size={12.5} />{T.payHold(pay.minutes)}</small>}
+			{holdNote && <small className="note"><Ic n="Clock" size={12.5} />{T.held(pay.minutes)}</small>}{/* owner, 31 Dec: as the booking form's line, with the transfer's word (car) */}
 		</section>
 	);
 }
