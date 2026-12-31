@@ -3,7 +3,11 @@
 // product names, car and extra names) come from the back office and are not translated; the hub's old texts are not used.
 // The globe in the header switches the language at once (T reads the current one).
 import { AR } from './i18n/ar';
+import { DE } from './i18n/de';
 import { ES } from './i18n/es';
+import { IT } from './i18n/it';
+import { NL } from './i18n/nl';
+import { PT } from './i18n/pt';
 import { FR } from './i18n/fr';
 
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -414,9 +418,9 @@ export const EN = {
 
 export type Copy = typeof EN;
 
-export type UiLang = 'en' | 'fr' | 'es' | 'ar';
-export const UI_LANGS: UiLang[] = ['en', 'fr', 'es', 'ar'];
-const PACKS: Record<UiLang, Copy> = { en: EN, fr: FR, es: ES, ar: AR };
+export type UiLang = 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'ar';
+export const UI_LANGS: UiLang[] = ['en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'ar'];
+const PACKS: Record<UiLang, Copy> = { en: EN, fr: FR, es: ES, de: DE, it: IT, pt: PT, nl: NL, ar: AR };
 let current: Copy = EN;
 let currentLang: UiLang = 'en';
 /** The form's text in the current language (a missing key falls back to English). */
@@ -429,4 +433,4 @@ export function setUiLang(l: UiLang) { current = PACKS[l] ?? EN; currentLang = P
 export const uiLang = (): UiLang => currentLang;
 export const isRtl = (): boolean => currentLang === 'ar';
 /** The locale for dates, numbers and money (Arabic keeps Western digits). */
-export const intlLocale = (): string => ({ en: 'en-GB', fr: 'fr-FR', es: 'es-ES', ar: 'ar-MA-u-nu-latn' })[currentLang];
+export const intlLocale = (): string => ({ en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', it: 'it-IT', pt: 'pt-PT', nl: 'nl-NL', ar: 'ar-MA-u-nu-latn' })[currentLang];
