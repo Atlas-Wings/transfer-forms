@@ -328,8 +328,23 @@ export default function TransferApp() {
 				let px = parseFloat(getComputedStyle(el).fontSize);
 				while (over() && px > 10) { px -= 0.5; el.style.fontSize = `${px}px`; }
 			}
+			// The countdown (both forms, Forms' rule): ONE row. 1) the words step down 0.5 px, to 70 % at most (the clock
+			// keeps its size); 2) then .tighter (no timer icon, narrower sides); 3) only then "…" (the full text in its title).
+			for (const bar of document.querySelectorAll<HTMLElement>('.tf .hold:not(.hold-x)')) {
+				const l = bar.querySelector<HTMLElement>('.hold-l');
+				bar.classList.remove('tighter');
+				if (!l || !bar.offsetParent) continue;
+				l.style.fontSize = '';
+				const over = () => l.scrollWidth > l.clientWidth + 1 || bar.scrollWidth > bar.clientWidth + 1;
+				if (!over()) continue;
+				const base = parseFloat(getComputedStyle(l).fontSize);
+				let px = base;
+				while (over() && px - 0.5 >= base * 0.7) { px -= 0.5; l.style.fontSize = `${px}px`; }
+				if (over()) bar.classList.add('tighter');
+			}
 		};
 		fit();
+		void document.fonts?.ready.then(fit);
 		window.addEventListener('resize', fit);
 		return () => window.removeEventListener('resize', fit);
 	});

@@ -1253,3 +1253,10 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
   .ed-f { border-radius: 0; padding-bottom: calc(12.5 * var(--u) + env(safe-area-inset-bottom)); }
   .ed-b { padding: calc(12.5 * var(--u)) calc(14.5 * var(--u)); }
 }
+/* Owner, 31 Dec (both forms, Forms' CSS): the countdown is ONE row in every state, the same height in all of them (no
+   jump on a restart). .hold-x (ran out / full / failed) stays as it was. TransferApp steps the words down, then .tighter. */
+.tf .hold:not(.hold-x) { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; height: calc(40 * var(--u)); padding-top: 0; padding-bottom: 0; white-space: nowrap; }
+.tf .hold:not(.hold-x) .hold-t { display: flex; align-items: center; gap: calc(5 * var(--u)); min-width: 0; }
+.tf .hold:not(.hold-x) .hold-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf .hold:not(.hold-x) .hold-t b.num, .tf .hold:not(.hold-x) .hold-info { flex: none; }
+.tf .hold.tighter .hold-i { display: none; } .tf .hold.tighter { padding-left: calc(6 * var(--u)); padding-right: calc(4 * var(--u)); gap: calc(3 * var(--u)); }

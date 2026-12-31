@@ -269,10 +269,10 @@ export const EN = {
 	viewDetails: 'View details',
 	back: 'Back',
 	// Owner, 26 Dec: the booking form's hold, same texts.
-	holdLead: 'Holding your spot for',
+	holdLead: 'Your spot is held for',
 	holdTail: 'minutes',
 	holdMaking: 'Holding your spot…',
-	holdNewT: 'New hold started',
+	holdNewT: 'New hold:',
 	holdNewS: 'your spot is held for',
 	holdExpiredT: 'Your time ran out',
 	holdMismatchT: 'Your spot is held again',

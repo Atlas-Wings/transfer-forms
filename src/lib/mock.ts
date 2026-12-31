@@ -363,8 +363,8 @@ const MOCK_HOLDS_KEY = 'aw_mock_holds';
 const mockHolds = new Map<string, { expiresAt: number; released: boolean }>((() => { try { return JSON.parse(sessionStorage.getItem(MOCK_HOLDS_KEY) ?? '[]'); } catch { return []; } })());
 const saveMockHolds = () => { try { sessionStorage.setItem(MOCK_HOLDS_KEY, JSON.stringify([...mockHolds])); } catch { /* ignore */ } };
 export async function mockCreateHold(body: HoldBody): Promise<Hold> {
-	await wait(450);
 	const m = new URLSearchParams(location.search).get('mock_hold');
+	await wait(m === 'slow' ? 8000 : 450); // ?mock_hold=slow: "Holding your spot…" for 8 s
 	if (m === 'toomany') throw { kind: 'tooMany' } satisfies HoldError;
 	// ?mock_hold=flight: the server wants the flight number (reasons.flight "required"), as Backend will turn on.
 	if (m === 'flight') throw { kind: 'validation', reasons: { flight: 'required' } } satisfies HoldError;
