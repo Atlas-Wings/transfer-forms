@@ -1157,3 +1157,27 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
    It now takes at most 45 % of the page; at the default size its usual width is smaller, so nothing changes there. */
 @media (min-width: 768px) { .tf .wrap { grid-template-columns: minmax(0, 1fr) min(calc(342 * var(--u)), 45%); } }
 @media (max-width: 1080px) and (min-width: 768px) { .tf .wrap { grid-template-columns: minmax(0, 1fr) min(calc(288 * var(--u)), 45%); } }
+
+/* Owner, 31 Dec (round trip switch, no trip types): From / To stays as it was; the swap sits in the middle of the two
+   places (.pl-pair), and a "Round trip" row closes the box: icon in the dot column, words at the places' left edge,
+   the form's own switch on the right, the whole row clickable. */
+.pl-pair { position: relative; display: flex; flex-direction: column; }
+.rt-row { display: flex; align-items: center; gap: calc(11 * var(--u)); min-height: calc(50 * var(--u)); padding: calc(9 * var(--u)) calc(16 * var(--u)) calc(9 * var(--u)) calc(12.5 * var(--u)); border-radius: 0 0 calc(12.5 * var(--u) * var(--rk)) calc(12.5 * var(--u) * var(--rk)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rt-i { width: calc(15 * var(--u)); display: grid; place-items: center; flex: none; color: var(--muted); }
+.rt-row.on .rt-i { color: var(--brand); }
+.rt-t { flex: 1; min-width: 0; font-size: calc(14 * var(--u)); font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rt-row:has(input:focus-visible) { box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--brand); }
+.rt-row:hover .sw:not(.on) { background: #c4c4cc; }
+/* The return opens under the pickup: the height grows smoothly (0fr → 1fr), nothing above moves. */
+.ret-open { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s ease, opacity .2s ease; opacity: 0; margin-top: calc(-12.5 * var(--u)); }
+.ret-open > div { min-height: 0; overflow: hidden; }
+.ret-open.on { grid-template-rows: 1fr; opacity: 1; margin-top: 0; }
+.ret-open.on > div { overflow: visible; animation: ret-clip .28s; }
+@keyframes ret-clip { from, to { overflow: hidden; } }
+@media (prefers-reduced-motion: reduce) { .ret-open { transition: none; } }
+/* No product: the calm page (brand, one line, website and WhatsApp). */
+.no-prod .done-ic { color: var(--brand); }
+.msg-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(9 * var(--u)); }
+.msg-acts .btn-main { width: auto; padding: 0 calc(22 * var(--u)); }
+.btn-wa.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); } .btn-wa.ghost svg { color: #16a34a; } .btn-wa.ghost:hover { background: var(--line-2); }
+@media (max-width: 767px) { .msg-acts { flex-direction: column; width: 100%; } .msg-acts .btn-main { width: 100%; } }

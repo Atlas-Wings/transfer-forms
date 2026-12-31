@@ -403,6 +403,8 @@ export default function TransferApp() {
 	const [zoneName, setZoneName] = useState<Record<string, string | null>>({});
 	// The transfer product of the link (?p=slug): its kind, its zones, and (golf) its one fixed price.
 	const [product, setProduct] = useState<TransferProduct | null>(null);
+	// Owner, 31 Dec: the product decides the trip type; a link without a (known) product shows a calm page, no form.
+	const [noProd, setNoProd] = useState(false);
 	const [carId, setCarId] = useState<string | null>(null);
 	const [extras, setExtras] = useState<Record<string, number>>({});
 	// Owner, 30 Dec: no Language field any more: the request sends the form's language. email2 = "Confirm email address"
@@ -472,11 +474,11 @@ export default function TransferApp() {
 		const saved = readSaved();
 		try { sessionStorage.removeItem(DONE_KEY); } catch { /* ignore */ }
 		const ret = readBack(saved?.refs.reference ?? null);
-		const slug = (new URLSearchParams(location.search).get('p') ?? '').trim().slice(0, 120);
+		const slug = ((new URLSearchParams(location.search).get('p') ?? '').trim() || (import.meta.env.DEV && new URLSearchParams(location.search).has('mock_ui') ? 'marrakech-airport-hotel' : '')).slice(0, 120); // dev states: the airport product
 		Promise.all([getSettings(arrival.current.brand), slug ? getProduct(arrival.current.brand, slug) : Promise.resolve(null)]).then(([r, found]) => {
 			draftOn.current = true;
 			// A product whose kind the form has no type for (or that is off in the settings) is skipped: the form as today.
-			const prod = found && r.status === 'ok' && r.settings.types.includes(KIND_TYPE[found.kind]) ? found : null;
+			const prod = found && KIND_TYPE[found.kind] ? found : null;
 			setProduct(prod);
 			setLoad(r);
 			if (r.status === 'off' && r.off.appearance) applyLook({ ...parseLook(r.off.appearance), ...devLook() }, arrival.current.brand ?? null);
@@ -484,10 +486,13 @@ export default function TransferApp() {
 			// Batch 16c: the brand's look (accent, size, font) on the page, and kept for the next visit (no flash).
 			const sx = r.settings as TransferSettings & { formSettings?: { appearance?: unknown } };
 			applyLook({ ...parseLook(sx.appearance ?? sx.formSettings?.appearance), ...devLook() }, arrival.current.brand ?? null);
+			if (!prod) { setNoProd(true); return; }
+			// The product decides the type and whether a return exists (an old saved trip or ?type link never changes it).
+			const fitTrip = (t: Trip): Trip => { const type = KIND_TYPE[prod.kind]; const base = t.type === type ? t : { ...t, type, ...endsFor(type, r.settings, prod), flight: '', retFlight: '' }; return prod.roundTripOnly || prod.kind === 'GOLF' ? { ...base, round: true } : prod.roundTripOn === false || !r.settings.roundTrip ? { ...base, round: false, retDate: null, retTime: null, retFlight: '' } : base; };
 			// Coming back from Stripe with our saved trip: put it back (the quote is asked again for the summary).
 			if (ret && saved && saved.refs.reference === ret.ref) {
 				// Owner, 30 Dec: one count: a trip saved with children keeps the total as passengers.
-				setTrip({ ...saved.trip, adults: (saved.trip.adults ?? 0) + (saved.trip.children ?? 0) || 2, children: 0 });
+				setTrip(fitTrip({ ...saved.trip, adults: (saved.trip.adults ?? 0) + (saved.trip.children ?? 0) || 2, children: 0 }));
 				setCarId(saved.carId);
 				preselected.current = true; // the saved choice is the client's: no preselect
 				setExtras(saved.extras);
@@ -498,7 +503,7 @@ export default function TransferApp() {
 				// Reload keeps the step: the trip saved in this tab for this brand + product (dev mock_ui: never).
 				const d = import.meta.env.DEV && new URLSearchParams(location.search).has('mock_ui') ? null : readDraft(draftKey(arrival.current.brand, slug));
 				if (!d) return false;
-				setTrip({ ...d.trip, adults: (d.trip.adults ?? 0) + (d.trip.children ?? 0) || 2, children: 0 });
+				setTrip(fitTrip({ ...d.trip, adults: (d.trip.adults ?? 0) + (d.trip.children ?? 0) || 2, children: 0 }));
 				setCarId(d.carId);
 				preselected.current = true; // the saved choice is the client's
 				setExtras(d.extras ?? {});
@@ -515,10 +520,9 @@ export default function TransferApp() {
 			})()) {
 				/* restored */
 			} else {
-				const t = prod ? KIND_TYPE[prod.kind] : r.settings.types[0] ?? 'airport';
-				// Golf product: the price covers the trip there and back, so it is always a round trip.
-				// Golf (roundTripOnly): always a round trip; roundTripOn false: one way only.
-				setTrip((x) => ({ ...x, type: t, ...endsFor(t, r.settings, prod), ...(prod && (prod.roundTripOnly || prod.kind === 'GOLF') ? { round: true } : prod?.roundTripOn === false ? { round: false } : {}) }));
+				// Golf (roundTripOnly): always a round trip; roundTripOn false: one way only; else one way at the start (the switch).
+				const t = KIND_TYPE[prod.kind];
+				setTrip((x) => fitTrip({ ...x, type: t, ...endsFor(t, r.settings, prod), round: false }));
 			}
 			if (!ret && restoreTo.current === null && urlStep() > 1) setUrlStep(null, false); // ?step= without a saved trip: step 1
 			if (ret?.kind === 'other') {
@@ -986,6 +990,26 @@ export default function TransferApp() {
 	// Owner, 26 Dec: while the form loads, only a small spinner in the accent, in the middle of the page (no header or
 	// steps), as the booking form. The no-flash script has already put the brand's accent on the page.
 	if (load.status === 'loading' || holdLoad) return <div className="page-load" role="status" aria-live="polite"><span className="page-spin" aria-hidden /><span className="sr-only">{T.loading}</span></div>;
+	if (load.status === 'ok' && noProd) {
+		// Owner, 31 Dec: no trip type choice any more; a link without a product: the brand, one calm line, the website
+		// (when known) and WhatsApp (when there is a number). No form.
+		const site = load.settings.brand.websiteUrl;
+		return (
+			<div className="tf tf-msg">
+				<Top brandId={arrival.current.brand} step={null} phone={phone} brand={brand} waLink={waLink} provider={provider} lang={{ value: uiLang, options: langOptions, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
+				<main className="msg-page no-prod">
+					<span className="done-ic"><Ic n="Car" size={39.5} /></span>
+					<h1>{T.noProdT}</h1>
+					<p>{T.noProdP}</p>
+					<div className="msg-acts">
+						{site && <a className="btn-main" href={site}>{T.noProdSite}</a>}
+						{waLink && <a className={site ? 'btn-wa ghost' : 'btn-wa'} href={waLink} target="_blank" rel="noreferrer"><Ic n="Whatsapp" size={17} />{T.offWaBtn}</a>}
+					</div>
+				</main>
+				{foot}
+			</div>
+		);
+	}
 	if (load.status !== 'ok') {
 		const off = load.status === 'off' ? load.off : null;
 		// Owner, 30 Dec (design/form-off): turned off = the brand's header, a title, a line and the green WhatsApp button
@@ -1018,6 +1042,7 @@ export default function TransferApp() {
 	const typeMeta = TYPES.find((t) => t[0] === trip.type)!;
 	// Golf product (zones-contract draft 2): ONE fixed price for the whole trip there and back; no km in the price words.
 	const golfPrice = product?.kind === 'GOLF' && product.fixedPrice ? product.fixedPrice : null;
+	const rtSwitch = !!product && S.roundTrip && product.kind !== 'GOLF' && !product.roundTripOnly && product.roundTripOn !== false;
 	const legKm = q?.route.outbound.km ?? null;
 	const people = trip.adults + trip.children; // children is 0 now (one count); an old saved trip is folded on restore
 	const bagsAll = trip.bags + (trip.type === 'golf' ? trip.golfBags : 0);
@@ -1214,30 +1239,37 @@ export default function TransferApp() {
 			{product?.infoBox?.trim() && <p className="info-box"><Ic n="InfoCircle" size={14.5} /><span>{product.infoBox.trim()}</span></p>}
 			<section className="card trip">
 				<h2 className="sec-h">{T.yourTrip}</h2>
-				{/* Owner, 26 Dec: a product link names its type (and the golf fixed price) on the receipt only; the card
-				    starts with One way / Round trip, or with From / To. A link without a product chooses the type here. */}
-				{!product && <div className="types" role="radiogroup" aria-label={T.typeAria}>
-					{TYPES.filter(([k]) => S.types.includes(k)).map(([k, t, ic]) => (
-						<button type="button" key={k} role="radio" aria-checked={k === trip.type} className={`type${k === trip.type ? ' on' : ''}`} onClick={() => { if (k !== trip.type) { set({ type: k, ...endsFor(k, S), flight: '', retFlight: '' }); setReasons({}); setPin(null); } }}>
-							<Ic n={ic} size={16} v={k === trip.type ? 'Bold' : 'Bulk'} />{t()}
-						</button>
-					))}
-				</div>}
-				{S.roundTrip && golfPrice == null && !product?.roundTripOnly && product?.roundTripOn !== false && (
-					<div className="seg" role="radiogroup" aria-label={T.wayAria}>
-						<button type="button" role="radio" aria-checked={!trip.round} className={!trip.round ? 'on' : ''} onClick={() => set({ round: false })}><Ic n="ArrowRight" v="Linear" size={13.5} />{T.oneWay}</button>
-						<button type="button" role="radio" aria-checked={trip.round} className={trip.round ? 'on' : ''} onClick={() => set({ round: true })}><Ic n="ArrowSwapHorizontal" v="Linear" size={13.5} />{T.roundTrip}{S.roundTripDiscountPercent > 0 && <em>−{S.roundTripDiscountPercent}%</em>}</button>
-					</div>
-				)}
 				<div className="route">
 					<div className="places">
-						{placeField('from')}
-						<span className="pl-line" />
-						{placeField('to')}
-						{golfPrice == null && <button type="button" className="swap" aria-label={T.swap} onClick={() => { set({ from: trip.to, to: trip.from }); setReasons({}); }}><Ic n="ArrowSwapVertical" v="Linear" size={16} /></button>}
+						{/* Owner, 31 Dec: From / To as before; the swap stays between them (its own box). */}
+						<div className="pl-pair">
+							{placeField('from')}
+							<span className="pl-line" />
+							{placeField('to')}
+							{golfPrice == null && <button type="button" className="swap" aria-label={T.swap} onClick={() => { set({ from: trip.to, to: trip.from }); setReasons({}); }}><Ic n="ArrowSwapVertical" v="Linear" size={16} /></button>}
+						</div>
+						{/* Owner, 31 Dec: one "Round trip" switch at the bottom of the box (off at the start = one way). None for
+						    golf, a round-trip-only product or a product with round trip off. Off again = the return is gone. */}
+						{rtSwitch && (
+							<>
+								<span className="pl-line" />
+								<label className={`rt-row${trip.round ? ' on' : ''}`}>
+									<span className="rt-i" aria-hidden><Ic n="ArrowSwapHorizontal" v="Linear" size={15.5} /></span>
+									<span className="rt-t">{T.roundTrip}</span>
+									<input type="checkbox" role="switch" className="sr-only" checked={trip.round} onChange={(e) => set(e.target.checked ? { round: true } : { round: false, retDate: null, retTime: null, retFlight: '' })} />
+									<span className={`sw${trip.round ? ' on' : ''}`} aria-hidden><span /></span>
+								</label>
+							</>
+						)}
 					</div>
 				</div>
-				{golfDay ? <div className="when">{golfWhen()}</div> : <div className={`when${trip.round ? ' two-legs' : ''}`}>{dateTime(false)}{trip.round && dateTime(true)}</div>}
+				{golfDay ? <div className="when">{golfWhen()}</div> : (
+					<div className="when">
+						{dateTime(false)}
+						{/* The return opens under the pickup (height animated, nothing above moves). */}
+						{(rtSwitch || trip.round) && <div className={`ret-open${trip.round ? ' on' : ''}`} inert={!trip.round}><div>{trip.round && dateTime(true)}</div></div>}
+					</div>
+				)}
 				{quoteFailed && <Err>{T.quoteFail}</Err>}
 				{reasons.tickets && <Err>{reasonText('tickets', reasons.tickets, S)}</Err>}
 				{reasons.type && <Err>{reasonText('type', reasons.type, S)}</Err>}
@@ -1526,7 +1558,6 @@ export default function TransferApp() {
 								<div className="ln">{golfPrice != null ? <span>{T.golfTrip}</span> : <span><bdi>{car.name}</bdi> · {T.km(legKm ?? 0)}{trip.round && <small> × 2</small>}</span>}<span className="num">{eur(legsTotal)}</span></div>
 								{zoneSum > 0 && <div className="ln"><span>{zoneLine}{zoneLegs > 1 && <small> × {zoneLegs}</small>}</span><span className="num">{eur(zoneSum)}</span></div>}
 								{extraLines.map((x) => <div key={x.id} className="ln"><span><bdi>{x.name}</bdi>{(extras[x.id] ?? 0) > 1 || x.maxQuantity > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : T.free}</span></div>)}
-								{car.price.discount > 0 && <div className="ln"><span>{T.rtDiscount(S.roundTripDiscountPercent)}</span><span className="num good">−{eur(car.price.discount)}</span></div>}
 							</div>
 							<PromoBox {...promoProps} total={total0} off={promo && total0 != null ? promoOff(total0, promo) : null} />
 							<div className="tot"><span>{T.total}</span><b className="num">{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{total != null ? eur(total) : '…'}</b></div>

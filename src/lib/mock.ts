@@ -19,7 +19,7 @@ const SETTINGS: TransferSettings = {
 	currency: 'EUR',
 	types: ['airport', 'cityToCity', 'inCity', 'golf'],
 	roundTrip: true,
-	roundTripDiscountPercent: 10,
+	roundTripDiscountPercent: 0, // owner, 31 Dec: the general round trip discount is gone (server 4de479d sends 0)
 	window: { minNoticeHours: 6, maxMonthsAhead: 12, serviceHours: { from: '00:00', to: '23:59' }, today: todayIso() },
 	airports: [
 		{ id: 'ap-rak', code: 'RAK', name: 'Marrakech Menara Airport', lat: 31.6069, lng: -8.0363 },
@@ -276,7 +276,9 @@ export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 /** GET /api/public/transfer/products/{slug} (planned): null = 404 product_not_found. */
 export async function mockProduct(slug: string): Promise<TransferProduct | null> {
 	await wait(250);
-	return productOf(slug);
+	const prod = productOf(slug);
+	// ?mock_rt=off: the product's own round trip is off (one way only, no switch).
+	return prod && new URLSearchParams(location.search).get('mock_rt') === 'off' ? { ...prod, roundTripOn: false } : prod;
 }
 /** POST /api/public/transfer/products/{slug}/zone (zones-contract.md §3b). null = 404. */
 export async function mockZoneCheck(slug: string, p: { lat: number; lng: number }): Promise<ZoneAnswer | null> {
