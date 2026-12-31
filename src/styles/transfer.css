@@ -1118,3 +1118,6 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 .sum-edit:hover { text-decoration: underline; text-underline-offset: calc(2.5 * var(--u)); } .sum-edit:focus-visible { outline: calc(2 * var(--u)) solid var(--brand); }
 .tf .lines-h { display: flex; justify-content: space-between; align-items: center; font-size: calc(11.5 * var(--u)); } .tf .lines .lines-h b { color: var(--muted); font-weight: 600; font-size: inherit; }
 html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
+
+/* ===== Round 2 — 6: a car with only the built-in drawing: the same panel and size as the photo cars. ===== */
+.car-pic.drawn .car-art { position: absolute; left: 4%; right: 4%; top: 22%; z-index: 1; width: 92%; height: auto; }

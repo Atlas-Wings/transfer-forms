@@ -292,12 +292,13 @@ function CarArt({ v }: { v: Pick<QuoteVehicle, 'capacity' | 'imageUrl' | 'name'>
 		bus: 'M14 24 L40 24 L40 38 L14 38 Z M44 24 L70 24 L70 38 L44 38 Z M74 24 L100 24 L100 38 L74 38 Z M104 24 L128 24 Q132 24 135 30 L138 38 L104 38 Z',
 	}[k];
 	return (
-		<svg className="car-art" viewBox="0 0 156 76" aria-hidden>
+		// Owner, 31 Dec: the built-in drawing sits on the same colour panel and in the same 3:2 box as a photo.
+		<span className="car-pic drawn"><svg className="car-art" viewBox="0 0 156 76" aria-hidden>
 			<ellipse cx="78" cy="68" rx="70" ry="4" fill="rgba(0,0,0,.08)" />
 			<path d={body} fill="#2b2b30" /><path d={win} fill="#c9d6e2" opacity=".9" />
 			<circle cx={k === 'bus' ? 32 : 38} cy="62" r="9" fill="#1d1d1f" stroke="#e9e9ec" strokeWidth="4" />
 			<circle cx={k === 'bus' ? 124 : 112} cy="62" r="9" fill="#1d1d1f" stroke="#e9e9ec" strokeWidth="4" />
-		</svg>
+		</svg></span>
 	);
 }
 
