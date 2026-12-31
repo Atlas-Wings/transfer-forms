@@ -65,6 +65,20 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 		const avoid = [...(layer.parentElement?.closest('.map')?.querySelectorAll('.map-info, .map-road, .map-area, .map-pick, .leaflet-control-zoom, .gmnoprint') ?? [])].map((e) => { const r = e.getBoundingClientRect(); return { x1: r.left - lr.left - 4, y1: r.top - lr.top - 4, x2: r.right - lr.left + 4, y2: r.bottom - lr.top + 4 }; }).filter((r) => r.x2 > r.x1 && r.y2 > r.y1);
 		drawMarks(layer, { points, road: pa && pb ? roadRef.current : null, toPx, avoid });
 	};
+	// Room around the two ends when the map is fitted, so a label finds a free side (pilot, 31 Dec): the sides get most
+	// of a label's width (at most 30 % of the map), the top a label's height, the bottom that and the km chip.
+	const room = () => {
+		const box0 = el.current, W = box0?.clientWidth ?? 600;
+		if (!box0) return { top: 56, bottom: 60, left: 60, right: 60 };
+		const probe = document.createElement('i');
+		probe.style.cssText = 'position:absolute;visibility:hidden;width:calc(100 * var(--u))';
+		box0.appendChild(probe);
+		const u = probe.offsetWidth / 100 || 1;
+		probe.remove();
+		const phone = window.innerWidth < 768;
+		const side = Math.round(Math.min((phone ? 140 : 200) * u, W * 0.3)), top = Math.round(((phone ? 32 : 40) + 9) * u + 10);
+		return { top, bottom: top + 30, left: side, right: side };
+	};
 	const api = useRef<{ draw: (a: Pt, b: Pt) => void; marks: () => void; setPick: (p: 'from' | 'to' | null) => void; setZones: (z: Zone[]) => void } | null>(null);
 	// null while the key is asked (an empty box for up to 3 s), then Google or OpenStreetMap.
 	const maps = useMapsMode();
@@ -109,7 +123,7 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 						const gp = rd ? rd.map(([lat, lng]) => ({ lat, lng })) : [];
 						halo.setPath(gp); line.setPath(gp); // the real road only, never a straight line
 						const bx = box();
-						if (pa && pb) { const bd = new g.maps.LatLngBounds(); bd.extend(pa); bd.extend(pb); if (rd) for (const [lat, lng] of rd) bd.extend({ lat, lng }); if (bx && areaRef.current) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } map.fitBounds(bd, el.current && el.current.clientWidth < 500 ? { top: 52, bottom: 52, left: 40, right: 40 } : { top: 60, bottom: 60, left: 64, right: 64 }); /* room for the labels */ }
+						if (pa && pb) { const bd = new g.maps.LatLngBounds(); bd.extend(pa); bd.extend(pb); if (rd) for (const [lat, lng] of rd) bd.extend({ lat, lng }); if (bx && areaRef.current) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } map.fitBounds(bd, bx && areaRef.current ? 24 : room()); }
 						// One pin: with the whole served area around it (else the city), so the other end is easy to drop.
 						else if (pa || pb) { const p = (pa ?? pb)!, bd = new g.maps.LatLngBounds(); bd.extend(p); if (bx) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } else bd.extend(start); map.fitBounds(bd, 24); }
 						else fitBox(bx);
@@ -151,7 +165,7 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 						halo.setLatLngs(path); line.setLatLngs(path);
 						const area = areaRef.current ? box() : null;
 						const ends = pa && pb ? [[pa.lat, pa.lng], [pb.lat, pb.lng], ...path] as [number, number][] : [];
-						if (pa && pb) map.fitBounds(L.latLngBounds(area ? [...ends, ...area] : ends), { padding: area ? [20, 20] : (el.current && el.current.clientWidth < 500 ? [40, 52] : [64, 60]), maxZoom: 14, animate: false } /* room for the labels */);
+						if (pa && pb) { const R = room(); map.fitBounds(L.latLngBounds(area ? [...ends, ...area] : ends), area ? { padding: [20, 20], maxZoom: 14, animate: false } : { paddingTopLeft: [R.left, R.top], paddingBottomRight: [R.right, R.bottom], maxZoom: 14, animate: false }); }
 						// One pin: with the whole served area around it (else the city), so the other end is easy to drop.
 						else if (pa || pb) { const p = (pa ?? pb)!, bx = box(); map.fitBounds(L.latLngBounds(bx ? [[p.lat, p.lng], ...bx] : [[p.lat, p.lng], [start.lat, start.lng]]), { padding: bx ? [14, 14] : [36, 36], maxZoom: 12, animate: false }); }
 						// No pin yet: show the whole served area.

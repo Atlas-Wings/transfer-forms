@@ -45,6 +45,17 @@ const ICONS: Record<MarkIcon, string> = {
 const DROP = '<svg class="mk-d" viewBox="0 0 36 44" aria-hidden="true"><path d="M18 1.5C9 1.5 2 8.4 2 17c0 6.6 4.6 12.3 9.4 17.2 2.6 2.6 4.8 5 5.8 7.1.3.6 1.3.6 1.6 0 1-2.1 3.2-4.5 5.8-7.1C29.4 29.3 34 23.6 34 17c0-8.6-7-15.5-16-15.5z" fill="var(--accent)" stroke="#fff" stroke-width="2"/></svg>';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+/** Does the segment p→q cross the box r? (Liang–Barsky clipping.) */
+function segHits(p: { x: number; y: number }, q: { x: number; y: number }, r: Rect): boolean {
+	let t0 = 0, t1 = 1;
+	const dx = q.x - p.x, dy = q.y - p.y;
+	for (const [pp, qq] of [[-dx, p.x - r.x1], [dx, r.x2 - p.x], [-dy, p.y - r.y1], [dy, r.y2 - p.y]] as const) {
+		if (pp === 0) { if (qq < 0) return false; continue; }
+		const t = qq / pp;
+		if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+	}
+	return true;
+}
 const inter = (a: Rect, b: Rect) => !(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1);
 
 /** The layer to put over the map container (above tiles and the road, below the map's own buttons). */
@@ -62,7 +73,8 @@ export function drawMarks(layer: HTMLElement, scene: MarkScene): void {
 	if (!W || !H || !scene.points.length) return;
 	const one = scene.points.length === 1;
 	const road = (scene.road ?? []).map(([lat, lng]) => scene.toPx(lat, lng));
-	const onRoad = (r: Rect) => road.some((p) => p.x > r.x1 - 3 && p.x < r.x2 + 3 && p.y > r.y1 - 3 && p.y < r.y2 + 3);
+	// The road covers a box when any of its segments (not only its points) crosses the box (3 px wider).
+	const onRoad = (r: Rect) => { const R = { x1: r.x1 - 3, y1: r.y1 - 3, x2: r.x2 + 3, y2: r.y2 + 3 }; for (let k = 1; k < road.length; k++) if (segHits(road[k - 1], road[k], R)) return true; return road.length === 1 && segHits(road[0], road[0], R); };
 	const marks: Rect[] = [], placed: Rect[] = [...(scene.avoid ?? [])];
 	// 1) the marks (points or the pin) first, so the labels avoid them. The point's size gives the unit (12u).
 	const qs = scene.points.map((p) => {
