@@ -208,11 +208,14 @@ function mockRoadPts(a: { lat: number; lng: number }, z: { lat: number; lng: num
 	return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, bend = Math.sin(Math.PI * t) * 0.12; return [a.lat + dLat * t - dLng * bend, a.lng + dLng * t + dLat * bend] as [number, number]; });
 }
 const mockRoadAsked = new Set<string>();
+const mockRoadTries = new Map<string, number>();
 const mockRoadMode = () => new URLSearchParams(location.search).get('mock_road');
 export async function mockRoad(b: { type: TransferType; from: End; to: End }): Promise<RoadAnswer | null> {
 	const m = mockRoadMode();
 	await wait(m === 'slow' ? 2500 : 300);
 	if (m === 'fail') throw new Error('road failed');
+	// busy2: the first TWO answers have no road (different km each time), the third (the quiet ask after ~15 s) has it.
+	if (m === 'busy2') { const k = JSON.stringify(b); const n = (mockRoadTries.get(k) ?? 0) + 1; mockRoadTries.set(k, n); if (n < 3) { const a0 = pinOf(b.from), z0 = pinOf(b.to); return a0 && z0 ? { geometry: null, km: n === 1 ? 5.1 : 6.2, minutes: n === 1 ? 9 : 11, source: 'google' } : null; } }
 	// busy: the first answer has no road (the road service is busy), the next one has it.
 	if (m === 'busy' && !mockRoadAsked.has(JSON.stringify(b))) { mockRoadAsked.add(JSON.stringify(b)); const a0 = pinOf(b.from), z0 = pinOf(b.to); return a0 && z0 ? { geometry: null, km: 1, minutes: 5, source: 'google' } : null; }
 	const a = pinOf(b.from), z = pinOf(b.to);

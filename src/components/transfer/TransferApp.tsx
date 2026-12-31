@@ -663,20 +663,25 @@ export default function TransferApp() {
 	// slow or off): the map shows the two pins only, never a straight line. The quote's own road is used when the route
 	// call gave none.
 	const roadKey = pinned(trip.from) && pinned(trip.to) ? JSON.stringify({ type: trip.type, from: endOf(trip.from!), to: endOf(trip.to!) }) : null;
-	const [road, setRoad] = useState<{ key: string; pts: [number, number][] | null; wait: boolean; minutes?: number } | null>(null);
+	const [road, setRoad] = useState<{ key: string; pts: [number, number][] | null; wait: boolean; minutes?: number; km?: number } | null>(null);
+	const onStep1 = useRef(true);
+	onStep1.current = step === 1;
 	useEffect(() => {
 		if (!roadKey) { setRoad(null); return; }
 		let live = true;
 		setRoad({ key: roadKey, pts: null, wait: true });
 		let again: ReturnType<typeof setTimeout> | undefined;
 		// Backend (e71a2e2): an answer without a road while the road service is busy: ask ONCE more after ~3 s, then pins only.
-		const ask = (last: boolean) => void getRoad(arrival.current.brand, JSON.parse(roadKey)).then((r) => {
+		// Pilot, 31 Dec: no road at the 2nd ask either = pins only, then ONE quiet last ask after ~15 s (OSRM's pause) while
+		// the client is still on step 1. Every answer's km / minutes are kept (the newest wins), road or not.
+		const ask = (n: 0 | 1 | 2) => void getRoad(arrival.current.brand, JSON.parse(roadKey)).then((r) => {
 			if (!live) return;
-			if (r && !r.geometry && !last) { again = setTimeout(() => ask(true), 3000); return; }
-			const pts = r?.geometry ? decodePolyline(r.geometry) : null;
-			setRoad((cur) => (cur && cur.key === roadKey ? { key: roadKey, pts: pts && pts.length > 1 ? pts : null, wait: false, minutes: r?.minutes || undefined } : cur));
+			const pts0 = r?.geometry ? decodePolyline(r.geometry) : null, pts = pts0 && pts0.length > 1 ? pts0 : null;
+			if (r && !pts && n === 0) { again = setTimeout(() => ask(1), 3000); return; }
+			setRoad((cur) => (cur && cur.key === roadKey ? { key: roadKey, pts: pts ?? cur.pts, wait: false, minutes: r?.minutes || cur.minutes, km: r?.km || cur.km } : cur));
+			if (r && !pts && n === 1) again = setTimeout(() => { if (onStep1.current) ask(2); }, 15000);
 		});
-		const t = setTimeout(() => ask(false), 250);
+		const t = setTimeout(() => ask(0), 250);
 		return () => { live = false; clearTimeout(t); clearTimeout(again); };
 	}, [roadKey]);
 	const quoteRoad = useMemo(() => { const g = q?.route.outbound.geometry; const p = g ? decodePolyline(g) : null; return p && p.length > 1 ? p : null; }, [q]);
@@ -1115,7 +1120,7 @@ export default function TransferApp() {
 		<RouteMap
 			a={pt(trip.from)}
 			b={pt(trip.to)}
-			info={q ? q.route.outbound : null}
+			info={roadPts && roadNow?.km && roadNow.minutes ? { km: roadNow.km, minutes: roadNow.minutes } : q ? q.route.outbound : null} /* the chip never contradicts the road drawn */
 			road={roadPts}
 			labels={mapLabels}
 			roadWait={roadWait}
