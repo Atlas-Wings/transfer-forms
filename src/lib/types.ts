@@ -245,7 +245,7 @@ export interface Hold { token: string; expiresAt: string; serverNow: string; hol
 	/** Transfer: the held car total (price.total, before a promo); compared with the price on screen. */
 	total?: number | null }
 /** The booking form's hold errors (notEnough / full never come from a transfer hold: no seat stock). */
-export type HoldError = { kind: 'notEnough'; seatsLeft: number } | { kind: 'full' } | { kind: 'tooMany' } | { kind: 'failed' } | { kind: 'off' };
+export type HoldError = { kind: 'notEnough'; seatsLeft: number } | { kind: 'full' } | { kind: 'tooMany' } | { kind: 'failed' } | { kind: 'off' } | { kind: 'validation'; reasons: Reasons };
 
 /** Batch 17 (design/batch-17/promo-codes-contract.md): a promo code the server accepted. */
 export interface Promo { code: string; type: 'percent' | 'fixed'; value: number;

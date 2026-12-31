@@ -366,6 +366,8 @@ export async function mockCreateHold(body: HoldBody): Promise<Hold> {
 	await wait(450);
 	const m = new URLSearchParams(location.search).get('mock_hold');
 	if (m === 'toomany') throw { kind: 'tooMany' } satisfies HoldError;
+	// ?mock_hold=flight: the server wants the flight number (reasons.flight "required"), as Backend will turn on.
+	if (m === 'flight') throw { kind: 'validation', reasons: { flight: 'required' } } satisfies HoldError;
 	if (m === 'failed') throw { kind: 'failed' } satisfies HoldError;
 	if (body.replaceToken) mockReleaseHold(body.replaceToken);
 	const mins = 15;

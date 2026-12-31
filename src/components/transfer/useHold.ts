@@ -15,6 +15,7 @@ export type HoldState =
 	| { s: 'notEnough'; left: number }
 	| { s: 'full' }
 	| { s: 'tooMany' }
+	| { s: 'invalid'; reasons: Record<string, string> }
 	| { s: 'failed' };
 
 const FRESH_MS = 3200;
@@ -51,7 +52,7 @@ export function useHold({ on, brandId, body, minutes, keepFresh = false, resume 
 			token.current = null;
 			heldKey.current = k;
 			const err = isHoldError(e) ? e : { kind: 'failed' as const };
-			setState(err.kind === 'notEnough' ? { s: 'notEnough', left: err.seatsLeft } : err.kind === 'full' ? { s: 'full' } : err.kind === 'tooMany' ? { s: 'tooMany' } : { s: 'failed' });
+			setState(err.kind === 'notEnough' ? { s: 'notEnough', left: err.seatsLeft } : err.kind === 'full' ? { s: 'full' } : err.kind === 'tooMany' ? { s: 'tooMany' } : err.kind === 'validation' ? { s: 'invalid', reasons: err.reasons as Record<string, string> } : { s: 'failed' });
 		}
 	}, [brandId, minutes]);
 

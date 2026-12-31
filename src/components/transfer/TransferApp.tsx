@@ -398,6 +398,8 @@ export default function TransferApp() {
 	const [quoteNonce, setQuoteNonce] = useState(0);
 	const [coverBroken, setCoverBroken] = useState(false); // the product's cover photo failed: no photo block // asks again for the same trip (the hold's price moved)
 	const [reasons, setReasons] = useState<Reasons>({});
+	// The server's flight reasons (hold / request), kept apart: shown on the field at step 1 until the client edits it.
+	const [flightSrv, setFlightSrv] = useState<{ flight?: string; returnFlight?: string }>({});
 	// The zone check of each address end: "type|lat|lng" → inside (the server's answer; missing = not known yet).
 	const [zoneOk, setZoneOk] = useState<Record<string, boolean>>({});
 	// The zone's name per checked pin (for the receipt's "Zone extra · Palmeraie" line).
@@ -741,6 +743,15 @@ export default function TransferApp() {
 	// no new hold (a new hold is refused once the form is off; the client with an active hold must be able to finish).
 	const holdBody = useMemo(() => (holdOn && body && car ? { ...body, vehicleClassId: car.vehicleClassId } : null), [holdOn, body, car?.vehicleClassId]); // eslint-disable-line react-hooks/exhaustive-deps
 	const hold = useHold({ on: holdOn, brandId: arrival.current.brand ?? '', body: holdBody, minutes: holdMinutes, resume: holdResume, keepOnLeave: () => draftHasHold.current });
+	// A flight reason from the server (hold or request): back to step 1, the error on the field (pilot, 31 Dec).
+	const flightBack = (r: Record<string, string | undefined>) => {
+		if (!r.flight && !r.returnFlight) return false;
+		setFlightSrv({ ...(r.flight ? { flight: reasonText('flight', r.flight, s) } : {}), ...(r.returnFlight ? { returnFlight: reasonText('returnFlight', r.returnFlight, s) } : {}) });
+		setTried(true); setClean({}); go(1);
+		requestAnimationFrame(() => document.querySelector('.flight .bad, .flight .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+		return true;
+	};
+	useEffect(() => { if (hold.state.s === 'invalid') flightBack(hold.state.reasons); }, [hold.state]); // eslint-disable-line react-hooks/exhaustive-deps
 	holdLive.current = hold.state.s === 'active';
 	// The hold line: a rose box above the receipt (desktop and the "View details" sheet), above the Pay bar (phone).
 	const holdLine = (up: boolean, className = '') => step === 3 && pay && <HoldBar state={hold.state} left={hold.left} minutes={holdMinutes} onAgain={hold.again} className={className} up={up} />;
@@ -826,7 +837,12 @@ export default function TransferApp() {
 	const lastSlot = (() => { const [h, m] = hours.to.split(':').map(Number); const t = h * 60 + Math.floor(m / 15) * 15; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; })(); // the last 15-minute time
 	const noReturnLeft = golfDay && !!trip.time && trip.time >= lastSlot;
 	if (noReturnLeft) errs1.retTime = T.noReturnLeft;
-	// Owner, 26 Dec: the flight number is optional (step 2): never an error, never blocks Next.
+	// Owner, 31 Dec (replaces 26 Dec): when the flight field shows, the number is REQUIRED; only empty is an error (shown
+	// after Next, as every step 1 error); an unusual format stays a soft hint. A hidden field is never required.
+	if (outFlightOn && !trip.flight.trim()) errs1.flight = T.eFlight;
+	else if (outFlightOn && flightSrv.flight) errs1.flight = flightSrv.flight;
+	if (retFlightOn && !trip.retFlight.trim()) errs1.retFlight = T.eFlight;
+	else if (retFlightOn && flightSrv.returnFlight) errs1.retFlight = flightSrv.returnFlight;
 	const serverErr = (k: string) => (reasons[k] ? reasonText(k, reasons[k]!, s) : null);
 	const step1Ok = Object.keys(errs1).length === 0 && !anyOutside && !!q && qFresh && !Object.keys(reasons).length;
 
@@ -989,6 +1005,7 @@ export default function TransferApp() {
 		} catch (e) {
 			if ((e as { kind?: string })?.kind === 'noPick') { payPicked(); setSending(false); return false; } // the last guard stopped it
 			if (!isSendError(e)) setSendErr(T.sendFail);
+			else if (e.kind === 'validation' && flightBack(e.reasons)) { /* back on step 1, on the field */ }
 			else if (e.kind === 'validation') {
 				const k = Object.keys(e.reasons)[0];
 				setReasons(e.reasons);
@@ -1234,16 +1251,17 @@ export default function TransferApp() {
 		const v = ret ? trip.retFlight : trip.flight;
 		const ok = v.trim() && flightOk(v);
 		const odd = !!v.trim() && !ok && v.trim().length >= 3; // a soft hint, never blocks
+		const fErr = on ? shown1(ret ? 'retFlight' : 'flight') : undefined;
 		// Opens with a short slide (its own height only); hidden = not in the tab order, its text kept for a swap back.
 		return (
 			<div className={`fl-slot${on ? ' on' : ''}`} aria-hidden={!on || undefined} inert={!on || undefined}>
 				<div className="flight">
-					<label className={`fld wide in-fld${ok ? ' ok' : ''}`}>
-						<small>{ret ? T.retFlight : T.flightNumber}<em> · {T.optional}</em></small>
-						<input value={v} onChange={(e) => set(ret ? { retFlight: cleanFlight(e.target.value) } : { flight: cleanFlight(e.target.value) })} placeholder={T.flightPh} maxLength={8} autoComplete="off" spellCheck={false} />
+					<label className={`fld wide in-fld${ok ? ' ok' : ''}${fErr ? ' bad' : ''}`}>
+						<small>{ret ? T.retFlight : T.flightNumber}</small>
+						<input value={v} onChange={(e) => { set(ret ? { retFlight: cleanFlight(e.target.value) } : { flight: cleanFlight(e.target.value) }); setFlightSrv((x) => ({ ...x, [ret ? 'returnFlight' : 'flight']: undefined })); }} placeholder={T.flightPh} maxLength={8} autoComplete="off" spellCheck={false} />
 						{ok ? <Ic n="TickCircle" v="Bold" size={16} /> : <Ic n="Airplane" size={16} />}
 					</label>
-					<p className={`hint${ok ? ' ok' : odd ? ' soft' : ''}`}><Ic n={ok ? 'TickCircle' : odd ? 'InfoCircle' : 'Airplane'} size={12.5} />{ok ? T.flightOk : odd ? T.flightCheck : T.flightHint}</p>
+					{fErr ? <Err>{fErr}</Err> : <p className={`hint${ok ? ' ok' : odd ? ' soft' : ''}`}><Ic n={ok ? 'TickCircle' : odd ? 'InfoCircle' : 'Airplane'} size={12.5} />{ok ? T.flightOk : odd ? T.flightCheck : T.flightHint}</p>}
 				</div>
 			</div>
 		);

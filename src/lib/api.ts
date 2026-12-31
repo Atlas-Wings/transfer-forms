@@ -248,6 +248,8 @@ export async function createHold(brand: string, body: HoldBody): Promise<Hold> {
 	}
 	if (isOff(res, b)) { offNow(b, 'block'); throw { kind: 'off' } satisfies HoldError; }
 	if (res.status === 429 && String(b?.error ?? '') === 'too_many_holds') throw { kind: 'tooMany' } satisfies HoldError;
+	// A 400 with reasons (e.g. flight "required", vehicle "too_few_people"): said where it belongs, not as "failed".
+	if (res.status === 400 && b?.reasons && typeof b.reasons === 'object') throw { kind: 'validation', reasons: b.reasons as Reasons } satisfies HoldError;
 	throw { kind: 'failed' } satisfies HoldError;
 }
 /** GET /api/public/transfer/holds/{token} (when the countdown reaches 0). Throws on any failure. */

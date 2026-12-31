@@ -15,7 +15,7 @@ export function HoldBar({ state, left, minutes, onAgain, className = '', up = fa
 }) {
 	if (state.s === 'off') return null;
 	const m = state.s === 'active' || state.s === 'expired' ? state.minutes : minutes;
-	if (state.s === 'expired' || state.s === 'failed') {
+	if (state.s === 'expired' || state.s === 'failed' || state.s === 'invalid') {
 		const exp = state.s === 'expired';
 		return (
 			<p className={`hold hold-x ${className}`} role="alert">
