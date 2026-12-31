@@ -343,6 +343,7 @@ export const FR: Copy = {
 
 	routeAria: (km, time) => `Itinéraire : ${km} km, environ ${time}`,
 	routeMap: 'Carte de l’itinéraire',
+	roadWait: 'Recherche de la route…',
 	clickToPin: (pickup) => `Cliquez sur la carte pour placer le repère de ${pickup ? 'prise en charge' : 'dépose'}`,
 	about: (time) => `· environ ${time}`,
 	duration: (h, m) => (h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`),

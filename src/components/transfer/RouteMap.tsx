@@ -23,10 +23,14 @@ const CENTER = { lat: 31.63, lng: -8.0 };
 
 export const duration = (min: number) => T.duration(Math.floor(min / 60), min % 60);
 
-export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], showArea = false, areaLabel }: {
+export function RouteMap({ a, b, info, road = null, roadWait = false, pick, onPick, small, center, zones = [], showArea = false, areaLabel }: {
 	a: Pt;
 	b: Pt;
 	info: { km: number; minutes: number } | null;
+	/** Owner, 31 Dec (real roads): the road's points [lat, lng]; null = no line (never a straight one). */
+	road?: [number, number][] | null;
+	/** The road is being asked: the two pins and a light "finding the road" note. */
+	roadWait?: boolean;
 	pick: 'from' | 'to' | null;
 	onPick: (side: 'from' | 'to', lat: number, lng: number) => void;
 	small?: boolean;
@@ -38,6 +42,8 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 	areaLabel?: string;
 }) {
 	const el = useRef<HTMLDivElement>(null);
+	const roadRef = useRef(road);
+	roadRef.current = road;
 	const api = useRef<{ draw: (a: Pt, b: Pt) => void; setPick: (p: 'from' | 'to' | null) => void; setZones: (z: Zone[]) => void } | null>(null);
 	// null while the key is asked (an empty box for up to 3 s), then Google or OpenStreetMap.
 	const maps = useMapsMode();
@@ -74,9 +80,10 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 				api.current = {
 					draw: (pa, pb) => {
 						ma.setPosition(pa); mb.setPosition(pb); ma.setVisible(!!pa); mb.setVisible(!!pb);
-						line.setPath(pa && pb ? [pa, pb] : []);
+						const rd = pa && pb ? roadRef.current : null;
+						line.setPath(rd ? rd.map(([lat, lng]) => ({ lat, lng })) : []); // the real road only, never a straight line
 						const bx = box();
-						if (pa && pb) { const bd = new g.maps.LatLngBounds(); bd.extend(pa); bd.extend(pb); if (bx && areaRef.current) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } map.fitBounds(bd, 40); }
+						if (pa && pb) { const bd = new g.maps.LatLngBounds(); bd.extend(pa); bd.extend(pb); if (rd) for (const [lat, lng] of rd) bd.extend({ lat, lng }); if (bx && areaRef.current) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } map.fitBounds(bd, 40); }
 						// One pin: with the whole served area around it (else the city), so the other end is easy to drop.
 						else if (pa || pb) { const p = (pa ?? pb)!, bd = new g.maps.LatLngBounds(); bd.extend(p); if (bx) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } else bd.extend(start); map.fitBounds(bd, 24); }
 						else fitBox(bx);
@@ -113,10 +120,12 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 						for (const [m, p] of [[ma, pa], [mb, pb]] as const) {
 							if (p) { m.setLatLng([p.lat, p.lng]); m.addTo(map); } else m.remove();
 						}
-						const path = pa && pb ? [[pa.lat, pa.lng], [pb.lat, pb.lng]] as [number, number][] : [];
+						const rd = pa && pb ? roadRef.current : null;
+						const path = rd ?? []; // the real road only, never a straight line
 						halo.setLatLngs(path); line.setLatLngs(path);
 						const area = areaRef.current ? box() : null;
-						if (pa && pb) map.fitBounds(L.latLngBounds(area ? [...path, ...area] : path), { padding: area ? [20, 20] : [36, 36], maxZoom: 14, animate: false });
+						const ends = pa && pb ? [[pa.lat, pa.lng], [pb.lat, pb.lng], ...path] as [number, number][] : [];
+						if (pa && pb) map.fitBounds(L.latLngBounds(area ? [...ends, ...area] : ends), { padding: area ? [20, 20] : [36, 36], maxZoom: 14, animate: false });
 						// One pin: with the whole served area around it (else the city), so the other end is easy to drop.
 						else if (pa || pb) { const p = (pa ?? pb)!, bx = box(); map.fitBounds(L.latLngBounds(bx ? [[p.lat, p.lng], ...bx] : [[p.lat, p.lng], [start.lat, start.lng]]), { padding: bx ? [14, 14] : [36, 36], maxZoom: 12, animate: false }); }
 						// No pin yet: show the whole served area.
@@ -141,7 +150,8 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [maps]);
 
-	useEffect(() => { api.current?.draw(a, b); }, [a?.lat, a?.lng, b?.lat, b?.lng, showArea]); // eslint-disable-line react-hooks/exhaustive-deps
+	const roadSig = road ? `${road.length}:${road[0]}:${road[road.length - 1]}` : '';
+	useEffect(() => { api.current?.draw(a, b); }, [a?.lat, a?.lng, b?.lat, b?.lng, showArea, roadSig]); // eslint-disable-line react-hooks/exhaustive-deps
 	useEffect(() => { api.current?.setPick(pick); }, [pick]);
 	const zonesKey = JSON.stringify(zones);
 	useEffect(() => { api.current?.setZones(zones); if (!a && !b) api.current?.draw(null, null); }, [zonesKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -152,6 +162,7 @@ export function RouteMap({ a, b, info, pick, onPick, small, center, zones = [], 
 			<div key={maps === null ? 'wait' : google ? 'g' : 'osm'} ref={el} className="map-el" />
 			{areaLabel && !pick && <span className="map-area"><i />{areaLabel}</span>}
 			{pick && <span className="map-pick"><Ic n="Location" size={13.5} />{T.clickToPin(pick === 'from')}</span>}
+			{roadWait && a && b && !pick && <span className="map-road" role="status"><span className="spin sm" aria-hidden />{T.roadWait}</span>}
 			{info && !pick && (
 				<span className="map-info"><Ic n="Routing2" size={13.5} /><b className="num">{T.km(info.km)}</b><span>{T.about(duration(info.minutes))}</span></span>
 			)}

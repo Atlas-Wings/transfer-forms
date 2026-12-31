@@ -353,6 +353,7 @@ export const AR: Copy = {
 
 	routeAria: (km, time) => `المسار: ${km} كم، حوالي ${time}`,
 	routeMap: 'خريطة المسار',
+	roadWait: 'نبحث عن الطريق…',
 	clickToPin: (pickup) => `انقر على الخريطة لوضع علامة ${pickup ? 'الاستلام' : 'الوصول'}`,
 	about: (time) => `· حوالي ${time}`,
 	duration: (h, m) => (h ? `${h} س${m ? ` ${m} د` : ''}` : `${m} د`),

@@ -370,6 +370,7 @@ export const EN = {
 	// ---- map ----
 	routeAria: (km: number, time: string) => `Route: ${km} km, about ${time}`,
 	routeMap: 'Route map',
+	roadWait: 'Finding the road…',
 	clickToPin: (pickup: boolean) => `Click the map to drop the ${pickup ? 'pickup' : 'drop-off'} pin`,
 	about: (time: string) => `· about ${time}`,
 	duration: (h: number, m: number) => (h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`),

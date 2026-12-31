@@ -3,8 +3,8 @@
 //   POST /api/public/transfer/quote?brand=…
 //   POST /api/public/transfer/requests?brand=…
 // Local dev without a back office: PUBLIC_USE_MOCK=true uses src/lib/mock.ts (a production build never does).
-import { mockFormOff, mockCancelPayment, mockCheckPromo, mockCreateHold, mockGetHold, mockPaymentStatus, mockQuote, mockProduct, mockReleaseHold, mockSend, mockSettings, mockZoneCheck } from './mock';
-import type { FormOff, Hold, HoldBody, HoldError, LoadResult, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendError, SendResult, TransferProduct, ZoneAnswer } from './types';
+import { mockFormOff, mockCancelPayment, mockCheckPromo, mockCreateHold, mockGetHold, mockPaymentStatus, mockQuote, mockProduct, mockReleaseHold, mockRoad, mockSend, mockSettings, mockZoneCheck } from './mock';
+import type { End, FormOff, Hold, HoldBody, HoldError, LoadResult, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, RoadAnswer, SendError, SendResult, TransferProduct, TransferType, ZoneAnswer } from './types';
 
 export const USE_MOCK = import.meta.env.DEV && import.meta.env.PUBLIC_USE_MOCK === 'true';
 // Empty (the default): same-origin /api, which vercel.json rewrites to api.atlaswings.ma (no CORS needed).
@@ -81,6 +81,20 @@ export async function getSettings(brand: string | null): Promise<LoadResult> {
 }
 
 /** Prices for every offered car (saves nothing). 400 → the field reasons. Throws on a network/server failure. */
+/** Owner, 31 Dec (real roads): the road between the two ends, before the date, time and car (no price). null = no road
+ *  (an estimate, an error, the form off, a slow or failed answer): the map then shows the two pins only. */
+export async function getRoad(brand: string | null, body: { type: TransferType; from: End; to: End }): Promise<RoadAnswer | null> {
+	if (USE_MOCK) return mockRoad(body).catch(() => null);
+	try {
+		const res = await call(`/api/public/transfer/route${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		if (!res.ok) return null;
+		const b = await json(res);
+		if (!b) return null;
+		return { geometry: typeof b.geometry === 'string' && b.geometry ? b.geometry : null, km: Number(b.km) || 0, minutes: Number(b.minutes) || 0, source: String(b.source ?? '') };
+	} catch {
+		return null;
+	}
+}
 export async function getQuote(brand: string | null, body: QuoteBody): Promise<QuoteResult> {
 	if (USE_MOCK) { if (/^(1|hold)$/.test(new URLSearchParams(location.search).get('mock_off') ?? '') && mockOff('side')) throw new Error('quote 410'); const m = await mockQuote(body); return m.ok ? { ok: true, quote: carImages(m.quote) } : m; }
 	const res = await call(`/api/public/transfer/quote${brandQ(brand)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

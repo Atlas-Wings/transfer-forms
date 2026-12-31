@@ -3,7 +3,7 @@
 // Prices in EUR, by distance, always from the server's quote (design/transfer-form/api-contract.md).
 import { applyLook, devLook, parseLook } from '../../lib/appearance';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { cancelPayment, checkPromo, checkZone, getPaymentStatus, getProduct, getQuote, getSettings, isSendError, onFormOff, sendRequest } from '../../lib/api';
+import { getRoad, cancelPayment, checkPromo, checkZone, getPaymentStatus, getProduct, getQuote, getSettings, isSendError, onFormOff, sendRequest } from '../../lib/api';
 import { KIND_TYPE, zonesFor, zoneSides } from '../../lib/zones';
 import { captureArrival, type Arrival } from '../../lib/arrival';
 import { detectCountry, toE164 } from '../../lib/phone';
@@ -13,6 +13,7 @@ import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, Flag, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
 import { RouteMap } from './RouteMap';
 import { useMapsMode } from '../../lib/maps';
+import { decodePolyline } from '../../lib/polyline';
 import { FooterLegal, LegalLine } from './Legal';
 import { HoldBar } from './HoldBar';
 import { useHold, type HoldResume } from './useHold';
@@ -634,6 +635,29 @@ export default function TransferApp() {
 	}, [bodyKey, quoteNonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const q = quote && quote.trip === tripKey ? quote.q : null;
+	// Owner, 31 Dec (real roads): the road between the two ends, asked as soon as both have a place (no date, time or car
+	// needed). An older answer never replaces a newer one; swapping the ends asks again. No road (an estimate, an error,
+	// slow or off): the map shows the two pins only, never a straight line. The quote's own road is used when the route
+	// call gave none.
+	const roadKey = pinned(trip.from) && pinned(trip.to) ? JSON.stringify({ type: trip.type, from: endOf(trip.from!), to: endOf(trip.to!) }) : null;
+	const [road, setRoad] = useState<{ key: string; pts: [number, number][] | null; wait: boolean } | null>(null);
+	useEffect(() => {
+		if (!roadKey) { setRoad(null); return; }
+		let live = true;
+		setRoad({ key: roadKey, pts: null, wait: true });
+		const t = setTimeout(() => {
+			void getRoad(arrival.current.brand, JSON.parse(roadKey)).then((r) => {
+				if (!live) return;
+				const pts = r?.geometry ? decodePolyline(r.geometry) : null;
+				setRoad((cur) => (cur && cur.key === roadKey ? { key: roadKey, pts: pts && pts.length > 1 ? pts : null, wait: false } : cur));
+			});
+		}, 250);
+		return () => { live = false; clearTimeout(t); };
+	}, [roadKey]);
+	const quoteRoad = useMemo(() => { const g = q?.route.outbound.geometry; const p = g ? decodePolyline(g) : null; return p && p.length > 1 ? p : null; }, [q]);
+	const roadNow = road && road.key === roadKey ? road : null;
+	const roadPts = roadNow ? (roadNow.pts ?? (roadNow.wait ? null : quoteRoad)) : null;
+	const roadWait = !!roadNow?.wait && !quoteRoad;
 	const qFresh = quote?.key === bodyKey; // false while a new total (extras) is loading
 	const fitting = q?.vehicles.filter((v) => v.fits) ?? [];
 	// Owner, 30 Dec: "the client picks". A car too small for the passengers or the bags is hidden, and a chosen car
@@ -1035,6 +1059,8 @@ export default function TransferApp() {
 			a={pt(trip.from)}
 			b={pt(trip.to)}
 			info={q ? q.route.outbound : null}
+			road={roadPts}
+			roadWait={roadWait}
 			pick={pin}
 			small={small}
 			center={near ?? undefined}

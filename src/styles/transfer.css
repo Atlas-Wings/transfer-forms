@@ -1136,3 +1136,7 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
 	.tf .hero, .tf .ph1 { display: none; }
 	.tf .wrap { padding-top: calc(3.5 * var(--u)); }
 }
+
+/* Owner, 31 Dec (real roads): while the road is asked, a light note on the map (the pins show, no line). */
+.map-road { position: absolute; z-index: 500; left: 50%; top: calc(9 * var(--u)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: calc(6 * var(--u)); padding: calc(5.5 * var(--u)) calc(11 * var(--u)); border-radius: 999px; background: rgba(255, 255, 255, .94); box-shadow: 0 1px calc(4 * var(--u)) rgba(0, 0, 0, .15); font-size: calc(12 * var(--u)); color: var(--muted); white-space: nowrap; }
+.map-road .spin.sm { border-color: var(--line); border-top-color: var(--brand); }

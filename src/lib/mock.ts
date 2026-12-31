@@ -2,7 +2,8 @@
 // Distances are the straight line × 1.3 at 60 km/h (the backend's no-key estimate). Example fares, not real ones.
 // ?mock_off=1 shows the "form is off" page (?mock_off=later: the next hold, promo or send is refused). Payment (batch 11): ?mock_pay=none | fixed (default: 30 % deposit + full
 // allowed). "Pay" goes straight to ?paid=REF (a stand-in for Stripe's page); the status turns CONFIRMED on the 3rd ask.
-import type { End, FormOff, Hold, HoldBody, HoldError, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, SendResult, TransferProduct, TransferSettings, ZoneAnswer } from './types';
+import type { End, FormOff, Hold, HoldBody, HoldError, LoadResult, PaymentRule, PaymentState, Promo, PromoCheck, PromoError, Quote, QuoteBody, QuoteResult, Reasons, RequestBody, RoadAnswer, SendResult, TransferProduct, TransferSettings, TransferType, ZoneAnswer } from './types';
+import { encodePolyline } from './polyline';
 import { KIND_TYPE, zoneAnswerOf, zoneSides } from './zones';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -190,13 +191,37 @@ function check(b: QuoteBody): Reasons {
 	return r;
 }
 
+// Owner, 31 Dec (real roads), dev mock only. Two roads drawn by hand along the main roads (no road service can be reached
+// from here, so they are close, not exact): Marrakech airport → the medina, and Marrakech → Essaouira (N8/R207 via
+// Chichaoua). Any other pair: a gently bent road. ?mock_road=slow (2.5 s) | fail (no answer) | none (an estimate: no road).
+const ROAD_RAK_MEDINA: [number, number][] = [[31.6069, -8.0363], [31.6085, -8.0322], [31.6108, -8.0291], [31.6122, -8.0236], [31.6141, -8.0183], [31.6163, -8.0129], [31.6181, -8.0074], [31.6196, -8.0023], [31.6213, -7.9975], [31.6229, -7.9936], [31.6244, -7.9908], [31.6258, -7.9891]];
+const ROAD_MARRAKECH_ESSAOUIRA: [number, number][] = [[31.6258, -7.9891], [31.6301, -8.0105], [31.6312, -8.0478], [31.6287, -8.1102], [31.6215, -8.2013], [31.6146, -8.2961], [31.6098, -8.3874], [31.5961, -8.5129], [31.5848, -8.6314], [31.5652, -8.7613], [31.5456, -8.8758], [31.5336, -8.9829], [31.5262, -9.0954], [31.5186, -9.2167], [31.5122, -9.3298], [31.5098, -9.4436], [31.5089, -9.5594], [31.5101, -9.6583], [31.5085, -9.7595]];
+function mockRoadPts(a: { lat: number; lng: number }, z: { lat: number; lng: number }): [number, number][] {
+	const near = (p: { lat: number; lng: number }, q: [number, number]) => Math.abs(p.lat - q[0]) < 0.02 && Math.abs(p.lng - q[1]) < 0.02;
+	for (const r of [ROAD_RAK_MEDINA, ROAD_MARRAKECH_ESSAOUIRA]) {
+		if (near(a, r[0]) && near(z, r[r.length - 1])) return r;
+		if (near(z, r[0]) && near(a, r[r.length - 1])) return [...r].reverse();
+	}
+	const n = 10, dLat = z.lat - a.lat, dLng = z.lng - a.lng;
+	return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, bend = Math.sin(Math.PI * t) * 0.12; return [a.lat + dLat * t - dLng * bend, a.lng + dLng * t + dLat * bend] as [number, number]; });
+}
+const mockRoadMode = () => new URLSearchParams(location.search).get('mock_road');
+export async function mockRoad(b: { type: TransferType; from: End; to: End }): Promise<RoadAnswer | null> {
+	const m = mockRoadMode();
+	await wait(m === 'slow' ? 2500 : 300);
+	if (m === 'fail') throw new Error('road failed');
+	const a = pinOf(b.from), z = pinOf(b.to);
+	if (!a || !z) return null;
+	const k = Math.max(1, Math.round(km(a, z) * 1.3 * 10) / 10);
+	return m === 'none' ? { geometry: null, km: k, minutes: Math.max(5, Math.round(k)), source: 'estimate' } : { geometry: encodePolyline(mockRoadPts(a, z)), km: k, minutes: Math.max(5, Math.round(k)), source: 'osrm' };
+}
 export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 	await wait(300);
 	const reasons = check(b);
 	if (Object.keys(reasons).length) return { ok: false, reasons };
 	const a = pinOf(b.from)!, z = pinOf(b.to)!;
 	const k = Math.max(1, Math.round(km(a, z) * 1.3 * 10) / 10);
-	const leg = { km: k, minutes: Math.max(5, Math.round(k)), source: 'estimate' as const };
+	const leg = mockRoadMode() === 'none' || mockRoadMode() === 'fail' ? { km: k, minutes: Math.max(5, Math.round(k)), source: 'estimate' as const, geometry: null } : { km: k, minutes: Math.max(5, Math.round(k)), source: 'osrm' as const, geometry: encodePolyline(mockRoadPts(a, z)) };
 	const round = b.tripType === 'roundTrip';
 	const people = b.adults + b.children, bags = (b.bags ?? 0) + (b.golfBags ?? 0);
 	const airportLeg = b.from.kind === 'airport' || b.to.kind === 'airport';

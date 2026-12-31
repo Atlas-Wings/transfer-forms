@@ -343,6 +343,7 @@ export const ES: Copy = {
 
 	routeAria: (km, time) => `Ruta: ${km} km, unos ${time}`,
 	routeMap: 'Mapa de la ruta',
+	roadWait: 'Buscando la ruta…',
 	clickToPin: (pickup) => `Haz clic en el mapa para colocar el marcador de ${pickup ? 'recogida' : 'destino'}`,
 	about: (time) => `· unos ${time}`,
 	duration: (h, m) => (h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`),

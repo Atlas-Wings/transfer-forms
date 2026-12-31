@@ -166,8 +166,12 @@ export interface QuoteVehicle {
 export interface Leg {
 	km: number;
 	minutes: number;
-	source: 'google' | 'estimate';
+	source: 'google' | 'osrm' | 'estimate';
+	/** Owner, 31 Dec (real roads): the road as an encoded polyline (precision 5); null with an estimate (no fake road). */
+	geometry?: string | null;
 }
+/** POST /api/public/transfer/route: the road between the two ends, before the date, time and car. */
+export interface RoadAnswer { geometry: string | null; km: number; minutes: number; source: string }
 export interface Quote {
 	currency: 'EUR';
 	route: { outbound: Leg; return?: Leg | null };
