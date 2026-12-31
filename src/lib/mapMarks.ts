@@ -2,9 +2,9 @@
 // One family for both forms and both maps (Google and OpenStreetMap): no React, no library, so the booking form can
 // copy this file as it is. The page gives a layer (a div over the map) and a way to turn a place into pixels; this
 // file draws, in that layer:
-// - two points: a small square on each end of the road (pickup ink, drop-off accent) + its label (white part: caption
-//   and name; coloured part: icon + time), joined by a short stem;
-// - one point: the V1 drop pin (accent, icon inside, the tip on the exact spot) + its label.
+// - two points: the V1 drop pin on each end of the road (owner, 31 Dec: pickup ink, drop-off accent, icon inside, the
+//   tip on the road's end) + its label (white part: caption and name; coloured part: icon + time), joined by a stem;
+// - one point: the accent drop pin + its label.
 // A label takes, by itself, the first free side: first the side away from the road, then the others. A side is refused
 // when the label would leave the map, cover the other label or point, or cover something to avoid (the map's own
 // chips and buttons); it may cover the road only when no side is free of it. Everything scales with --u, corners
@@ -42,7 +42,8 @@ const ICONS: Record<MarkIcon, string> = {
 	flag: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2.5c.6 0 1 .4 1 1V4h10.2c.9 0 1.3 1 .8 1.6L15.6 8.5 18 11.4c.5.6.1 1.6-.8 1.6H7v7.5c0 .6-.4 1-1 1s-1-.4-1-1v-17c0-.6.4-1 1-1z"/></svg>',
 	city: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 21V10.5c0-.6.4-1 1-1h4.5V5c0-.6.4-1 1-1h5c.6 0 1 .4 1 1v6.5H20c.6 0 1 .4 1 1V21z"/></svg>',
 };
-const DROP = '<svg class="mk-d" viewBox="0 0 36 44" aria-hidden="true"><path d="M18 1.5C9 1.5 2 8.4 2 17c0 6.6 4.6 12.3 9.4 17.2 2.6 2.6 4.8 5 5.8 7.1.3.6 1.3.6 1.6 0 1-2.1 3.2-4.5 5.8-7.1C29.4 29.3 34 23.6 34 17c0-8.6-7-15.5-16-15.5z" fill="var(--accent)" stroke="#fff" stroke-width="2"/></svg>';
+const DROP = (fill: string) => `<svg class="mk-d" viewBox="0 0 36 44" aria-hidden="true"><path d="M18 1.5C9 1.5 2 8.4 2 17c0 6.6 4.6 12.3 9.4 17.2 2.6 2.6 4.8 5 5.8 7.1.3.6 1.3.6 1.6 0 1-2.1 3.2-4.5 5.8-7.1C29.4 29.3 34 23.6 34 17c0-8.6-7-15.5-16-15.5z" fill="${fill}" stroke="#fff" stroke-width="2"/></svg>`;
+const INK = '#111418';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 /** Does the segment p→q cross the box r? (Liang–Barsky clipping.) */
@@ -76,21 +77,24 @@ export function drawMarks(layer: HTMLElement, scene: MarkScene): void {
 	// The road covers a box when any of its segments (not only its points) crosses the box (3 px wider).
 	const onRoad = (r: Rect) => { const R = { x1: r.x1 - 3, y1: r.y1 - 3, x2: r.x2 + 3, y2: r.y2 + 3 }; for (let k = 1; k < road.length; k++) if (segHits(road[k - 1], road[k], R)) return true; return road.length === 1 && segHits(road[0], road[0], R); };
 	const marks: Rect[] = [], placed: Rect[] = [...(scene.avoid ?? [])];
-	// 1) the marks (points or the pin) first, so the labels avoid them. The point's size gives the unit (12u).
+	// 1) the pins first, so the labels avoid them (owner, 31 Dec: the same drop pin on each end, its tip on the road's
+	// end, its icon inside; pickup ink, drop-off accent; one place alone: the accent pin). The pickup is drawn first, so
+	// the drop-off stays in front when the two are close. The pin's width gives the unit (36u).
 	const qs = scene.points.map((p) => {
 		const q = scene.toPx(p.lat, p.lng);
 		const m = document.createElement('span');
-		m.className = one ? 'mk-pin' : `mk-pt${p.end === 'drop' ? ' drop' : ''}`;
-		if (one) m.innerHTML = `${DROP}<span class="mk-ic">${ICONS[p.icon]}</span>`;
+		const ink = !one && p.end === 'pick';
+		m.className = `mk-pin${ink ? ' pick' : ''}`;
+		m.innerHTML = `${DROP(ink ? INK : 'var(--accent)')}<span class="mk-ic">${ICONS[p.icon]}</span>`;
 		m.style.left = `${q.x}px`;
 		m.style.top = `${q.y}px`;
 		layer.appendChild(m);
 		return q;
 	});
 	const first = layer.firstElementChild as HTMLElement;
-	const u = one ? first.offsetWidth / 36 : first.offsetWidth / 12;
+	const u = first.offsetWidth / 36;
 	const pinW = 36 * u, pinH = 44 * u, GAP = 9 * u, MARGIN = 10, BOTTOM = 14;
-	scene.points.forEach((p, i) => { const q = qs[i]; marks.push(one ? { x1: q.x - pinW / 2, x2: q.x + pinW / 2, y1: q.y - pinH, y2: q.y } : { x1: q.x - 9 * u, x2: q.x + 9 * u, y1: q.y - 9 * u, y2: q.y + 9 * u }); });
+	scene.points.forEach((_p, i) => { const q = qs[i]; marks.push({ x1: q.x - pinW / 2, x2: q.x + pinW / 2, y1: q.y - pinH, y2: q.y }); });
 	// 2) the labels.
 	scene.points.forEach((p, i) => {
 		const q = qs[i];
@@ -104,12 +108,12 @@ export function drawMarks(layer: HTMLElement, scene: MarkScene): void {
 		let dx = 0, dy = 0;
 		const n = road.length;
 		for (let t = 1; t < n; t++) { const a = road[p.end === 'drop' ? n - 1 - t : t]; if (Math.hypot(a.x - q.x, a.y - q.y) >= 70) { dx = a.x - q.x; dy = a.y - q.y; break; } }
-		const top = one ? pinH : 0, half = one ? pinW / 2 : 0;
+		const top = pinH, half = pinW / 2;
 		const cand: Record<'left' | 'right' | 'above' | 'below', [number, number]> = {
 			left: [q.x - half - GAP - w, q.y - h / 2 - top / 2],
 			right: [q.x + half + GAP, q.y - h / 2 - top / 2],
 			above: [q.x - w / 2, q.y - top - GAP - h],
-			below: [q.x - w / 2, q.y + GAP + (one ? 2 : 0)],
+			below: [q.x - w / 2, q.y + GAP + 2],
 		};
 		const horiz = dx > 0 ? (['left', 'right'] as const) : (['right', 'left'] as const);
 		const vert = dy > 0 ? (['above', 'below'] as const) : (['below', 'above'] as const);
@@ -123,7 +127,7 @@ export function drawMarks(layer: HTMLElement, scene: MarkScene): void {
 			else { const top0 = y; y = clamp(y, MARGIN, H - h - MARGIN - BOTTOM); if (Math.abs(y - top0) > h / 2 - 4) continue; }
 			const r = { x1: x, y1: y, x2: x + w, y2: y + h };
 			if (r.x1 < MARGIN || r.y1 < MARGIN || r.x2 > W - MARGIN || r.y2 > H - MARGIN - BOTTOM) continue;
-			if (placed.some((b) => inter(b, r)) || marks.some((m, j) => j !== i && inter(m, r))) continue;
+			if (placed.some((b) => inter(b, r)) || marks.some((m) => inter(m, r))) continue; // never over a pin, its own included
 			if (onRoad(r)) { soft ??= [s, x, y]; continue; }
 			pick = [s, x, y];
 			break;
@@ -139,12 +143,12 @@ export function drawMarks(layer: HTMLElement, scene: MarkScene): void {
 		// The stem from the point (or the pin's side / tip area) to the label.
 		const st = document.createElement('span');
 		st.className = 'mk-stem';
-		const base = one ? q.y - pinH / 2 : q.y, gap = one ? half : 6 * u;
+		const base = q.y - pinH / 2, gap = half;
 		const set = (l: number, t: number, ww: number, hh: number) => { st.style.cssText = `left:${l}px;top:${t}px;width:${Math.max(0, ww)}px;height:${Math.max(0, hh)}px`; };
 		if (s === 'left') set(x + w, base - 0.75, q.x - gap - (x + w), 1.5);
 		else if (s === 'right') set(q.x + gap, base - 0.75, x - q.x - gap, 1.5);
-		else if (s === 'above') set(q.x - 0.75, y + h, 1.5, (one ? q.y - pinH : q.y - 6 * u) - (y + h));
-		else set(q.x - 0.75, q.y + 6 * u, 1.5, y - q.y - 6 * u);
+		else if (s === 'above') set(q.x - 0.75, y + h, 1.5, q.y - pinH - (y + h));
+		else set(q.x - 0.75, q.y + 2, 1.5, y - q.y - 2);
 		layer.insertBefore(st, layer.firstChild);
 	});
 }

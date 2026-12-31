@@ -76,8 +76,9 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 		const u = probe.offsetWidth / 100 || 1;
 		probe.remove();
 		const phone = window.innerWidth < 768;
-		const side = Math.round(Math.min((phone ? 140 : 200) * u, W * 0.3)), top = Math.round(((phone ? 32 : 40) + 9) * u + 10);
-		return { top, bottom: top + 30, left: side, right: side };
+		// Labels mostly sit above or below a pin; the top also holds the pin itself (44u).
+		const side = Math.round(Math.min(120 * u, W * 0.2)), lab = ((phone ? 32 : 40) + 9) * u;
+		return { top: Math.round(lab + 44 * u + 8), bottom: Math.round(lab + 30), left: side, right: side };
 	};
 	const api = useRef<{ draw: (a: Pt, b: Pt) => void; marks: () => void; setPick: (p: 'from' | 'to' | null) => void; setZones: (z: Zone[]) => void } | null>(null);
 	// null while the key is asked (an empty box for up to 3 s), then Google or OpenStreetMap.
