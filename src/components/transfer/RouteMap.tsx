@@ -113,6 +113,8 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 				const ov = new g.maps.OverlayView();
 				const marks = () => { const pr = ov.getProjection(); if (pr) scene((lat, lng) => pr.fromLatLngToContainerPixel(new g.maps.LatLng(lat, lng)), layer); };
 				ov.onAdd = () => {}; ov.onRemove = () => {}; ov.draw = marks; ov.setMap(map);
+				// Our layer is not Google's: remove it ourselves, so a map built again in this element never shows old pins.
+				cleanup = () => { stopWatch(); ov.setMap(null); layer.remove(); };
 				map.addListener('bounds_changed', marks);
 				const onClick = (e: any) => pickRef.current && onPickRef.current(pickRef.current, e.latLng.lat(), e.latLng.lng());
 				map.addListener('click', onClick);
@@ -186,7 +188,7 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 				// The box grows when a notice shows under the places: fit the same pins again at the new size.
 				const ro = new ResizeObserver(() => { map.invalidateSize({ animate: false }); api.current?.draw(...last); });
 				ro.observe(el.current);
-				cleanup = () => { ro.disconnect(); map.remove(); };
+				cleanup = () => { ro.disconnect(); map.remove(); layer.remove(); }; // map.remove() leaves our own layer behind
 			});
 		}
 		return () => { gone = true; cleanup(); api.current = null; };
