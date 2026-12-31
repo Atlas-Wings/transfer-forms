@@ -198,10 +198,9 @@ export const EN = {
 	emailsMatch: 'The two emails match.',
 	email2Again: 'Please type it again',
 	note: 'Note for the driver',
-	noteSub: 'Optional · e.g. a child seat for a 2-year-old, a wheelchair',
-	notePh: 'A child seat for a 2-year-old, a wheelchair…',
+	notePh: 'We have a folding wheelchair and a surfboard. Please call us when you arrive.',
 	noteAdd: 'Add a note',
-	noteHint: 'A child seat, a wheelchair',
+	noteHint: 'A wheelchair, sports gear, where to meet',
 	noteLabel: 'Anything your driver should know?',
 	howPay: 'How do you want to pay?',
 	stripe: 'Secure payment by Stripe',
@@ -251,8 +250,8 @@ export const EN = {
 	forKm: (n: number) => `for ${n} km`,
 	promoNext: 'Taken off every car in the next step. Transfers are included in this code.',
 	next: 'Next', // the phone bar's button (booking form)
-	nextCar: 'Next: choose your car',
-	nextDetails: 'Next: your details',
+	nextCar: 'Next: Choose your car',
+	nextDetails: 'Next: Your details',
 	viewDetails: 'View details',
 	back: 'Back',
 	// Owner, 26 Dec: the booking form's hold, same texts.

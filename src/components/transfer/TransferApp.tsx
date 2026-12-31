@@ -439,7 +439,7 @@ export default function TransferApp() {
 		setTrip((t) => ({ ...t, to: t.to ?? { kind: 'address', label: 'Riad Dar Sara', sub: 'Derb Sidi Bouloukat, Medina', lat: 31.6258, lng: -7.9891 }, from: t.from ?? { kind: 'address', label: 'Riad Dar Sara', sub: 'Derb Sidi Bouloukat, Medina', lat: 31.6258, lng: -7.9891 }, date: day, time: '14:30', flight: 'AT 811' }));
 		if (m.includes('step2')) setStep(2);
 		if (m.includes('step3')) { setStep(3); setCarId((c) => c ?? 'vc-sedan'); } // dev only: step 3 needs a car; no payment choice is made
-		if (m.includes('note')) setWho((w) => ({ ...w, noteOn: true, note: 'We travel with a 2-year-old: please bring a child seat. One of us uses a folding wheelchair.' }));
+		if (m.includes('note')) setWho((w) => ({ ...w, noteOn: true, note: 'We have a folding wheelchair and a surfboard. Please call us when you arrive.' }));
 		if (m.includes('success')) { setSent({ reference: 'AW-7K3Q9', returnReference: null, payment: null }); setStep('done'); }
 	}, [load.status]); // eslint-disable-line react-hooks/exhaustive-deps
 	// Owner, 26 Dec: the interface language. English on the server; right after mount: ?lang=, else this visit's
