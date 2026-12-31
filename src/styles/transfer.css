@@ -1091,3 +1091,10 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 /* Focus (booking.css --ring 35 %, a 2.5 ring on fields). */
 .tf { --ring: color-mix(in oklab, var(--brand) 35%, transparent); }
 .in:focus, .in:focus-within, .fld.in-fld:focus-within { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--ring); }
+
+/* ===== Owner, 31 Dec (both forms): the chosen car = the booking form's chosen option ticket: its 2 px accent edge, its
+   corner and its light colour (accent 4 % on white). Drawn inside (no layout change, nothing jumps), and it stays while
+   the car is chosen. No ring after a click: keyboard focus only (:focus-visible), a darker accent edge as on the ticket. ===== */
+.tf .carc:focus-within { outline: none; }
+.tf .carc.on { background: color-mix(in oklab, var(--accent) 4%, white); box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--brand); }
+.tf .carc:has(input:focus-visible) { box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--brand-d); }
