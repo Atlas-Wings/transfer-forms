@@ -667,14 +667,16 @@ export default function TransferApp() {
 		if (!roadKey) { setRoad(null); return; }
 		let live = true;
 		setRoad({ key: roadKey, pts: null, wait: true });
-		const t = setTimeout(() => {
-			void getRoad(arrival.current.brand, JSON.parse(roadKey)).then((r) => {
-				if (!live) return;
-				const pts = r?.geometry ? decodePolyline(r.geometry) : null;
-				setRoad((cur) => (cur && cur.key === roadKey ? { key: roadKey, pts: pts && pts.length > 1 ? pts : null, wait: false } : cur));
-			});
-		}, 250);
-		return () => { live = false; clearTimeout(t); };
+		let again: ReturnType<typeof setTimeout> | undefined;
+		// Backend (e71a2e2): an answer without a road while the road service is busy: ask ONCE more after ~3 s, then pins only.
+		const ask = (last: boolean) => void getRoad(arrival.current.brand, JSON.parse(roadKey)).then((r) => {
+			if (!live) return;
+			if (r && !r.geometry && !last) { again = setTimeout(() => ask(true), 3000); return; }
+			const pts = r?.geometry ? decodePolyline(r.geometry) : null;
+			setRoad((cur) => (cur && cur.key === roadKey ? { key: roadKey, pts: pts && pts.length > 1 ? pts : null, wait: false } : cur));
+		});
+		const t = setTimeout(() => ask(false), 250);
+		return () => { live = false; clearTimeout(t); clearTimeout(again); };
 	}, [roadKey]);
 	const quoteRoad = useMemo(() => { const g = q?.route.outbound.geometry; const p = g ? decodePolyline(g) : null; return p && p.length > 1 ? p : null; }, [q]);
 	const roadNow = road && road.key === roadKey ? road : null;
