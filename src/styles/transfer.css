@@ -1065,3 +1065,8 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 	.tf .tf-pay .sec-h { margin-bottom: calc(11 * var(--u)); }
 	.tf .tbx-card { padding: calc(14.5 * var(--u)) calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; font-size: calc(13 * var(--u)); }
 }
+
+/* ===== Same identity E/F — the chosen switch's knob (booking .sw.on > span) and the end of step 3 (booking .sec-b.end:
+   the legal words aligned to the start; the 29 above the line comes from the column's gap, as measured). ===== */
+.sw.on > span { background: var(--on-accent); }
+.tf .sec-b.end .legal { text-align: start; }
