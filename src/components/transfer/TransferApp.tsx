@@ -154,6 +154,7 @@ function reasonText(field: string, code: string, s: TransferSettings | null): st
 		required: field === 'flight' || field === 'returnFlight' ? T.rFlightRequired : T.rRequired,
 		invalid: T.rInvalid,
 		too_small: T.rTooSmall,
+		too_few_people: T.rTooFew, // owner, 31 Dec: the car is offered from more people
 		not_offered: T.rNotOffered,
 		off: field === 'tripType' ? T.rRoundOff : T.rTypeOff,
 		// zones-contract draft 3 §7 (a transfer product in the link).
@@ -658,6 +659,14 @@ export default function TransferApp() {
 	}, [bodyKey, quoteNonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const q = quote && quote.trip === tripKey ? quote.q : null;
+	// Owner, 31 Dec (min passengers: "the list follows the number of people at once"): while the quote for a new number
+	// of passengers or bags loads, the last quote of the SAME trip stays on screen (car prices don't depend on the number
+	// of people); which cars fit is worked out again from the new numbers.
+	const looseKey = body ? JSON.stringify({ ...body, extras: [], adults: 0, children: 0, bags: 0, golfBags: 0 }) : '';
+	const lastQ = useRef<{ key: string; q: Quote } | null>(null);
+	if (q) lastQ.current = { key: looseKey, q };
+	const qv = q ?? (lastQ.current && lastQ.current.key === looseKey ? lastQ.current.q : null);
+	const qStale = !q && !!qv;
 	// Owner, 31 Dec (real roads): the road between the two ends, asked as soon as both have a place (no date, time or car
 	// needed). An older answer never replaces a newer one; swapping the ends asks again. No road (an estimate, an error,
 	// slow or off): the map shows the two pins only, never a straight line. The quote's own road is used when the route
@@ -689,13 +698,21 @@ export default function TransferApp() {
 	const roadPts = roadNow ? (roadNow.pts ?? (roadNow.wait ? null : quoteRoad)) : null;
 	const roadWait = !!roadNow?.wait && !quoteRoad;
 	const qFresh = quote?.key === bodyKey; // false while a new total (extras) is loading
-	const fitting = q?.vehicles.filter((v) => v.fits) ?? [];
+	// Owner, 31 Dec (min passengers): a car under its minimum is hidden, at once (the next quote leaves it out too).
+	// The minimum comes from the quote, else the settings / the product's car; none sent = no rule.
+	const minOf = (v: QuoteVehicle) => v.minCapacity ?? product?.cars?.find((c) => c.vehicleClassId === v.vehicleClassId)?.minCapacity ?? s?.vehicleClasses.find((c) => c.id === v.vehicleClassId)?.minCapacity ?? null;
+	const peopleNow = trip.adults + trip.children;
+	const bagsNow = trip.bags + (trip.type === 'golf' ? trip.golfBags : 0);
+	const fitsNow = (v: QuoteVehicle) => (qStale ? peopleNow <= v.capacity && (v.maxBags == null || bagsNow <= v.maxBags) : v.fits);
+	const fitting = qv?.vehicles.filter((v) => fitsNow(v) && !(minOf(v) != null && peopleNow < minOf(v)!)) ?? [];
+	// No car left only because of a minimum: "This trip is for {n} people or more."
+	const minNeeded = !qv || fitting.length ? null : (qv.minPeopleNeeded != null && peopleNow < qv.minPeopleNeeded ? qv.minPeopleNeeded : null) ?? (() => { const b = qv.vehicles.filter((v) => minOf(v) != null && peopleNow < minOf(v)! && peopleNow <= v.capacity); return b.length ? Math.min(...b.map((v) => minOf(v)!)) : null; })();
 	// Owner, 30 Dec: "the client picks". A car too small for the passengers or the bags is hidden, and a chosen car
 	// that no longer fits (or is gone from the list) is cleared: NO car is chosen, the form never picks another one by
 	// itself. Only a new visitor's first list preselects the best car, once (never after a reload or a return from
 	// the payment page, where the saved choice is put back).
-	const carPick = q?.vehicles.find((v) => v.vehicleClassId === carId) ?? null;
-	const car = carPick?.fits ? carPick : null;
+	const carPick = qv?.vehicles.find((v) => v.vehicleClassId === carId) ?? null;
+	const car = carPick && fitting.includes(carPick) ? carPick : null;
 	const preselected = useRef(false);
 	const [carTried, setCarTried] = useState(false); // Next on step 2 without a car: "Choose a car" at the cars
 	useEffect(() => {
@@ -1051,7 +1068,7 @@ export default function TransferApp() {
 	// Golf product (zones-contract draft 2): ONE fixed price for the whole trip there and back; no km in the price words.
 	const golfPrice = product?.kind === 'GOLF' && product.fixedPrice ? product.fixedPrice : null;
 	const rtSwitch = !!product && S.roundTrip && product.kind !== 'GOLF' && !product.roundTripOnly && product.roundTripOn !== false;
-	const legKm = q?.route.outbound.km ?? null;
+	const legKm = qv?.route.outbound.km ?? null;
 	const people = trip.adults + trip.children; // children is 0 now (one count); an old saved trip is folded on restore
 	const bagsAll = trip.bags + (trip.type === 'golf' ? trip.golfBags : 0);
 	// Owner, 26 Dec: the bags are not on the receipt.
@@ -1315,7 +1332,7 @@ export default function TransferApp() {
 	);
 
 	// ---- step 2: car ----
-	const carStep = q && (
+	const carStep = qv && (
 		<>
 			<div className="sec-b first"><h2>{T.chooseCar}</h2><p className="sub">{T.forGroup(people, bagsAll)}{golfPrice != null ? ` · ${T.oneFixedPrice}` : ` · ${T.km(legKm ?? 0)}`}</p></div>
 			<div className="cars" id="s-car" role="radiogroup" aria-label={T.carAria} aria-describedby={carTried && !car && fitting.length ? 'tf-car-err' : undefined}>
@@ -1328,7 +1345,7 @@ export default function TransferApp() {
 							<span className="car-ph"><CarArt v={v} /></span>
 							<span className="car-b">
 								<span className="car-t"><b>{v.name}</b>{vc?.description && <small className="muted">{vc.description}</small>}</span>
-								<span className="car-cap"><span><Ic n="Profile2User" size={13.5} />{T.upTo(v.capacity)}</span>{v.maxBags != null && <span><Ic n="Bag2" size={13.5} />{T.bagsN(v.maxBags)}</span>}</span>
+								<span className="car-cap"><span><Ic n="Profile2User" size={13.5} />{minOf(v) != null ? T.capRange(minOf(v)!, v.capacity) : T.upTo(v.capacity)}</span>{v.maxBags != null && <span><Ic n="Bag2" size={13.5} />{T.bagsN(v.maxBags)}</span>}</span>
 								<span className="car-p"><b className="num">{promo && <s>{eur(v.price.total - v.price.extras)}</s>}{eur(afterPromo(v.price.total - v.price.extras, promo))}</b><small className="muted">{golfPrice != null ? T.fixedThereBack2 : trip.round ? T.bothWays : T.wholeCar}</small></span>
 							</span>
 							<span className={`radio${on ? ' on' : ''}`} />
@@ -1337,7 +1354,19 @@ export default function TransferApp() {
 				})}
 			</div>
 			{carTried && !car && fitting.length > 0 && <span className="ferr car-err" id="tf-car-err" role="alert"><Ic n="Danger" size={11.5} />{T.chooseCarErr}</span>}
-			{!fitting.length && (
+			{/* Owner, 31 Dec (min passengers): no car only because of a minimum: say from how many people the trip is, with
+			    the passenger count right here (the list follows it at once) and WhatsApp when there is a number. */}
+			{!fitting.length && minNeeded != null && (
+				<div className="zone-out no-car min-people" role="status">
+					<Ic n="Profile2User" size={16} />
+					<div className="mp-b">
+						<b>{T.minPeopleT(minNeeded)}</b>
+						<div className="mp-row"><Counters rows={countRows} label={null} aria={T.minPeopleP} /></div>
+						{waLink && <span className="mp-wa">{T.askOnPre} <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a>{T.askOnPost}</span>}
+					</div>
+				</div>
+			)}
+			{!fitting.length && minNeeded == null && (
 				<p className="zone-out no-car" role="status">
 					<Ic n="Danger" size={14.5} />
 					<span><b>{T.noCarT(T.group(people, bagsAll))}</b> {T.noCarP}{waLink && <> {T.askOnPre} <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a>{T.askOnPost}</>}</span>

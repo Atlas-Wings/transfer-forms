@@ -18,6 +18,8 @@ export interface VehicleClass {
 	name: string;
 	description: string | null;
 	capacity: number;
+	/** Owner, 31 Dec (min passengers): the car is offered from this number of people; null / missing = always. */
+	minCapacity?: number | null;
 	maxBags: number | null;
 	imageUrl: string | null;
 }
@@ -109,7 +111,7 @@ export interface TransferProduct {
 	/** zones-contract §6: the form type of the kind (airport, cityToCity, inCity, golf). */
 	type?: TransferType;
 	/** The other kinds: the product's own cars and prices (the quote prices with them). */
-	cars?: { vehicleClassId: string; name: string; imageUrl: string | null; capacity: number; maxBags: number | null; oneWay: number; roundTrip: number }[];
+	cars?: { vehicleClassId: string; name: string; imageUrl: string | null; capacity: number; minCapacity?: number | null; maxBags: number | null; oneWay: number; roundTrip: number }[];
 	/** false = one way only; roundTripOnly (GOLF) = round trip only. */
 	roundTripOn?: boolean;
 	roundTripOnly?: boolean;
@@ -159,6 +161,7 @@ export interface QuoteVehicle {
 	vehicleClassId: string;
 	name: string;
 	capacity: number;
+	minCapacity?: number | null;
 	maxBags: number | null;
 	imageUrl: string | null;
 	fits: boolean;
@@ -179,6 +182,8 @@ export interface Quote {
 	route: { outbound: Leg; return?: Leg | null };
 	vehicles: QuoteVehicle[];
 	freeCancellationUntil: string | null;
+	/** Owner, 31 Dec (min passengers): no car is left and the only reason is a minimum: the smallest minimum. */
+	minPeopleNeeded?: number | null;
 }
 
 export type Channel = Partial<Record<'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_term' | 'utm_content' | 'aw_ch' | 'firstSeenAt', string>>;

@@ -38,7 +38,7 @@ const SETTINGS: TransferSettings = {
 		{ id: 'vc-sedan', name: 'Sedan', description: 'Toyota Corolla or similar', capacity: 3, maxBags: 3, imageUrl: IMG_CAR },
 		{ id: 'vc-premium', name: 'Premium sedan', description: 'Mercedes E-Class or similar', capacity: 3, maxBags: 3, imageUrl: IMG_CAR },
 		{ id: 'vc-van', name: 'Van', description: 'Mercedes Vito or similar', capacity: 7, maxBags: 7, imageUrl: IMG_VAN },
-		{ id: 'vc-minibus', name: 'Minibus', description: 'Mercedes Sprinter or similar', capacity: 16, maxBags: 16, imageUrl: null },
+		{ id: 'vc-minibus', name: 'Minibus', description: 'Mercedes Sprinter or similar', capacity: 14, minCapacity: 8, maxBags: 16, imageUrl: null }, // owner, 31 Dec: from 8 people
 	],
 	extras: [
 		{ id: 'ex-seat', name: 'Child seat', price: 5, maxQuantity: 3 },
@@ -131,6 +131,7 @@ const PRODUCTS: TransferProduct[] = [
 const CARS = (one: number) => [
 	{ vehicleClassId: 'vc-sedan', name: 'Sedan', imageUrl: IMG_CAR, capacity: 3, maxBags: 3, oneWay: one, roundTrip: one * 2 - 5 },
 	{ vehicleClassId: 'vc-van', name: 'Van', imageUrl: IMG_VAN, capacity: 7, maxBags: 7, oneWay: one + 15, roundTrip: (one + 15) * 2 - 5 },
+	{ vehicleClassId: 'vc-minibus', name: 'Minibus', imageUrl: null, capacity: 14, minCapacity: 8, maxBags: 16, oneWay: one + 45, roundTrip: (one + 45) * 2 - 10 }, // owner, 31 Dec: from 8 people
 ];
 for (const x of PRODUCTS) Object.assign(x, {
 	type: KIND_TYPE[x.kind], nightExtraOn: true, roundTripOn: true, roundTripOnly: x.kind === 'GOLF',
@@ -273,10 +274,17 @@ export async function mockQuote(b: QuoteBody): Promise<QuoteResult> {
 		const total = legs + extras;
 		const rule = payRule();
 		return { vehicleClassId: v.id, name: v.name, capacity: v.capacity, maxBags: v.maxBags, imageUrl: v.imageUrl, fits: !tooSmall, tooSmall, price: { outbound: out, return: ret, discount, extras, total, payNow: { deposit: depositOf(rule, total), full: total } } } as Quote['vehicles'][number];
-	}).filter((x): x is Quote['vehicles'][number] => !!x).sort((x, y) => x.price.total - y.price.total);
+	}).filter((x): x is Quote['vehicles'][number] => !!x).map((x) => ({ ...x, minCapacity: SETTINGS.vehicleClasses.find((c) => c.id === x.vehicleClassId)?.minCapacity ?? null })).sort((x, y) => x.price.total - y.price.total);
+	// Owner, 31 Dec (min passengers), as the server: a car under its minimum is LEFT OUT; no car left only because of a
+	// minimum = minPeopleNeeded (the smallest minimum). ?mock_cars=minibus: a product whose only car is the minibus.
+	const onlyMini = new URLSearchParams(location.search).get('mock_cars') === 'minibus';
+	const all = onlyMini ? vehicles.filter((v) => v.vehicleClassId === 'vc-minibus') : vehicles;
+	const offered = all.filter((v) => v.minCapacity == null || people >= v.minCapacity);
+	const blocked = all.filter((v) => v.minCapacity != null && people < v.minCapacity && people <= v.capacity);
+	const minPeopleNeeded = !offered.some((v) => v.fits) && blocked.length ? Math.min(...blocked.map((v) => v.minCapacity!)) : null;
 	const hours = SETTINGS.rules.freeCancellationHours;
 	const until = hours == null ? null : new Date(new Date(`${b.pickup.date}T${b.pickup.time}:00`).getTime() - hours * 3600e3).toISOString();
-	return { ok: true, quote: { currency: 'EUR', route: { outbound: leg, return: round ? leg : null }, vehicles, freeCancellationUntil: until } };
+	return { ok: true, quote: { currency: 'EUR', route: { outbound: leg, return: round ? leg : null }, vehicles: offered, freeCancellationUntil: until, minPeopleNeeded } };
 }
 
 /** GET /api/public/transfer/products/{slug} (planned): null = 404 product_not_found. */

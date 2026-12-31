@@ -1204,3 +1204,14 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
   html[dir=rtl] .ptg-o.on + .ptg-o { border-right: 0; } html[dir=rtl] .ptg-o:has(+ .ptg-o.on) { border-right-color: var(--line); border-left-color: var(--brand); }
   html[dir=rtl] .ptg-o.on + .ptg-o { border-left-color: var(--line); }
 }
+/* Owner, 31 Dec (min passengers): "This trip is for 8 people or more." A calm note, not an error: neutral box, the
+   accent icon, the passenger count inside it (the list follows it at once), WhatsApp under it when there is a number. */
+.tf .zone-out.min-people { align-items: flex-start; gap: calc(11 * var(--u)); padding: calc(14.5 * var(--u)) calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); background: color-mix(in oklab, var(--brand-soft) 45%, #fff); color: var(--text); }
+.tf .zone-out.min-people > svg { color: var(--brand); margin-top: calc(2 * var(--u)); }
+.tf .zone-out.min-people b { color: var(--ink); font-size: calc(14.5 * var(--u)); }
+.tf .zone-out.min-people a { color: var(--brand-d); }
+.mp-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(9 * var(--u)); }
+.mp-row { display: flex; align-items: center; justify-content: space-between; gap: calc(11 * var(--u)); flex-wrap: wrap; font-size: calc(13 * var(--u)); color: var(--muted); }
+.mp-row > .tbx { flex: 1; } .mp-row .tln { border: 0 !important; padding: 0 !important; margin: 0 !important; } .mp-row .tl { color: var(--ink); font-weight: 600; }
+.mp-wa { font-size: calc(13 * var(--u)); color: var(--muted); }
+.tf .zone-out.min-people .cb svg { color: inherit; margin: 0; } /* the stepper keeps its own colours (the old note paints every icon) */

@@ -51,6 +51,7 @@ export const EN = {
 	rRequired: 'This is required.',
 	rInvalid: 'Check this.',
 	rTooSmall: 'This car is too small for your group.',
+	rTooFew: 'This car is for a bigger group. Choose another car.',
 	rNotOffered: 'This car is not offered for this trip.',
 	rRoundOff: 'Round trip is not offered for this trip. Choose One way.',
 	rTypeOff: 'This type of transfer is not available.',
@@ -174,6 +175,9 @@ export const EN = {
 	/** Owner, 30 Dec: no car fits the group (the too small ones are hidden). */
 	noCarT: (group: string) => `No car for ${group}`,
 	noCarP: 'Change the number of passengers or bags.',
+	minPeopleT: (n: number) => `This trip is for ${n} people or more.`,
+	minPeopleP: 'Change the number of passengers:',
+	capRange: (a: number, b: number) => `${a} to ${b}`,
 	fixedThereBack2: 'fixed price, there and back',
 	bothWays: 'both ways',
 	wholeCar: 'whole car, fixed price',
