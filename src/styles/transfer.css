@@ -1098,3 +1098,13 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 .tf .carc:focus-within { outline: none; }
 .tf .carc.on { background: color-mix(in oklab, var(--accent) 4%, white); box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--brand); }
 .tf .carc:has(input:focus-visible) { box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--brand-d); }
+
+/* ===== Same identity, choice A — the receipt top as the booking form's (booking.css .sum-when, .dtile): the date tile and
+   grey icon lines on white; the route's two ends as lines with their dots (black = from, accent = to). ===== */
+.sum-when { display: flex; gap: calc(12.5 * var(--u)); align-items: flex-start; min-width: 0; }
+.dtile { width: calc(50.5 * var(--u)); flex: none; display: flex; flex-direction: column; align-items: center; padding: calc(5.5 * var(--u)) 0 calc(3.5 * var(--u)); border: 1px solid var(--line); border-radius: calc(11 * var(--u) * var(--rk)); background: #fff; }
+.dtile small { font-size: calc(9.5 * var(--u)); font-weight: 700; color: var(--brand); letter-spacing: .05em; } .dtile small:last-child { color: var(--muted); }
+.dtile b { font-size: calc(20 * var(--u)); line-height: 1.1; font-weight: 800; color: var(--ink); } .dtile.none small, .dtile.none b { color: var(--faint); }
+.sum-when .ilines { flex: 1; min-width: 0; }
+.ilines .rdot { width: calc(14.5 * var(--u)); height: calc(14.5 * var(--u)); flex: none; display: grid; place-items: center; }
+.ilines .rdot::before { content: ""; width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: 50%; background: var(--ink); } .ilines .rdot.b::before { background: var(--brand); }

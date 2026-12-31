@@ -228,6 +228,7 @@ export const EN = {
 	// ---- summary ----
 	yourTrip: 'Your trip',
 	dateNotChosen: 'Date and time: not chosen',
+	noDateTile: 'DATE', // the receipt's date tile without a date (booking form)
 	retNotChosen: 'Return: not chosen',
 	carLine: (name: string, cap: number) => `${name} · up to ${cap}`,
 	carNext: 'Car: next step',

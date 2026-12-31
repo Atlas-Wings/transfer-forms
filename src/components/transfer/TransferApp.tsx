@@ -263,6 +263,14 @@ const ZoneOut = ({ side, waLink }: { side: 'from' | 'to'; waLink: string | null 
 		<span><b>{side === 'from' ? T.zoneNoPickup : T.zoneNoDrop}</b> {T.zoneArea}{waLink && <> {T.askOnPre} <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a>{T.askOnPost}</>}</span>
 	</p>
 );
+/** Owner, 31 Dec (same identity): the booking form's date tile on the receipt: "SAT / 2 / JAN"; no date: "DATE / –". */
+function DateTile({ date }: { date: string | null }) {
+	if (!date) return <span className="dtile none"><small>{T.noDateTile}</small><b className="num">–</b><small>&nbsp;</small></span>;
+	const [y, m, d] = date.split('-').map(Number);
+	const dt = new Date(y, m - 1, d);
+	const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(intlLocale(), o).format(dt).toUpperCase();
+	return <span className="dtile"><small>{f({ weekday: 'short' })}</small><b className="num">{d}</b><small>{f({ month: 'short' })}</small></span>;
+}
 const Err = ({ children }: { children: ReactNode }) => <p className="err" role="alert"><Ic n="Danger" size={11.5} />{children}</p>; // the booking form's .ferr look
 
 /** Car picture: the class's cover photo, else a drawing by size. */
@@ -1443,19 +1451,23 @@ export default function TransferApp() {
 					<img className="p-img" src={product.imageUrl} alt="" referrerPolicy="no-referrer" decoding="async" onError={() => setCoverBroken(true)} />
 					<b className="sum-n" title={product.name}>{product.name}</b>
 				</div>}
-				<div className="sum-top">
-					<span className="sum-k"><Ic n={typeMeta[2]} size={12.5} />{typeMeta[1]()} · {trip.round ? T.roundTrip : T.oneWay}</span>
-					{route()}
-				</div>
+				{/* Owner, 31 Dec (same identity, choice A): the booking form's receipt top: the date tile and grey icon lines on
+				    white; the transfer's type and its route (From, To) are lines of that list. */}
 				<div className="sum-b">
+					<div className="sum-when">
+					<DateTile date={trip.date} />
 					<ul className="ilines">
-						<li><Ic n="Calendar" size={14.5} /><span>{trip.date ? <>{whenText}<b className="num">{trip.time}</b>{outFlightOn && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">{T.dateNotChosen}</span>}</span></li>
+						<li><Ic n={typeMeta[2]} size={14.5} /><span className="ell">{typeMeta[1]()} · {trip.round ? T.roundTrip : T.oneWay}</span></li>
+						<li><i className="rdot a" aria-hidden /><span className="ell" title={trip.from?.label}>{trip.from?.label ?? <span className="muted">{T.pickup}</span>}</span></li>
+						<li><i className="rdot b" aria-hidden /><span className="ell" title={trip.to?.label}>{trip.to?.label ?? <span className="muted">{T.dropoff}</span>}</span></li>
+						<li><Ic n="Clock" size={14.5} /><span>{trip.date && trip.time ? <><b className="num">{trip.time}</b>{outFlightOn && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</> : <span className="muted">{T.dateNotChosen}</span>}</span></li>
 						{trip.round && (golfDay
 							? <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retTime ? <>{T.ret} <b className="num">{trip.retTime}</b></> : <span className="muted">{T.retNotChosen}</span>}</span></li>
 							: <li><Ic n="ArrowSwapHorizontal" size={14.5} /><span>{trip.retDate ? <>{T.ret} {dayText(trip.retDate)}{trip.retTime && <> · <b className="num">{trip.retTime}</b></>}{retFlightOn && trip.retFlight.trim() ? ` · ${trip.retFlight.trim()}` : ''}</> : <span className="muted">{T.retNotChosen}</span>}</span></li>)}
 						{step === 3 && <li><Ic n="Profile2User" size={14.5} /><span>{peopleText}</span></li>}
 						<li><Ic n="Car" size={14.5} /><span>{step !== 1 && car ? <><bdi>{car.name}</bdi>{T.carLine('', car.capacity)}</> : <span className="muted">{step === 1 ? T.carNext : T.carNotChosen}</span>}</span></li>
 					</ul>
+					</div>
 					{step !== 3 && counters()}
 					{step !== 1 && car ? (
 						<>

@@ -216,6 +216,7 @@ export const AR: Copy = {
 
 	yourTrip: 'رحلتك',
 	dateNotChosen: 'التاريخ والوقت: لم يُختارا بعد',
+	noDateTile: 'التاريخ', // the receipt's date tile without a date (booking form)
 	retNotChosen: 'العودة: لم تُختر بعد',
 	carLine: (name, cap) => `${name} · حتى ${cap}`,
 	carNext: 'السيارة: الخطوة التالية',

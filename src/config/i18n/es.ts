@@ -206,6 +206,7 @@ export const ES: Copy = {
 
 	yourTrip: 'Tu trayecto',
 	dateNotChosen: 'Fecha y hora: sin elegir',
+	noDateTile: 'FECHA', // the receipt's date tile without a date (booking form)
 	retNotChosen: 'Vuelta: sin elegir',
 	carLine: (name, cap) => `${name} · hasta ${cap}`,
 	carNext: 'Vehículo: siguiente paso',
