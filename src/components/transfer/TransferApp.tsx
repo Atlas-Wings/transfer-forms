@@ -606,7 +606,7 @@ export default function TransferApp() {
 			const key = zk[k], p = trip[k];
 			if (!key || key in zoneOk || !p) continue;
 			void checkZone(arrival.current.brand, product!.slug, { lat: p.lat!, lng: p.lng! }).then((r) => {
-				if (live && r) { setZoneOk((m) => ({ ...m, [key]: r.served })); setZoneName((m) => ({ ...m, [key]: r.zone ? r.zone.name ?? (r.zone.radiusKm ? `up to ${r.zone.radiusKm} km` : null) : null })); }
+				if (live && r) { setZoneOk((m) => ({ ...m, [key]: r.served })); setZoneName((m) => ({ ...m, [key]: r.zone ? r.zone.name ?? (r.zone.radiusKm ? T.upToKm(r.zone.radiusKm) : null) : null })); }
 			});
 		}
 		return () => { live = false; };

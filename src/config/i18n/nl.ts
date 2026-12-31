@@ -1,6 +1,7 @@
 // AI translation, to be checked by a native speaker (owner, 31 Dec). Dutch text of the transfer form.
 // Same keys and shapes as EN in ../copy.ts (the type makes sure nothing is missing).
 import type { Copy } from '../copy';
+import { num1 } from '../copy';
 
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -144,9 +145,10 @@ export const NL: Copy = {
 	passengers: 'Reizigers',
 	tripDetails: 'Details van de rit',
 	oneFixedPrice: 'één vaste prijs',
-	km: (n) => `${n} km`,
+	km: (n) => `${num1(n)} km`,
 	carAria: 'Auto',
 	upTo: (n) => `Tot ${n}`,
+	upToKm: (n) => `Tot ${num1(n)} km`,
 	noCarT: (group) => `Geen auto voor ${group}`,
 	noCarP: 'Pas het aantal reizigers of koffers aan.',
 	fixedThereBack2: 'vaste prijs, heen en terug',
@@ -228,7 +230,7 @@ export const NL: Copy = {
 	fromPrice: 'Vanaf',
 	from: 'Van',
 	to: 'Naar',
-	forKm: (n) => `voor ${n} km`,
+	forKm: (n) => `voor ${num1(n)} km`,
 	promoNext: 'Gaat in de volgende stap van elke auto af. Transfers vallen onder deze code.',
 	next: 'Verder', // the phone bar's button (booking form)
 	nextCar: 'Verder: Kies uw auto',
@@ -344,7 +346,7 @@ export const NL: Copy = {
 	allCountries: 'Alle landen',
 	noCountry: 'Geen land gevonden',
 
-	routeAria: (km, time) => `Route: ${km} km, ongeveer ${time}`,
+	routeAria: (km, time) => `Route: ${num1(km)} km, ongeveer ${time}`,
 	routeMap: 'Routekaart',
 	roadWait: 'Route zoeken…',
 	clickToPin: (pickup) => `Klik op de kaart om de speld voor ${pickup ? 'ophalen' : 'afzetten'} te zetten`,

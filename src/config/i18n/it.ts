@@ -1,6 +1,7 @@
 // AI translation, to be checked by a native speaker (owner, 31 Dec). Italian text of the transfer form.
 // Same keys and shapes as EN in ../copy.ts (the type makes sure nothing is missing).
 import type { Copy } from '../copy';
+import { num1 } from '../copy';
 
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -144,9 +145,10 @@ export const IT: Copy = {
 	passengers: 'Passeggeri',
 	tripDetails: 'Dettagli del viaggio',
 	oneFixedPrice: 'un prezzo fisso',
-	km: (n) => `${n} km`,
+	km: (n) => `${num1(n)} km`,
 	carAria: 'Veicolo',
 	upTo: (n) => `Fino a ${n}`,
+	upToKm: (n) => `Fino a ${num1(n)} km`,
 	noCarT: (group) => `Nessun veicolo per ${group}`,
 	noCarP: 'Cambi il numero di passeggeri o di valigie.',
 	fixedThereBack2: 'prezzo fisso, andata e ritorno',
@@ -228,7 +230,7 @@ export const IT: Copy = {
 	fromPrice: 'Da',
 	from: 'Partenza',
 	to: 'Arrivo',
-	forKm: (n) => `per ${n} km`,
+	forKm: (n) => `per ${num1(n)} km`,
 	promoNext: 'Lo sconto si applica a ogni veicolo nel passaggio successivo. I transfer sono inclusi in questo codice.',
 	next: 'Avanti', // the phone bar's button (booking form)
 	nextCar: 'Avanti: Il veicolo',
@@ -344,7 +346,7 @@ export const IT: Copy = {
 	allCountries: 'Tutti i paesi',
 	noCountry: 'Nessun paese trovato',
 
-	routeAria: (km, time) => `Percorso: ${km} km, circa ${time}`,
+	routeAria: (km, time) => `Percorso: ${num1(km)} km, circa ${time}`,
 	routeMap: 'Mappa del percorso',
 	roadWait: 'Ricerca del percorso…',
 	clickToPin: (pickup) => `Clicchi sulla mappa per mettere il segnaposto di ${pickup ? 'ritiro' : 'arrivo'}`,

@@ -167,9 +167,10 @@ export const EN = {
 	passengers: 'Passengers',
 	tripDetails: 'Trip details',
 	oneFixedPrice: 'one fixed price',
-	km: (n: number) => `${n} km`,
+	km: (n: number) => `${num1(n)} km`,
 	carAria: 'Car',
 	upTo: (n: number) => `Up to ${n}`,
+	upToKm: (n: number) => `Up to ${num1(n)} km`,
 	/** Owner, 30 Dec: no car fits the group (the too small ones are hidden). */
 	noCarT: (group: string) => `No car for ${group}`,
 	noCarP: 'Change the number of passengers or bags.',
@@ -254,7 +255,7 @@ export const EN = {
 	fromPrice: 'From',
 	from: 'From',
 	to: 'To',
-	forKm: (n: number) => `for ${n} km`,
+	forKm: (n: number) => `for ${num1(n)} km`,
 	promoNext: 'Taken off every car in the next step. Transfers are included in this code.',
 	next: 'Next', // the phone bar's button (booking form)
 	nextCar: 'Next: Choose your car',
@@ -375,7 +376,7 @@ export const EN = {
 	noCountry: 'No country found',
 
 	// ---- map ----
-	routeAria: (km: number, time: string) => `Route: ${km} km, about ${time}`,
+	routeAria: (km: number, time: string) => `Route: ${num1(km)} km, about ${time}`,
 	routeMap: 'Route map',
 	roadWait: 'Finding the road…',
 	clickToPin: (pickup: boolean) => `Click the map to drop the ${pickup ? 'pickup' : 'drop-off'} pin`,
@@ -434,3 +435,5 @@ export const uiLang = (): UiLang => currentLang;
 export const isRtl = (): boolean => currentLang === 'ar';
 /** The locale for dates, numbers and money (Arabic keeps Western digits). */
 export const intlLocale = (): string => ({ en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', it: 'it-IT', pt: 'pt-PT', nl: 'nl-NL', ar: 'ar-MA-u-nu-latn' })[currentLang];
+/** A number as written in the form's language: 6.4 (en), 6,4 (fr, es, de, it, pt, nl, ar), at most one decimal. */
+export const num1 = (n: number): string => new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 1 }).format(n);

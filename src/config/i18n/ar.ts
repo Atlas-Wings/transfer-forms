@@ -2,6 +2,7 @@
 // right to left). Same keys and shapes as EN in ../copy.ts (the type makes sure nothing is missing).
 // Numbers stay in Western digits (0-9), as on Moroccan sites and in prices.
 import type { Copy } from '../copy';
+import { num1 } from '../copy';
 
 /** Arabic plural: 1 → one, 2 → two, 3–10 → few, otherwise many (each form already holds the number where needed). */
 const pl = (n: number, one: string, two: string, few: string, many: string) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? few : many);
@@ -154,9 +155,10 @@ export const AR: Copy = {
 	passengers: 'الركاب',
 	tripDetails: 'تفاصيل الرحلة',
 	oneFixedPrice: 'سعر ثابت واحد',
-	km: (n) => `${n} كم`,
+	km: (n) => `${num1(n)} كم`,
 	carAria: 'السيارة',
 	upTo: (n) => `حتى ${n}`,
+	upToKm: (n) => `حتى ${num1(n)} كم`,
 	noCarT: (group) => `لا توجد سيارة مناسبة: ${group}`,
 	noCarP: 'غيّر عدد الركاب أو الحقائب.',
 	fixedThereBack2: 'سعر ثابت، ذهاب وعودة',
@@ -238,7 +240,7 @@ export const AR: Copy = {
 	fromPrice: 'ابتداءً من',
 	from: 'من',
 	to: 'إلى',
-	forKm: (n) => `لمسافة ${n} كم`,
+	forKm: (n) => `لمسافة ${num1(n)} كم`,
 	promoNext: 'يُخصم من كل سيارة في الخطوة التالية. خدمات النقل مشمولة بهذا الرمز.',
 	next: 'التالي', // the phone bar's button (booking form)
 	nextCar: 'التالي: اختر سيارتك',
@@ -354,7 +356,7 @@ export const AR: Copy = {
 	allCountries: 'كل البلدان',
 	noCountry: 'لم يُعثر على أي بلد',
 
-	routeAria: (km, time) => `المسار: ${km} كم، حوالي ${time}`,
+	routeAria: (km, time) => `المسار: ${num1(km)} كم، حوالي ${time}`,
 	routeMap: 'خريطة المسار',
 	roadWait: 'نبحث عن الطريق…',
 	clickToPin: (pickup) => `انقر على الخريطة لوضع علامة ${pickup ? 'الاستلام' : 'الوصول'}`,
