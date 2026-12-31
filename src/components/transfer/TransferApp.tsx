@@ -1591,6 +1591,27 @@ export default function TransferApp() {
 	return (
 		<div className="tf">
 			<Top brandId={arrival.current.brand} step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} onBack={step === 2 || step === 3 ? () => go(step === 3 ? 2 : 1) : undefined} provider={provider} lang={{ value: uiLang, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
+			{/* Owner, 31 Dec (same identity, choice G): the booking form's phone hero on every step: a photo band (the
+			    product's photo, else the accent tint) and a white card with the title, the date tile, short lines and free
+			    cancellation. Phone only (CSS). */}
+			{phone && (
+				<div className="ph-hero">
+					<span className="ph-tint" aria-hidden>{product?.imageUrl && !coverBroken && <img className="p-img" src={product.imageUrl} alt="" referrerPolicy="no-referrer" decoding="async" onError={() => setCoverBroken(true)} />}</span>
+					<div className="ph-sumcard">
+						<b className="ell2" title={product?.name ?? T.heroTitle}>{product?.name ?? T.heroTitle}</b>
+						<div className="sum-when">
+							<DateTile date={trip.date} />
+							<ul className="ilines">
+								<li><Ic n={typeMeta[2]} size={14.5} /><span className="ell">{typeMeta[1]()} · {trip.round ? T.roundTrip : T.oneWay}</span></li>
+								<li><i className="rdot a" aria-hidden /><span className="ell" title={trip.from?.label}>{trip.from?.label ?? <span className="muted">{T.pickup}</span>}</span></li>
+								<li><i className="rdot b" aria-hidden /><span className="ell" title={trip.to?.label}>{trip.to?.label ?? <span className="muted">{T.dropoff}</span>}</span></li>
+								<li><Ic n="Clock" size={14.5} /><span>{trip.date && trip.time ? <b className="num">{trip.time}</b> : <span className="muted">{T.dateNotChosen}</span>}</span></li>
+							</ul>
+						</div>
+						{freeText && <span className="free"><Ic n="ShieldTick" v="Bold" size={14.5} />{T.freeCancel} <span>{freeText}</span></span>}
+					</div>
+				</div>
+			)}
 			<div className="wrap">
 				<div className="col">
 					{stepBody}

@@ -1121,3 +1121,18 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
 
 /* ===== Round 2 — 6: a car with only the built-in drawing: the same panel and size as the photo cars. ===== */
 .car-pic.drawn .car-art { position: absolute; left: 4%; right: 4%; top: 22%; z-index: 1; width: 92%; height: auto; }
+
+/* ===== Same identity, choice G — the booking form's phone hero (booking.css .ph-hero, .ph-tint, .ph-sumcard); the page
+   title above the form is then hidden on a phone (as the booking form's .ph1). ===== */
+.ph-hero { display: none; }
+@media (max-width: 767px) {
+	.ph-hero { display: block; position: relative; padding: calc(16 * var(--u)) calc(14.5 * var(--u)) calc(3.5 * var(--u)); }
+	.ph-tint { position: absolute; left: 0; right: 0; top: 0; height: calc(135 * var(--u)); overflow: hidden; background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 75%, white) 0%, var(--accent) 55%, color-mix(in oklab, var(--accent) 60%, black) 100%); }
+	.ph-tint .p-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+	.ph-sumcard { position: relative; margin-top: calc(36 * var(--u)); padding: calc(14.5 * var(--u)); border-radius: calc(14.5 * var(--u) * var(--rk)); background: #fff; box-shadow: 0 calc(5.5 * var(--u)) calc(21.5 * var(--u)) calc(-7 * var(--u)) rgba(0, 0, 0, .25); display: flex; flex-direction: column; gap: calc(11 * var(--u)); }
+	.ph-sumcard > b { font-size: calc(14.5 * var(--u)); color: var(--ink); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+	.ph-sumcard .dtile { width: calc(45 * var(--u)); } .ph-sumcard .ilines { font-size: calc(12 * var(--u)); gap: calc(4.5 * var(--u)); }
+	.ph-sumcard .free, .ph-sumcard .free svg { color: var(--good); }
+	.tf .hero, .tf .ph1 { display: none; }
+	.tf .wrap { padding-top: calc(3.5 * var(--u)); }
+}
