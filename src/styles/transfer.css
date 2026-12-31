@@ -1055,3 +1055,13 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 .tf .tot-n { margin-top: 0; }
 .tf .free { font-size: calc(12.5 * var(--u)); }
 .tf .legal { line-height: 1.5; }
+
+/* ===== Same identity D — titles (booking.css .sec-b h2, .ph1 h1) and the phone's passengers card (.tbx-card). ===== */
+.tf .sec-h { display: flex; align-items: center; gap: calc(9 * var(--u)); }
+.hero h1 { margin: calc(5.5 * var(--u)) 0 calc(5.5 * var(--u)); font-size: calc(27 * var(--u)); line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+@media (max-width: 767px) {
+	.hero h1 { font-size: calc(22 * var(--u)); margin-top: calc(3.5 * var(--u)); }
+	.tf .card.trip > .sec-h { margin-bottom: calc(-3.5 * var(--u)); } /* 11 below a section title, as the booking form on a phone */
+	.tf .tf-pay .sec-h { margin-bottom: calc(11 * var(--u)); }
+	.tf .tbx-card { padding: calc(14.5 * var(--u)) calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; font-size: calc(13 * var(--u)); }
+}
