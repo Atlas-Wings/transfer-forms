@@ -116,7 +116,7 @@ button { font: inherit; color: inherit; }
 .fld.focus { border-color: var(--brand); box-shadow: 0 0 0 calc(3.5 * var(--u)) var(--ring); }
 .fld.ok { border-color: color-mix(in oklab, var(--good) 45%, var(--field-line)); } .fld.ok > svg { color: var(--good); }
 .flight { display: grid; grid-template-columns: minmax(0, calc(270 * var(--u))) 1fr; gap: calc(12.5 * var(--u)); align-items: center; }
-.hint { display: flex; align-items: center; gap: calc(5.5 * var(--u)); margin: 0; font-size: calc(11.5 * var(--u)); color: var(--muted); } .hint svg { color: var(--good); flex: none; }
+.hint { display: flex; align-items: center; gap: calc(5.5 * var(--u)); margin: 0; font-size: calc(11.5 * var(--u)); color: var(--muted); } .hint svg { color: var(--brand); flex: none; } .hint.ok svg { color: var(--good); } /* owner, 31 Dec (appearance): a plain hint follows the accent; the fixed green only says "right" */
 .who { display: grid; grid-template-columns: 1fr 1fr; gap: calc(9 * var(--u)); }
 .stp { display: flex; align-items: center; gap: calc(11 * var(--u)); padding: calc(11 * var(--u)) calc(12.5 * var(--u)); border: 1px solid var(--line); border-radius: calc(12.5 * var(--u) * var(--rk)); }
 .stp-ic { width: calc(34 * var(--u)); height: calc(34 * var(--u)); flex: none; border-radius: calc(10 * var(--u) * var(--rk)); display: grid; place-items: center; background: var(--line-2); color: var(--muted); }
@@ -1140,3 +1140,20 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
 /* Owner, 31 Dec (real roads): while the road is asked, a light note on the map (the pins show, no line). */
 .map-road { position: absolute; z-index: 500; left: 50%; top: calc(9 * var(--u)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: calc(6 * var(--u)); padding: calc(5.5 * var(--u)) calc(11 * var(--u)); border-radius: 999px; background: rgba(255, 255, 255, .94); box-shadow: 0 1px calc(4 * var(--u)) rgba(0, 0, 0, .15); font-size: calc(12 * var(--u)); color: var(--muted); white-space: nowrap; }
 .map-road .spin.sm { border-color: var(--line); border-top-color: var(--brand); }
+
+/* Owner, 31 Dec (appearance check): the car card follows its own width, not the window. At size 150, or on a tablet,
+   the left column is narrow: the picture shrinks with the card (never more than 36 % of it), and below 40em (the card's
+   own text size, so it scales with the size setting) the price goes under the name, as on the phone. Before, the name
+   column could be 0 px wide and the card spilled under the receipt. The phone keeps its own rules. */
+@media (min-width: 768px) {
+  .tf .carc { container-type: inline-size; }
+  .tf .carc .car-ph { width: min(calc(210 * var(--u)), 36cqi); height: auto; aspect-ratio: 3 / 2; }
+  @container (max-width: 40em) {
+    .tf .car-b { grid-template-columns: minmax(0, 1fr); }
+    .tf .car-p { grid-column: 1; grid-row: auto; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 calc(5.5 * var(--u)); text-align: start; }
+  }
+}
+/* Same check: at big sizes on a mid-size screen the receipt column took most of the page (480 px of 768 at size 150).
+   It now takes at most 45 % of the page; at the default size its usual width is smaller, so nothing changes there. */
+@media (min-width: 768px) { .tf .wrap { grid-template-columns: minmax(0, 1fr) min(calc(342 * var(--u)), 45%); } }
+@media (max-width: 1080px) and (min-width: 768px) { .tf .wrap { grid-template-columns: minmax(0, 1fr) min(calc(288 * var(--u)), 45%); } }

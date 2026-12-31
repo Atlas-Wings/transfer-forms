@@ -1173,7 +1173,7 @@ export default function TransferApp() {
 						<input value={v} onChange={(e) => set(ret ? { retFlight: cleanFlight(e.target.value) } : { flight: cleanFlight(e.target.value) })} placeholder={T.flightPh} maxLength={8} autoComplete="off" spellCheck={false} />
 						{ok ? <Ic n="TickCircle" v="Bold" size={16} /> : <Ic n="Airplane" size={16} />}
 					</label>
-					<p className={`hint${odd ? ' soft' : ''}`}><Ic n={ok ? 'TickCircle' : odd ? 'InfoCircle' : 'Airplane'} size={12.5} />{ok ? T.flightOk : odd ? T.flightCheck : T.flightHint}</p>
+					<p className={`hint${ok ? ' ok' : odd ? ' soft' : ''}`}><Ic n={ok ? 'TickCircle' : odd ? 'InfoCircle' : 'Airplane'} size={12.5} />{ok ? T.flightOk : odd ? T.flightCheck : T.flightHint}</p>
 				</div>
 			</div>
 		);
