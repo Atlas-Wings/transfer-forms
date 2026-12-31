@@ -1223,3 +1223,8 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
 /* Pilot, 31 Dec (live Google): Google's terms need its logo visible at the bottom left, so on Google the km box sits at
    the top left (it hides while "Finding the road…" shows at the top). */
 .map.g .map-info { top: calc(9 * var(--u)); bottom: auto; }
+/* Owner, 31 Dec (as the booking form .alert): "Please check N fields. We kept everything you typed." on top of the step. */
+.tf .alert { display: flex; gap: calc(9 * var(--u)); align-items: center; margin: 0 0 calc(14.5 * var(--u)); padding: calc(11 * var(--u)) calc(14.5 * var(--u)); border-radius: calc(11 * var(--u) * var(--rk)); background: var(--bad-soft); color: var(--ink); font-size: calc(12.5 * var(--u)); line-height: 1.4; }
+.tf .alert svg { color: var(--bad); flex: none; } .tf .alert b { color: var(--bad); }
+/* Owner rule, 31 Dec: a main button is ONE line (TransferApp steps the font down when the words are too long). */
+.tf .btn-main { white-space: nowrap; } .tf .btn-main > * { white-space: nowrap; flex-shrink: 0; } .tf .btn-main > span:not(.spin) { flex-shrink: 1; min-width: 0; }

@@ -2,7 +2,7 @@
 // (design/transfer-form/public, owner 14 Dec 2026). 3 steps: Trip · Car · Details → "Pay €X" (Stripe, batch 11) or "Send request".
 // Prices in EUR, by distance, always from the server's quote (design/transfer-form/api-contract.md).
 import { applyLook, devLook, parseLook } from '../../lib/appearance';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getRoad, cancelPayment, checkPromo, checkZone, getPaymentStatus, getProduct, getQuote, getSettings, isSendError, onFormOff, sendRequest } from '../../lib/api';
 import { KIND_TYPE, zonesFor, zoneSides } from '../../lib/zones';
 import { captureArrival, type Arrival } from '../../lib/arrival';
@@ -316,6 +316,23 @@ const NOTE_MAX = 500;
 
 export default function TransferApp() {
 	const phone = useIsPhone();
+	// Owner rule, 31 Dec: a main button (Next, Send, Pay) never takes 2 rows, in any language, size or width: one line,
+	// and when the words are too long the font steps down a little until they fit (same height, the price never cut).
+	useLayoutEffect(() => {
+		const fit = () => {
+			for (const el of document.querySelectorAll<HTMLElement>('.tf .btn-main')) {
+				el.style.fontSize = '';
+				// Too wide: the button itself overflows, or a text inside it is clipped (the phone bar cuts with "…").
+				const over = () => el.scrollWidth > el.clientWidth + 1 || [...el.children].some((c) => c instanceof HTMLElement && c.scrollWidth > c.clientWidth + 1);
+				if (!el.offsetParent || !over()) continue;
+				let px = parseFloat(getComputedStyle(el).fontSize);
+				while (over() && px > 10) { px -= 0.5; el.style.fontSize = `${px}px`; }
+			}
+		};
+		fit();
+		window.addEventListener('resize', fit);
+		return () => window.removeEventListener('resize', fit);
+	});
 	// Owner, 26 Dec: the provider under the brand ("by …"): the workspace's company name.
 	const provider = useProvider();
 	// The saved trip of a paid booking, kept in memory for the "Booked" page once it left sessionStorage.
@@ -1277,6 +1294,12 @@ export default function TransferApp() {
 	];
 	// The row says "Passengers": no block title above it (the word once); the group keeps the name for screen readers.
 	const counters = (card?: boolean) => <Counters rows={countRows} card={card} label={null} aria={T.passengers} />;
+	// Owner, 31 Dec (as the booking form): after Next / Send, "Please check N fields. We kept everything you typed." on top
+	// of the step; the count follows the fields as they are fixed, gone at 0.
+	const alertN = step === 1 ? (tried ? new Set([...(Object.keys(errs1) as (keyof typeof errs1)[]).filter((k) => shown1(k)), ...Object.keys(reasons)]).size : 0)
+		: step === 2 ? (carTried && !car && fitting.length > 0 ? 1 : 0)
+		: tried3 ? Object.keys(errs3).length + (payTried && pay && (!payChoice || (onPage && !method)) ? 1 : 0) : 0;
+	const alertBar = alertN > 0 ? <p className="alert" role="alert"><Ic n="Danger" size={16} /><span><b>{T.checkN(alertN)}</b> {T.keptAll}</span></p> : null;
 	const tripStep = (
 		<>
 			{/* Owner, 26 Dec: a product link starts with the trip card (its name stays as the page's h1 for screen readers);
@@ -1290,6 +1313,7 @@ export default function TransferApp() {
 			)}
 			{/* Owner, 26 Dec: the info line is the product's own (none without a product), shown as written. */}
 			{product?.infoBox?.trim() && <p className="info-box"><Ic n="InfoCircle" size={14.5} /><span>{product.infoBox.trim()}</span></p>}
+			{alertBar /* as the booking form: under the page title, on top of the form */}
 			<section className="card trip">
 				<h2 className="sec-h">{T.yourTrip}</h2>
 				<div className="route">
@@ -1759,6 +1783,7 @@ export default function TransferApp() {
 			)}
 			<div className="wrap">
 				<div className="col">
+					{step !== 1 && alertBar}
 					{stepBody}
 				</div>
 				{!phone && (

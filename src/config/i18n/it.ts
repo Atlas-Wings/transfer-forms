@@ -152,6 +152,8 @@ export const IT: Copy = {
 	upToKm: (n) => `Fino a ${num1(n)} km`,
 	noCarT: (group) => `Nessun veicolo per ${group}`,
 	noCarP: 'Cambi il numero di passeggeri o di valigie.',
+	checkN: (n) => `Controlli ${n} ${n === 1 ? 'campo' : 'campi'}.`,
+	keptAll: 'Abbiamo conservato tutto ciò che ha scritto.',
 	minPeopleT: (n) => `Questo viaggio è per ${n} persone o più.`,
 	minPeopleP: 'Cambi il numero di passeggeri:',
 	capRange: (a, b) => `da ${a} a ${b}`,

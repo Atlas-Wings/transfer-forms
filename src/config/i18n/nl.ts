@@ -152,6 +152,8 @@ export const NL: Copy = {
 	upToKm: (n) => `Tot ${num1(n)} km`,
 	noCarT: (group) => `Geen auto voor ${group}`,
 	noCarP: 'Pas het aantal reizigers of koffers aan.',
+	checkN: (n) => `Controleer ${n} ${n === 1 ? 'veld' : 'velden'}.`,
+	keptAll: 'We hebben alles bewaard wat u hebt ingevuld.',
 	minPeopleT: (n) => `Deze rit is voor ${n} personen of meer.`,
 	minPeopleP: 'Pas het aantal reizigers aan:',
 	capRange: (a, b) => `${a} tot ${b}`,

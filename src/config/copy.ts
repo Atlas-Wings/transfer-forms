@@ -175,6 +175,8 @@ export const EN = {
 	/** Owner, 30 Dec: no car fits the group (the too small ones are hidden). */
 	noCarT: (group: string) => `No car for ${group}`,
 	noCarP: 'Change the number of passengers or bags.',
+	checkN: (n: number) => `Please check ${n} field${n === 1 ? '' : 's'}.`,
+	keptAll: 'We kept everything you typed.',
 	minPeopleT: (n: number) => `This trip is for ${n} people or more.`,
 	minPeopleP: 'Change the number of passengers:',
 	capRange: (a: number, b: number) => `${a} to ${b}`,
