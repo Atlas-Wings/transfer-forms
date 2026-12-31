@@ -378,10 +378,9 @@ export default function TransferApp() {
 	const [trip, setTrip] = useState<Trip>({ type: 'airport', round: false, from: null, to: null, date: null, time: null, retDate: null, retTime: null, flight: '', retFlight: '', adults: 2, children: 0, bags: 0, golfBags: 0 });
 	const [pop, setPop] = useState<'' | 'pd' | 'pt' | 'rd' | 'rt'>('');
 	// Owner, 30 Dec: a golf day is one day: the return is on the pickup date (only its time is chosen), also for an old
-	// saved trip with another return date. retCut = the return time was cleared by a later pickup time.
+	// saved trip with another return date.
 	const golfDay = trip.type === 'golf' && trip.round;
 	const retDateOf = golfDay ? trip.date : trip.retDate;
-	const [retCut, setRetCut] = useState(false);
 	// Owner, 30 Dec (maps): Google's places are never shown on the OpenStreetMap map. On OpenStreetMap (no key, or Google
 	// dropped in this visit), an address picked from Google keeps its name; its Google pin goes, the client drops it again.
 	const mapsOn = useMapsMode(false);
@@ -566,7 +565,16 @@ export default function TransferApp() {
 		return () => { live = false; };
 	}, [backRef]);
 
-	const set = (c: Partial<Trip>) => setTrip((t) => ({ ...t, ...c }));
+	// Owner rule, 31 Dec (same on both forms): a change that empties other choices (a new date empties the return
+	// date, an earlier pickup the return time, another trip type the places) shows no "choose …" for them until the next
+	// click on Next, also after an earlier failed Next. A field the client empties alone keeps the normal rule.
+	const [clean, setClean] = useState<Partial<Record<keyof Trip, true>>>({});
+	const set = (c: Partial<Trip>) => {
+		const keys = Object.keys(c) as (keyof Trip)[];
+		const empty = (k: keyof Trip) => c[k] === null || c[k] === '';
+		if (keys.some((k) => !empty(k))) setClean((x) => { const n = { ...x }; for (const k of keys) { if (empty(k)) n[k] = true; else delete n[k]; } return n; });
+		setTrip((t) => ({ ...t, ...c }));
+	};
 	const today = s?.window.today ?? new Date().toISOString().slice(0, 10);
 	const maxDay = s ? addDays(today, Math.round(s.window.maxMonthsAhead * 30.4)) : today;
 	const hours = s?.window.serviceHours ?? { from: '00:00', to: '23:59' };
@@ -774,6 +782,8 @@ export default function TransferApp() {
 	// ---- step 1 checks ----
 	const flightOk = (f: string) => FLIGHT.test(f.trim());
 	const errs1: Partial<Record<'from' | 'to' | 'date' | 'time' | 'retDate' | 'retTime' | 'flight' | 'retFlight', string>> = {};
+	/** A step-1 error as shown: after a click on Next, never for a field another change has just emptied. */
+	const shown1 = (k: keyof typeof errs1) => (tried && !clean[k] ? errs1[k] : undefined);
 	if (!trip.from) errs1.from = T.eFrom;
 	else if (!pinned(trip.from)) errs1.from = T.ePin;
 	if (!trip.to) errs1.to = T.eTo;
@@ -823,9 +833,9 @@ export default function TransferApp() {
 	useEffect(() => {
 		const to = restoreTo.current;
 		if (!to || typeof step !== 'number') return;
-		if (quoteFailed || Object.keys(reasons).length) { restoreTo.current = null; setTried(true); go(1, false); return; }
+		if (quoteFailed || Object.keys(reasons).length) { restoreTo.current = null; setTried(true); setClean({}); go(1, false); return; }
 		if (!q || !qFresh) return;
-		if (!step1Ok) { restoreTo.current = null; setTried(true); go(1, false); return; }
+		if (!step1Ok) { restoreTo.current = null; setTried(true); setClean({}); go(1, false); return; }
 		if (to === 3 && !car) { restoreTo.current = null; setCarTried(true); go(2, false); return; }
 		restoreTo.current = null;
 	}, [q, qFresh, reasons, quoteFailed, step1Ok, car, step, go]);
@@ -835,16 +845,16 @@ export default function TransferApp() {
 	const priceLoading = !qFresh && !quoteFailed && !Object.keys(reasons).length && (quoteBusy || !!bodyKey);
 	useEffect(() => {
 		if (!nextWait) return;
-		if (quoteFailed || Object.keys(reasons).length) { setNextWait(false); setTried(true); document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+		if (quoteFailed || Object.keys(reasons).length) { setNextWait(false); setTried(true); setClean({}); document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
 		if (!qFresh) return;
 		setNextWait(false);
-		if (step === 1) { setTried(true); if (step1Ok) go(2); else document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+		if (step === 1) { setTried(true); setClean({}); if (step1Ok) go(2); else document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 		else if (step === 2 && car) go(3);
 	}, [nextWait, qFresh, quoteFailed, reasons, step1Ok, car, step]); // eslint-disable-line react-hooks/exhaustive-deps
 	const next = () => {
 		if (nextWait) return; // already waiting for the price: one step only
 		if ((step === 1 && !Object.keys(errs1).length && !anyOutside && priceLoading) || (step === 2 && car && !qFresh)) { setNextWait(true); return; }
-		if (step === 1) { setTried(true); if (step1Ok) go(2); else document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+		if (step === 1) { setTried(true); setClean({}); if (step1Ok) go(2); else document.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 		else if (step === 2) {
 			// No car chosen: "Choose a car" at the cars; no car fits at all: the "no car fits" message (never a dead button).
 			if (!car) { setCarTried(true); (document.querySelector(fitting.length ? '#s-car' : '.no-car') as HTMLElement | null)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
@@ -1043,7 +1053,7 @@ export default function TransferApp() {
 	// ---- step 1: trip ----
 	const placeErr = (k: 'from' | 'to') => {
 		if (outside[k]) return <ZoneOut side={k} waLink={waLink} />;
-		const t = (tried && errs1[k]) || serverErr(k);
+		const t = shown1(k) || serverErr(k);
 		return t ? <Err>{t}{reasons[k] === 'outside_area' && waLink && <> <a href={waLink} target="_blank" rel="noreferrer">WhatsApp</a></>}</Err> : null;
 	};
 	const placeField = (k: 'from' | 'to') => {
@@ -1056,7 +1066,7 @@ export default function TransferApp() {
 				list={listKind === 'airport' ? airportItems(S, product) : listKind === 'golf' ? golfItems(S, product) : null}
 				listLabel={listKind ?? undefined}
 				near={near}
-				invalid={!!((tried && errs1[k]) || reasons[k] || outside[k])}
+				invalid={!!(shown1(k) || reasons[k] || outside[k])}
 				error={placeErr(k)}
 				onChange={(nv) => { set({ [k]: nv } as Partial<Trip>); setReasons({}); }}
 				onDropPin={() => setPin(k)}
@@ -1089,8 +1099,8 @@ export default function TransferApp() {
 		const d = ret ? trip.retDate : trip.date, t = ret ? trip.retTime : trip.time;
 		const pd = ret ? 'rd' : 'pd', ptk = ret ? 'rt' : 'pt';
 		const timeLabel = !ret && atAirport ? T.landingTime : T.pickupTime;
-		const dErr = (tried && (ret ? errs1.retDate : errs1.date)) || serverErr(ret ? 'return' : 'pickup');
-		const tErr = tried && (ret ? errs1.retTime : errs1.time);
+		const dErr = shown1(ret ? 'retDate' : 'date') || serverErr(ret ? 'return' : 'pickup');
+		const tErr = shown1(ret ? 'retTime' : 'time');
 		return (
 			<div className="dt">
 				<div className="dt-h">{ret ? <><Ic n="ArrowSwapHorizontal" size={14.5} />{T.ret}</> : <><Ic n="Calendar" size={14.5} />{trip.round ? T.outbound : T.pickup}</>}</div>
@@ -1119,9 +1129,9 @@ export default function TransferApp() {
 	};
 	// Golf: Date, Pickup time, Return time in one row (the return is that same day, after the pickup).
 	const golfWhen = () => {
-		const dErr = (tried && errs1.date) || serverErr('pickup') || serverErr('return');
-		const tErr = tried && errs1.time;
-		const rErr = (noReturnLeft ? T.noReturnLeft : null) || (retCut && !trip.retTime ? T.eRetAfter : null) || (tried && errs1.retTime);
+		const dErr = shown1('date') || serverErr('pickup') || serverErr('return');
+		const tErr = shown1('time');
+		const rErr = (noReturnLeft ? T.noReturnLeft : null) || shown1('retTime');
 		return (
 			<div className="dt golf-day">
 				<div className="dt-h"><Ic n="Calendar" size={14.5} />{T.golfDay}</div>
@@ -1145,13 +1155,13 @@ export default function TransferApp() {
 					<div className="pop-anchor r">
 						<TimePop value={trip.time} from={hours.from} to={hours.to} note={T.timeNotePickup} onDone={(hhmm) => {
 							const cut = !!trip.retTime && trip.retTime <= hhmm;
-							set({ time: hhmm, ...(cut ? { retTime: null } : {}) }); setRetCut(cut); setPop(trip.retTime && !cut ? '' : 'rt');
+							set({ time: hhmm, ...(cut ? { retTime: null } : {}) }); setPop(trip.retTime && !cut ? '' : 'rt');
 						}} />
 					</div>
 				)}
 				{pop === 'rt' && (
 					<div className="pop-anchor r">
-						<TimePop value={trip.retTime} from={hours.from} to={hours.to} after={trip.time} note={T.timeNotePickup} onDone={(hhmm) => { set({ retTime: hhmm }); setRetCut(false); setPop(''); }} />
+						<TimePop value={trip.retTime} from={hours.from} to={hours.to} after={trip.time} note={T.timeNotePickup} onDone={(hhmm) => { set({ retTime: hhmm }); setPop(''); }} />
 					</div>
 				)}
 				{(dErr || tErr || rErr) && <Err>{dErr || tErr || rErr}</Err>}
