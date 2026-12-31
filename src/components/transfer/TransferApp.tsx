@@ -26,9 +26,9 @@ import { intlLocale, isUiLang, setUiLang, T, UI_LANGS, type UiLang } from '../..
 
 type Step = 1 | 2 | 3 | 'done';
 const TYPES: [TransferType, () => string, IconName][] = [['airport', () => T.typeAirport, 'Airplane'], ['cityToCity', () => T.typeCity, 'Routing2'], ['inCity', () => T.typeInCity, 'Building'], ['golf', () => T.typeGolf, 'Flag']];
-const LANGS: [string, string][] = [['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['de', 'Deutsch'], ['it', 'Italiano'], ['ar', 'العربية']];
+const LANGS: [string, string][] = [['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['de', 'Deutsch'], ['it', 'Italiano'], ['pt', 'Português'], ['nl', 'Nederlands'], ['ar', 'العربية']];
 /** Owner, 26 Dec: the flag before each language in the menu (Arabic → Morocco). */
-const LANG_FLAG: Record<string, string> = { en: 'GB', fr: 'FR', es: 'ES', de: 'DE', it: 'IT', ar: 'MA' };
+const LANG_FLAG: Record<string, string> = { en: 'GB', fr: 'FR', es: 'ES', de: 'DE', it: 'IT', pt: 'PT', nl: 'NL', ar: 'MA' };
 const WHATSAPP = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
 /** Owner, 26 Dec: the Help number is Form settings › Help (transfer settings helpWhatsapp, as the booking form);
  *  PUBLIC_WHATSAPP_NUMBER is only a fallback. No number = no WhatsApp buttons. */
@@ -477,8 +477,9 @@ export default function TransferApp() {
 		const slug = ((new URLSearchParams(location.search).get('p') ?? '').trim() || (import.meta.env.DEV && new URLSearchParams(location.search).has('mock_ui') ? 'marrakech-airport-hotel' : '')).slice(0, 120); // dev states: the airport product
 		Promise.all([getSettings(arrival.current.brand), slug ? getProduct(arrival.current.brand, slug) : Promise.resolve(null)]).then(([r, found]) => {
 			draftOn.current = true;
+			if (found === 'error' && r.status === 'ok') { setLoad({ status: 'error' }); return; } // the product could not be loaded: Try again
 			// A product whose kind the form has no type for (or that is off in the settings) is skipped: the form as today.
-			const prod = found && KIND_TYPE[found.kind] ? found : null;
+			const prod = found && found !== 'error' && KIND_TYPE[found.kind] ? found : null;
 			setProduct(prod);
 			setLoad(r);
 			if (r.status === 'off' && r.off.appearance) applyLook({ ...parseLook(r.off.appearance), ...devLook() }, arrival.current.brand ?? null);

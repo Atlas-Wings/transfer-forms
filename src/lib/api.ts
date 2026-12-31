@@ -107,11 +107,14 @@ export async function getQuote(brand: string | null, body: QuoteBody): Promise<Q
 
 /** The transfer product of the link (?p=slug): GET /api/public/transfer/products/{slug} (planned, backend-contract §6).
  *  null = not found / not published / not built yet: the form then works as today, without a product. */
-export async function getProduct(brand: string | null, slug: string): Promise<TransferProduct | null> {
-	if (USE_MOCK) return mockProduct(slug);
+/** null = the server doesn't know this product (or it is off): the calm "choose your transfer" page. 'error' = it could
+ *  not be loaded (network, server error): the error page with Try again (pilot, 31 Dec). */
+export async function getProduct(brand: string | null, slug: string): Promise<TransferProduct | null | 'error'> {
+	if (USE_MOCK) { if (new URLSearchParams(location.search).get('mock_prod') === 'error') return 'error'; return mockProduct(slug); }
 	try {
 		const res = await call(`/api/public/transfer/products/${encodeURIComponent(slug)}${brandQ(brand)}`);
 		const b = await json(res);
+		if (res.status >= 500 || res.status === 429) return 'error';
 		if (!res.ok || !b || typeof b.kind !== 'string') return null;
 		// The cover photo (owner, 27 Dec): a path on the API ("/api/public/...") gets the API's address.
 		const img = onApi(b.imageUrl);
@@ -119,7 +122,7 @@ export async function getProduct(brand: string | null, slug: string): Promise<Tr
 		const cars = Array.isArray(b.cars) ? (b.cars as { imageUrl?: unknown }[]).map((c) => ({ ...c, imageUrl: onApi(c.imageUrl) })) : b.cars;
 		return { ...b, slug, imageUrl: img, cars } as unknown as TransferProduct;
 	} catch {
-		return null;
+		return 'error';
 	}
 }
 
