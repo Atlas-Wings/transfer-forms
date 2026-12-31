@@ -1108,3 +1108,6 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 .sum-when .ilines { flex: 1; min-width: 0; }
 .ilines .rdot { width: calc(14.5 * var(--u)); height: calc(14.5 * var(--u)); flex: none; display: grid; place-items: center; }
 .ilines .rdot::before { content: ""; width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: 50%; background: var(--ink); } .ilines .rdot.b::before { background: var(--brand); }
+
+/* ===== Same identity, round 2 — 1: "Add a note" 18 under the fields, as the booking form (no extra 16 gap). ===== */
+.tf .card.det { gap: 0; }
