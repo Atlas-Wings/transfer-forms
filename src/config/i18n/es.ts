@@ -227,6 +227,7 @@ export const ES: Copy = {
 	to: 'Destino',
 	forKm: (n) => `por ${n} km`,
 	promoNext: 'Se descuenta de cada vehículo en el siguiente paso. Los traslados están incluidos en este código.',
+	next: 'Siguiente', // the phone bar's button (booking form)
 	nextCar: 'Siguiente: tu vehículo',
 	nextDetails: 'Siguiente: tus datos',
 	viewDetails: 'Ver detalles',

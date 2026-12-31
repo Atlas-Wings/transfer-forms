@@ -1588,7 +1588,7 @@ export default function TransferApp() {
 					{holdLine(true)}
 					<span className="two"><small>{step === 1 || !car ? (golfPrice != null ? T.fixedPrice : T.fromPrice) : T.total}</small><b className="num">{(step === 1 || !car) && golfPrice != null ? eur(afterPromo(golfPrice, promo)) : step === 1 || !car ? (fromShown != null ? <>{promo && fromShown !== fromPrice && <s>{eur(fromPrice!)}</s>}{eur(fromShown)}</> : '—') : total != null ? <>{promo && total0 != null && total !== total0 && <s>{eur(total0)}</s>}{eur(total)}</> : '—'}</b><button type="button" className="vd" onClick={() => setSheet(true)} aria-haspopup="dialog">{T.viewDetails}<Ic n="ArrowUp2" size={11.5} v="Linear" /></button></span>
 					<button type="button" className="btn-main" onClick={next} disabled={sending || (step === 3 && payBlocked)} aria-busy={nextWait || undefined}>
-						{step === 1 ? T.chooseCar : step === 2 ? T.nextDetails : sending ? (pay ? T.opening : T.sending) : pay ? (amountNow != null ? T.pay(amountNow >= payNow!.full, eur(amountNow)) : T.payPlain) : T.sendRequest}
+						{step === 1 || step === 2 ? T.next : sending ? (pay ? T.opening : T.sending) : pay ? (amountNow != null ? T.pay(amountNow >= payNow!.full, eur(amountNow)) : T.payPlain) : T.sendRequest}
 						{step === 3 ? <Ic n={pay ? 'Lock1' : 'Send2'} size={16} /> : nextWait ? <span className="spin sm" aria-hidden /> : <Ic n="ArrowRight2" size={14.5} />}
 					</button>
 				</div>

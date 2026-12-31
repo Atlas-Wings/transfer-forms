@@ -1028,3 +1028,15 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 .fl-slot.on > .flight { padding-top: calc(5 * var(--u)); }
 .dt .flight { grid-template-columns: 1fr; gap: calc(5.5 * var(--u)); }
 @media (prefers-reduced-motion: reduce) { .fl-slot { transition: none; } }
+
+/* ===== Owner, 31 Dec (same identity): the booking form is the model. A — the main button, the phone bar, the header
+   (booking.css .btn-main, .sum .btn-main, .pbar, .top). ===== */
+.top { background: #fff; backdrop-filter: none; }
+.btn-main { height: calc(47 * var(--u)); gap: calc(7 * var(--u)); font-size: calc(15 * var(--u)); box-shadow: none; }
+.btn-main:hover:not(:disabled) { background: var(--brand-d); } .btn-main:disabled { opacity: .65; }
+.sum .btn-main { min-height: calc(47 * var(--u)); }
+@media (max-width: 767px) {
+	.tf .pbar { justify-content: space-between; gap: calc(11 * var(--u)); padding: calc(11 * var(--u)) calc(14.5 * var(--u)) calc(calc(12.5 * var(--u)) + env(safe-area-inset-bottom)); box-shadow: 0 calc(-7 * var(--u)) calc(18 * var(--u)) calc(-12.5 * var(--u)) rgba(0, 0, 0, .3); }
+	.tf .pbar b { font-size: calc(18 * var(--u)); }
+	.tf .pbar .btn-main { flex: 0 0 56%; height: calc(47 * var(--u)); padding: 0 calc(20 * var(--u)); font-size: calc(15 * var(--u)); }
+}

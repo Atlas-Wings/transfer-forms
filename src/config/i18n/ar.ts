@@ -237,6 +237,7 @@ export const AR: Copy = {
 	to: 'إلى',
 	forKm: (n) => `لمسافة ${n} كم`,
 	promoNext: 'يُخصم من كل سيارة في الخطوة التالية. خدمات النقل مشمولة بهذا الرمز.',
+	next: 'التالي', // the phone bar's button (booking form)
 	nextCar: 'التالي: اختر سيارتك',
 	nextDetails: 'التالي: بياناتك',
 	viewDetails: 'عرض التفاصيل',

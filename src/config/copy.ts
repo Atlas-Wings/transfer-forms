@@ -249,6 +249,7 @@ export const EN = {
 	to: 'To',
 	forKm: (n: number) => `for ${n} km`,
 	promoNext: 'Taken off every car in the next step. Transfers are included in this code.',
+	next: 'Next', // the phone bar's button (booking form)
 	nextCar: 'Next: choose your car',
 	nextDetails: 'Next: your details',
 	viewDetails: 'View details',
