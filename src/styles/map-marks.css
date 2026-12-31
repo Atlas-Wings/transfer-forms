@@ -1,0 +1,29 @@
+/* Owner decision, 31 Dec (design/today-2026-12-31/map-pins, V1): the map's points, labels and single drop pin
+   (lib/mapMarks.ts). Same look on Google and OpenStreetMap; --u (size), --rk (corners), --accent and --on-accent
+   come from the form's appearance. Nothing here takes a click: the map under it keeps every tap and drag. */
+.mk-layer { position: absolute; inset: 0; z-index: 650; pointer-events: none; overflow: hidden; direction: ltr; } /* the map never mirrors */
+.mk-layer * { pointer-events: none; }
+.mk-pt { position: absolute; width: calc(12 * var(--u)); height: calc(12 * var(--u)); transform: translate(-50%, -50%); border-radius: calc(3 * var(--u)); background: #111418; box-shadow: 0 0 0 calc(2.5 * var(--u)) #fff, 0 1px 4px rgba(0, 0, 0, .35); }
+.mk-pt.drop { background: var(--accent); }
+.mk-pin { position: absolute; width: calc(36 * var(--u)); height: calc(44 * var(--u)); transform: translate(-50%, -100%); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .3)); }
+.mk-pin .mk-d { display: block; width: 100%; height: 100%; }
+.mk-pin .mk-ic { position: absolute; left: 50%; top: calc(17 * var(--u)); width: calc(17 * var(--u)); height: calc(17 * var(--u)); transform: translate(-50%, -50%); color: var(--on-accent, #fff); }
+.mk-pin .mk-ic svg { display: block; width: 100%; height: 100%; }
+.mk-lb { position: absolute; display: flex; align-items: stretch; height: calc(40 * var(--u)); border-radius: calc(10 * var(--u) * var(--rk, 1)); background: #fff; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .35), 0 0 0 1px rgba(0, 0, 0, .06); white-space: nowrap; font-family: inherit; color: #1d1d1f; }
+.mk-w { display: flex; flex-direction: column; justify-content: center; min-width: 0; max-width: calc(190 * var(--u)); padding: 0 calc(11 * var(--u)); line-height: 1.15; }
+.mk-w small { font-size: calc(10.5 * var(--u)); font-weight: 500; color: #6e6e73; }
+.mk-w b { overflow: hidden; text-overflow: ellipsis; font-size: calc(12.5 * var(--u)); font-weight: 700; }
+.mk-c { display: flex; align-items: center; gap: calc(5 * var(--u)); padding: 0 calc(10 * var(--u)); border-radius: 0 calc(10 * var(--u) * var(--rk, 1)) calc(10 * var(--u) * var(--rk, 1)) 0; background: #111418; color: #fff; font-size: calc(13 * var(--u)); font-weight: 750; font-variant-numeric: tabular-nums; direction: ltr; }
+.mk-lb.drop .mk-c { background: var(--accent); color: var(--on-accent, #fff); }
+.mk-c svg { display: block; width: calc(15 * var(--u)); height: calc(15 * var(--u)); flex: none; }
+.mk-c.only { padding: 0 calc(11 * var(--u)); }
+html[dir=rtl] .mk-lb { flex-direction: row-reverse; } /* Arabic: the coloured part on the left */
+html[dir=rtl] .mk-w { direction: rtl; text-align: right; }
+.mk-w b { unicode-bidi: plaintext; } /* a Latin name in Arabic keeps its start, cut at its end */
+html[dir=rtl] .mk-c { border-radius: calc(10 * var(--u) * var(--rk, 1)) 0 0 calc(10 * var(--u) * var(--rk, 1)); }
+.mk-stem { position: absolute; background: rgba(17, 20, 24, .55); }
+@media (max-width: 767px) {
+  .mk-lb { height: calc(32 * var(--u)); }
+  .mk-w { max-width: calc(132 * var(--u)); padding: 0 calc(9 * var(--u)); } .mk-w small { display: none; } .mk-w b { font-size: calc(12 * var(--u)); }
+  .mk-c { padding: 0 calc(8 * var(--u)); font-size: calc(12 * var(--u)); }
+}

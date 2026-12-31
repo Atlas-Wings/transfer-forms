@@ -11,7 +11,7 @@ import type { End, PayChoice, Promo, PromoCheck, PromoError, Quote, QuoteBody, Q
 import { afterPromo, promoOff, PromoBox } from './Promo';
 import { Ic, type IconName } from './Icon';
 import { CountrySelect, DatePop, Flag, PlaceField, TimePop, addDays, dayText, type ListItem, type PlaceValue } from './pickers';
-import { RouteMap } from './RouteMap';
+import { RouteMap, type MarkLabel } from './RouteMap';
 import { useMapsMode } from '../../lib/maps';
 import { decodePolyline } from '../../lib/polyline';
 import { FooterLegal, LegalLine } from './Legal';
@@ -662,7 +662,7 @@ export default function TransferApp() {
 	// slow or off): the map shows the two pins only, never a straight line. The quote's own road is used when the route
 	// call gave none.
 	const roadKey = pinned(trip.from) && pinned(trip.to) ? JSON.stringify({ type: trip.type, from: endOf(trip.from!), to: endOf(trip.to!) }) : null;
-	const [road, setRoad] = useState<{ key: string; pts: [number, number][] | null; wait: boolean } | null>(null);
+	const [road, setRoad] = useState<{ key: string; pts: [number, number][] | null; wait: boolean; minutes?: number } | null>(null);
 	useEffect(() => {
 		if (!roadKey) { setRoad(null); return; }
 		let live = true;
@@ -673,7 +673,7 @@ export default function TransferApp() {
 			if (!live) return;
 			if (r && !r.geometry && !last) { again = setTimeout(() => ask(true), 3000); return; }
 			const pts = r?.geometry ? decodePolyline(r.geometry) : null;
-			setRoad((cur) => (cur && cur.key === roadKey ? { key: roadKey, pts: pts && pts.length > 1 ? pts : null, wait: false } : cur));
+			setRoad((cur) => (cur && cur.key === roadKey ? { key: roadKey, pts: pts && pts.length > 1 ? pts : null, wait: false, minutes: r?.minutes || undefined } : cur));
 		});
 		const t = setTimeout(() => ask(false), 250);
 		return () => { live = false; clearTimeout(t); clearTimeout(again); };
@@ -1101,12 +1101,22 @@ export default function TransferApp() {
 			/>
 		);
 	};
+	// Owner, 31 Dec (map labels V1): each end's label: caption, name, icon, time. Pickup = the chosen time; drop-off =
+	// pickup + the road's minutes, shown "~14:42"; no time or no minutes = the icon only.
+	const roadMin = (roadNow?.minutes ?? q?.route.outbound.minutes) || null;
+	const markIcon = (p: PlaceValue | null): MarkLabel['icon'] => !p ? 'pin' : p.kind === 'airport' || p.airport ? 'plane' : p.kind === 'golf' ? 'flag' : /\b(riad|h[oô]tel|dar|kasbah|resort|lodge|villa)\b/i.test(`${p.label} ${p.sub}`) ? 'bed' : trip.type === 'cityToCity' ? 'city' : 'pin';
+	const plusMin = (t: string, m: number) => { const [h, mm] = t.split(':').map(Number), x = (h * 60 + mm + m) % 1440; return `~${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+	const mapLabels = {
+		a: trip.from ? { caption: T.pickup, name: trip.from.label, icon: markIcon(trip.from), time: trip.time } : null,
+		b: trip.to ? { caption: T.dropoff, name: trip.to.label, icon: markIcon(trip.to), time: trip.time && roadMin && trip.from ? plusMin(trip.time, roadMin) : null } : null,
+	};
 	const map = (small?: boolean) => (
 		<RouteMap
 			a={pt(trip.from)}
 			b={pt(trip.to)}
 			info={q ? q.route.outbound : null}
 			road={roadPts}
+			labels={mapLabels}
 			roadWait={roadWait}
 			pick={pin}
 			small={small}

@@ -6,6 +6,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
+import '../../styles/map-marks.css';
+import { drawMarks, makeMarkLayer, type MarkPoint } from '../../lib/mapMarks';
 import { loadGoogle, useMapsMode, watchGoogleErrors } from '../../lib/maps';
 import { zonesBox, type Zone } from '../../lib/zones';
 import { Ic } from './Icon';
@@ -16,16 +18,20 @@ type Pt = { lat: number; lng: number } | null;
 type Box = [[number, number], [number, number]];
 // Zones: a soft tint of the accent with a thin edge.
 const ZONE = { fill: 0.14, edge: 0.75, weight: 2 };
-const INK = '#1d1d1f';
+const ROAD = '#1f2937'; // design map-pins: the road in ink, the ends carry the colours
 // Batch 16c: the route and pins in the form's accent (transfer settings → appearance).
 const brand = () => currentLook().accent;
 const CENTER = { lat: 31.63, lng: -8.0 };
 
 export const duration = (min: number) => T.duration(Math.floor(min / 60), min % 60);
 
-export function RouteMap({ a, b, info, road = null, roadWait = false, pick, onPick, small, center, zones = [], showArea = false, areaLabel }: {
+export type MarkLabel = Omit<MarkPoint, 'lat' | 'lng' | 'end'>;
+
+export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = false, pick, onPick, small, center, zones = [], showArea = false, areaLabel }: {
 	a: Pt;
 	b: Pt;
+	/** Owner, 31 Dec (map labels V1): the label of each end (caption, name, icon, time). */
+	labels?: { a?: MarkLabel | null; b?: MarkLabel | null };
 	info: { km: number; minutes: number } | null;
 	/** Owner, 31 Dec (real roads): the road's points [lat, lng]; null = no line (never a straight one). */
 	road?: [number, number][] | null;
@@ -44,7 +50,22 @@ export function RouteMap({ a, b, info, road = null, roadWait = false, pick, onPi
 	const el = useRef<HTMLDivElement>(null);
 	const roadRef = useRef(road);
 	roadRef.current = road;
-	const api = useRef<{ draw: (a: Pt, b: Pt) => void; setPick: (p: 'from' | 'to' | null) => void; setZones: (z: Zone[]) => void } | null>(null);
+	const ptsRef = useRef<{ a: Pt; b: Pt }>({ a, b });
+	ptsRef.current = { a, b };
+	const labelsRef = useRef(labels);
+	labelsRef.current = labels;
+	// The marks: points + labels (two ends) or the drop pin + label (one end), in a layer over the map.
+	const scene = (toPx: (lat: number, lng: number) => { x: number; y: number }, layer: HTMLElement) => {
+		const { a: pa, b: pb } = ptsRef.current, L0 = labelsRef.current;
+		const points: MarkPoint[] = [];
+		const def = (end: 'pick' | 'drop'): MarkLabel => ({ caption: end === 'pick' ? T.pickup : T.dropoff, name: '', icon: 'pin', time: null });
+		if (pa) points.push({ ...(L0.a ?? def('pick')), lat: pa.lat, lng: pa.lng, end: 'pick' });
+		if (pb) points.push({ ...(L0.b ?? def('drop')), lat: pb.lat, lng: pb.lng, end: 'drop' });
+		const lr = layer.getBoundingClientRect();
+		const avoid = [...(layer.parentElement?.closest('.map')?.querySelectorAll('.map-info, .map-road, .map-area, .map-pick, .leaflet-control-zoom, .gmnoprint') ?? [])].map((e) => { const r = e.getBoundingClientRect(); return { x1: r.left - lr.left - 4, y1: r.top - lr.top - 4, x2: r.right - lr.left + 4, y2: r.bottom - lr.top + 4 }; }).filter((r) => r.x2 > r.x1 && r.y2 > r.y1);
+		drawMarks(layer, { points, road: pa && pb ? roadRef.current : null, toPx, avoid });
+	};
+	const api = useRef<{ draw: (a: Pt, b: Pt) => void; marks: () => void; setPick: (p: 'from' | 'to' | null) => void; setZones: (z: Zone[]) => void } | null>(null);
 	// null while the key is asked (an empty box for up to 3 s), then Google or OpenStreetMap.
 	const maps = useMapsMode();
 	const google = maps === true;
@@ -70,24 +91,30 @@ export function RouteMap({ a, b, info, road = null, roadWait = false, pick, onPi
 				const stopWatch = watchGoogleErrors(el.current);
 				cleanup = stopWatch;
 				const map = new g.maps.Map(el.current, { center: start, zoom: 11, disableDefaultUI: true, zoomControl: true, gestureHandling: 'cooperative', clickableIcons: false });
-				const dot = (fill: string) => ({ path: g.maps.SymbolPath.CIRCLE, scale: 8, fillColor: fill, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3 });
-				const ma = new g.maps.Marker({ map, icon: dot(INK) }), mb = new g.maps.Marker({ map, icon: dot(brand()) });
-				const line = new g.maps.Polyline({ map, strokeColor: brand(), strokeWeight: 4, geodesic: true, zIndex: 3 });
+				// The road in ink on a white halo (design map-pins); the ends are drawn by lib/mapMarks in our own layer.
+				const halo = new g.maps.Polyline({ map, strokeColor: '#fff', strokeOpacity: 0.95, strokeWeight: 8, zIndex: 2, clickable: false });
+				const line = new g.maps.Polyline({ map, strokeColor: ROAD, strokeOpacity: 0.95, strokeWeight: 4.5, zIndex: 3, clickable: false });
+				const layer = makeMarkLayer(el.current);
+				const ov = new g.maps.OverlayView();
+				const marks = () => { const pr = ov.getProjection(); if (pr) scene((lat, lng) => pr.fromLatLngToContainerPixel(new g.maps.LatLng(lat, lng)), layer); };
+				ov.onAdd = () => {}; ov.onRemove = () => {}; ov.draw = marks; ov.setMap(map);
+				map.addListener('bounds_changed', marks);
 				const onClick = (e: any) => pickRef.current && onPickRef.current(pickRef.current, e.latLng.lat(), e.latLng.lng());
 				map.addListener('click', onClick);
 				let shapes: any[] = [];
 				const fitBox = (bx: Box | null) => { if (bx) map.fitBounds({ south: bx[0][0], west: bx[0][1], north: bx[1][0], east: bx[1][1] }, 24); };
 				api.current = {
 					draw: (pa, pb) => {
-						ma.setPosition(pa); mb.setPosition(pb); ma.setVisible(!!pa); mb.setVisible(!!pb);
 						const rd = pa && pb ? roadRef.current : null;
-						line.setPath(rd ? rd.map(([lat, lng]) => ({ lat, lng })) : []); // the real road only, never a straight line
+						const gp = rd ? rd.map(([lat, lng]) => ({ lat, lng })) : [];
+						halo.setPath(gp); line.setPath(gp); // the real road only, never a straight line
 						const bx = box();
-						if (pa && pb) { const bd = new g.maps.LatLngBounds(); bd.extend(pa); bd.extend(pb); if (rd) for (const [lat, lng] of rd) bd.extend({ lat, lng }); if (bx && areaRef.current) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } map.fitBounds(bd, 40); }
+						if (pa && pb) { const bd = new g.maps.LatLngBounds(); bd.extend(pa); bd.extend(pb); if (rd) for (const [lat, lng] of rd) bd.extend({ lat, lng }); if (bx && areaRef.current) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } map.fitBounds(bd, el.current && el.current.clientWidth < 500 ? { top: 52, bottom: 52, left: 40, right: 40 } : { top: 60, bottom: 60, left: 64, right: 64 }); /* room for the labels */ }
 						// One pin: with the whole served area around it (else the city), so the other end is easy to drop.
 						else if (pa || pb) { const p = (pa ?? pb)!, bd = new g.maps.LatLngBounds(); bd.extend(p); if (bx) { bd.extend({ lat: bx[0][0], lng: bx[0][1] }); bd.extend({ lat: bx[1][0], lng: bx[1][1] }); } else bd.extend(start); map.fitBounds(bd, 24); }
 						else fitBox(bx);
 					},
+					marks,
 					setPick: (p) => map.setOptions({ draggableCursor: p ? 'crosshair' : null }),
 					setZones: (zs) => {
 						for (const x of shapes) x.setMap(null);
@@ -107,30 +134,31 @@ export function RouteMap({ a, b, info, road = null, roadWait = false, pick, onPi
 				if (gone || !el.current) return;
 				const map = L.map(el.current, { zoomControl: !small, attributionControl: true, scrollWheelZoom: false, zoomSnap: 0.25 }).setView([start.lat, start.lng], 11);
 				L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
-				const icon = (fill: string) => L.divIcon({ className: 'aw-pin', html: `<span style="background:${fill}"></span>`, iconSize: [22, 22], iconAnchor: [11, 11] });
-				const ma = L.marker([0, 0], { icon: icon(INK), interactive: false }), mb = L.marker([0, 0], { icon: icon(brand()), interactive: false });
 				const zoneLayer = L.layerGroup().addTo(map);
-				const halo = L.polyline([], { color: '#fff', weight: 9, opacity: 0.9 }).addTo(map);
-				const line = L.polyline([], { color: brand(), weight: 5, opacity: 1 }).addTo(map);
+				// The road in ink on a white halo (design map-pins); the ends are drawn by lib/mapMarks in our own layer.
+				const halo = L.polyline([], { color: '#fff', weight: 8, opacity: 0.95, interactive: false }).addTo(map);
+				const line = L.polyline([], { color: ROAD, weight: 4.5, opacity: 0.95, interactive: false }).addTo(map);
+				const layer = makeMarkLayer(map.getContainer());
+				const marks = () => scene((lat, lng) => map.latLngToContainerPoint([lat, lng]), layer);
+				map.on('move zoom viewreset resize', marks);
 				map.on('click', (e: any) => pickRef.current && onPickRef.current(pickRef.current, e.latlng.lat, e.latlng.lng));
 				let last: [Pt, Pt] = [null, null];
 				api.current = {
 					draw: (pa, pb) => {
 						last = [pa, pb];
-						for (const [m, p] of [[ma, pa], [mb, pb]] as const) {
-							if (p) { m.setLatLng([p.lat, p.lng]); m.addTo(map); } else m.remove();
-						}
 						const rd = pa && pb ? roadRef.current : null;
 						const path = rd ?? []; // the real road only, never a straight line
 						halo.setLatLngs(path); line.setLatLngs(path);
 						const area = areaRef.current ? box() : null;
 						const ends = pa && pb ? [[pa.lat, pa.lng], [pb.lat, pb.lng], ...path] as [number, number][] : [];
-						if (pa && pb) map.fitBounds(L.latLngBounds(area ? [...ends, ...area] : ends), { padding: area ? [20, 20] : [36, 36], maxZoom: 14, animate: false });
+						if (pa && pb) map.fitBounds(L.latLngBounds(area ? [...ends, ...area] : ends), { padding: area ? [20, 20] : (el.current && el.current.clientWidth < 500 ? [40, 52] : [64, 60]), maxZoom: 14, animate: false } /* room for the labels */);
 						// One pin: with the whole served area around it (else the city), so the other end is easy to drop.
 						else if (pa || pb) { const p = (pa ?? pb)!, bx = box(); map.fitBounds(L.latLngBounds(bx ? [[p.lat, p.lng], ...bx] : [[p.lat, p.lng], [start.lat, start.lng]]), { padding: bx ? [14, 14] : [36, 36], maxZoom: 12, animate: false }); }
 						// No pin yet: show the whole served area.
 						else { const bx = box(); if (bx) map.fitBounds(bx, { padding: [12, 12], maxZoom: 13, animate: false }); }
+						marks();
 					},
+					marks,
 					setPick: (p) => el.current?.classList.toggle('picking', !!p),
 					setZones: (zs) => {
 						zoneLayer.clearLayers();
@@ -153,6 +181,8 @@ export function RouteMap({ a, b, info, road = null, roadWait = false, pick, onPi
 	const roadSig = road ? `${road.length}:${road[0]}:${road[road.length - 1]}` : '';
 	useEffect(() => { api.current?.draw(a, b); }, [a?.lat, a?.lng, b?.lat, b?.lng, showArea, roadSig]); // eslint-disable-line react-hooks/exhaustive-deps
 	useEffect(() => { api.current?.setPick(pick); }, [pick]);
+	const labelsKey = JSON.stringify(labels);
+	useEffect(() => { api.current?.marks(); }, [labelsKey, info, roadWait, pick]); // eslint-disable-line react-hooks/exhaustive-deps
 	const zonesKey = JSON.stringify(zones);
 	useEffect(() => { api.current?.setZones(zones); if (!a && !b) api.current?.draw(null, null); }, [zonesKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
