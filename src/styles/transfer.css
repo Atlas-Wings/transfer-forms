@@ -51,6 +51,9 @@ html, body { margin: 0; background: var(--page); color: var(--text); font-family
 /* Phone: text inputs stay at calc(16 * var(--u)) so iOS does not zoom in on focus. */
 /* Phone inputs: at least 16px whatever the size (a smaller one makes iOS zoom in). */
 @media (max-width: 767px) { .tf input:not([type=radio]):not([type=checkbox]), .tf textarea { font-size: max(16px, calc(16 * var(--u))); } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf input:not([type=radio]):not([type=checkbox]), :where(html[data-narrow]) .tf textarea { font-size: max(16px, calc(16 * var(--u))); }
+
 button { font: inherit; color: inherit; }
 .num { font-variant-numeric: tabular-nums; } .muted { color: var(--muted); } .good { color: var(--good); } .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .ell { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .two { display: flex; flex-direction: column; min-width: 0; } .grow { flex: 1; } .rel { position: relative; }
@@ -344,6 +347,40 @@ img.flag { flex: none; width: calc(20 * var(--u)); height: calc(13.5 * var(--u))
   .tf .brand small { display: none; }
   .payopts { grid-template-columns: 1fr; }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .top-in { height: calc(54 * var(--u)); padding: 0 calc(14.5 * var(--u)); gap: calc(9 * var(--u)); } :where(html[data-narrow]) .brand small { display: none; } :where(html[data-narrow]) .logo { width: calc(30.5 * var(--u)); height: calc(30.5 * var(--u)); } :where(html[data-narrow]) .top-r { margin-left: auto; } :where(html[data-narrow]) .help { width: calc(36 * var(--u)); padding: 0; justify-content: center; }
+  :where(html[data-narrow]) .top-steps { display: block; padding: 0 calc(14.5 * var(--u)) calc(9 * var(--u)); } :where(html[data-narrow]) .steps { margin: 0; gap: calc(5.5 * var(--u)); font-size: calc(11.5 * var(--u)); } :where(html[data-narrow]) .st-line { flex: 1; width: auto; } :where(html[data-narrow]) .st i { width: calc(21.5 * var(--u)); height: calc(21.5 * var(--u)); }
+  :where(html[data-narrow]) .wrap { display: block; padding: calc(14.5 * var(--u)) calc(14.5 * var(--u)) calc(108 * var(--u)); } :where(html[data-narrow]) .col { gap: calc(12.5 * var(--u)); }
+  :where(html[data-narrow]) .hero h1 { font-size: calc(24.5 * var(--u)); } :where(html[data-narrow]) .hero p { font-size: calc(13.5 * var(--u)); } :where(html[data-narrow]) .trust { grid-template-columns: 1fr 1fr; gap: calc(9 * var(--u)); margin-top: calc(12.5 * var(--u)); } :where(html[data-narrow]) .tr:nth-child(n+3) { display: none; } :where(html[data-narrow]) .tr-i { width: calc(30.5 * var(--u)); height: calc(30.5 * var(--u)); }
+  :where(html[data-narrow]) .seg span { padding: 0 calc(7 * var(--u)); font-size: calc(12 * var(--u)); }
+  :where(html[data-narrow]) .card { padding: calc(14.5 * var(--u)); border-radius: calc(14.5 * var(--u) * var(--rk)); }
+  :where(html[data-narrow]) .types { grid-template-columns: 1fr 1fr; } :where(html[data-narrow]) .type { height: calc(41.5 * var(--u)); font-size: calc(12.5 * var(--u)); }
+  :where(html[data-narrow]) .seg { width: 100%; } :where(html[data-narrow]) .seg span { flex: 1; justify-content: center; }
+  :where(html[data-narrow]) .route { grid-template-columns: 1fr; } :where(html[data-narrow]) .when.two-legs { grid-template-columns: 1fr; }
+  :where(html[data-narrow]) .flight { grid-template-columns: 1fr; gap: calc(7 * var(--u)); }
+  :where(html[data-narrow]) .who { grid-template-columns: 1fr; gap: calc(7 * var(--u)); }
+  :where(html[data-narrow]) .h2r h2 { font-size: calc(20.5 * var(--u)); }
+  :where(html[data-narrow]) .carc { align-items: flex-start; gap: calc(11 * var(--u)); padding: calc(11 * var(--u)); position: relative; } :where(html[data-narrow]) .carc.on { padding: calc(10 * var(--u)); }
+  :where(html[data-narrow]) .car-ph { width: calc(93.5 * var(--u)); height: calc(68.5 * var(--u)); border-radius: calc(10 * var(--u) * var(--rk)); } :where(html[data-narrow]) .car-art { width: calc(81 * var(--u)); }
+  :where(html[data-narrow]) .car-b { grid-template-columns: 1fr; gap: calc(5.5 * var(--u)); } :where(html[data-narrow]) .car-t { padding-right: calc(25 * var(--u)); } :where(html[data-narrow]) .car-t b { font-size: calc(14.5 * var(--u)); } :where(html[data-narrow]) .car-t small { font-size: calc(11 * var(--u)); }
+  :where(html[data-narrow]) .car-cap { gap: calc(2 * var(--u)) calc(9 * var(--u)); font-size: calc(11 * var(--u)); } :where(html[data-narrow]) .car-p { grid-column: 1; grid-row: auto; flex-direction: row; align-items: baseline; gap: calc(5.5 * var(--u)); text-align: left; } :where(html[data-narrow]) .car-p b { font-size: calc(19 * var(--u)); }
+  :where(html[data-narrow]) .carc > .radio { position: absolute; right: calc(11 * var(--u)); top: calc(11 * var(--u)); }
+  :where(html[data-narrow]) .extras { padding: calc(3.5 * var(--u)) calc(14.5 * var(--u)); } :where(html[data-narrow]) .ex { gap: calc(9 * var(--u)); flex-wrap: wrap; } :where(html[data-narrow]) .ex .two { flex-basis: 100%; } :where(html[data-narrow]) .ex-p { flex: 1; }
+  :where(html[data-narrow]) .grid { grid-template-columns: 1fr; }
+  :where(html[data-narrow]) .ph-sum { display: flex; align-items: center; gap: calc(9 * var(--u)); margin: calc(11 * var(--u)) calc(14.5 * var(--u)) 0; padding: calc(9 * var(--u)) calc(12.5 * var(--u)); border-radius: calc(11 * var(--u) * var(--rk)); background: #fff; border: 1px solid var(--line); } :where(html[data-narrow]) .ph-sum .two { flex: 1; } :where(html[data-narrow]) .ph-sum b { font-size: calc(12.5 * var(--u)); color: var(--ink); } :where(html[data-narrow]) .ph-sum small { font-size: calc(11 * var(--u)); color: var(--muted); } :where(html[data-narrow]) .ph-sum a { font-size: calc(12.5 * var(--u)); font-weight: 700; color: var(--brand); }
+  :where(html[data-narrow]) .pbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: calc(12.5 * var(--u)); padding: calc(11 * var(--u)) calc(14.5 * var(--u)) calc(20 * var(--u)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 calc(-9 * var(--u)) calc(21.5 * var(--u)) calc(-14.5 * var(--u)) rgba(0,0,0,.3); }
+  :where(html[data-narrow]) .pbar small { font-size: calc(11 * var(--u)); color: var(--muted); } :where(html[data-narrow]) .pbar b { font-size: calc(20 * var(--u)); color: var(--ink); } :where(html[data-narrow]) .pbar .btn-main { flex: 1; height: calc(47 * var(--u)); font-size: calc(13.5 * var(--u)); }
+  :where(html[data-narrow]) .done { padding-top: calc(32.5 * var(--u)); } :where(html[data-narrow]) .done h1 { font-size: calc(24.5 * var(--u)); }
+  :where(html[data-narrow]) .time-pop, :where(html[data-narrow]) .date-pop { left: 0; right: 0; width: auto; }
+  :where(html[data-narrow]) .seg button { flex: 1; justify-content: center; padding: 0 calc(7 * var(--u)); font-size: calc(12 * var(--u)); }
+  :where(html[data-narrow]) .ccl { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 70vh; z-index: 60; border-radius: calc(18 * var(--u) * var(--rk)) calc(18 * var(--u) * var(--rk)) 0 0; padding: calc(9 * var(--u)) calc(11 * var(--u)) calc(calc(14.5 * var(--u)) + env(safe-area-inset-bottom)); }
+  :where(html[data-narrow]) .ccl-r { min-height: calc(39.5 * var(--u)); }
+  :where(html[data-narrow]) .pop-anchor.r .time-pop { left: 0; }
+  :where(html[data-narrow]) .map.sm { height: calc(153 * var(--u)); }
+  :where(html[data-narrow]) .st-w { gap: calc(5.5 * var(--u)); flex: 1; } :where(html[data-narrow]) .st-w:first-child { flex: none; }
+  :where(html[data-narrow]) .tf .brand small { display: none; }
+  :where(html[data-narrow]) .payopts { grid-template-columns: 1fr; }
+
 
 /* Batch 12: the pay step like Headout's checkout (the ways to pay, the price details, trust lines, one big button). */
 .tf .paym { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: calc(7 * var(--u)) calc(14.5 * var(--u)); margin: calc(2 * var(--u)) 0 calc(12.5 * var(--u)); }
@@ -358,6 +395,10 @@ img.flag { flex: none; width: calc(20 * var(--u)); height: calc(13.5 * var(--u))
 	.st, .rb, .lnk, .seg button { position: relative; }
 	.st::after, .rb::after, .lnk::after, .seg button::after, .swap::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(40 * var(--u))); height: max(100%, calc(40 * var(--u))); transform: translate(-50%, -50%); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .st, :where(html[data-narrow]) .rb, :where(html[data-narrow]) .lnk, :where(html[data-narrow]) .seg button { position: relative; }
+	:where(html[data-narrow]) .st::after, :where(html[data-narrow]) .rb::after, :where(html[data-narrow]) .lnk::after, :where(html[data-narrow]) .seg button::after, :where(html[data-narrow]) .swap::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, calc(40 * var(--u))); height: max(100%, calc(40 * var(--u))); transform: translate(-50%, -50%); }
+
 
 /* Owner, 22 Dec: browser autofill (Chrome's light-blue background) only covered the inner input of a wrapped field
    (phone after the country, the place and flight fields), so a blue box sat inside the white field. Every field stays
@@ -428,7 +469,15 @@ textarea::-webkit-scrollbar-track { margin-block: calc(5 * var(--u)); } textarea
   .tf .pbar { max-width: 100vw; } .tf .pbar > * { min-width: 0; } .tf .pbar .btn-main { min-width: 0; overflow: hidden; }
   .tf .pbar .btn-main > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .places, :where(html[data-narrow]) .tf .places .rel, :where(html[data-narrow]) .tf .pl, :where(html[data-narrow]) .tf .pl > .two, :where(html[data-narrow]) .tf .pl .two > * { min-width: 0; }
+  :where(html[data-narrow]) .tf .pbar { max-width: 100vw; } :where(html[data-narrow]) .tf .pbar > * { min-width: 0; } :where(html[data-narrow]) .tf .pbar .btn-main { min-width: 0; overflow: hidden; }
+  :where(html[data-narrow]) .tf .pbar .btn-main > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 @media (max-width: 767px) { .tf .f, .tf .in, .tf .det > *, .tf .det .grid > *, .tf .row2 > * { min-width: 0; } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .f, :where(html[data-narrow]) .tf .in, :where(html[data-narrow]) .tf .det > *, :where(html[data-narrow]) .tf .det .grid > *, :where(html[data-narrow]) .tf .row2 > * { min-width: 0; }
+
 
 /* Owner, 23 Dec: appearance.header "logo_only" = the logo without the brand name; the name stays for screen readers. */
 html[data-header=logo_only] .top .brand > .two {position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
@@ -476,11 +525,14 @@ html[data-bg=grey] { --page: #f3f4f6; }
 /* Owner, 25 Dec: only "good" notes (free cancellation) are the fixed green; the step ticks follow the accent. */
 .st.past i { color: var(--brand); } .st-line.past { background: var(--brand); }
 /* Owner, 26 Dec: the car radio sits at the top of the row (as on the booking form). */
-@media (min-width: 768px) { .carc > .radio { align-self: flex-start; margin-top: calc(9 * var(--u)); } }
+@media (min-width: 768px) { :where(html:not([data-narrow])) .carc > .radio { align-self: flex-start; margin-top: calc(9 * var(--u)); } }
 /* Owner, 26 Dec: the promo code field is small (34u, 13u text) and Apply the same height (phone keeps 16px text). */
 .tf .pc-in { height: calc(34 * var(--u)); padding: 0 calc(10 * var(--u)); font-size: calc(13 * var(--u)); border-radius: calc(8 * var(--u) * var(--rk)); }
 .tf .pc-apply { height: calc(34 * var(--u)); min-width: calc(62 * var(--u)); padding: 0 calc(12 * var(--u)); font-size: calc(12.5 * var(--u)); border-radius: calc(8 * var(--u) * var(--rk)); }
 @media (max-width: 767px) { .tf .pc-in { font-size: max(16px, calc(16 * var(--u))); } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .pc-in { font-size: max(16px, calc(16 * var(--u))); }
+
 /* Owner, 26 Dec: "Terms and Conditions" / "Privacy Policy" open the Legal page in a modal over the form. */
 .legal-l { all: unset; color: var(--ink); text-decoration: underline; text-underline-offset: calc(2 * var(--u)); cursor: pointer; }
 .legal-l:hover { color: var(--brand-d); } .legal-l:focus-visible { outline: calc(2 * var(--u)) solid var(--brand); outline-offset: calc(2 * var(--u)); }
@@ -508,6 +560,10 @@ html[data-bg=grey] { --page: #f3f4f6; }
 	.legal-m { top: auto; bottom: 0; left: 0; right: 0; transform: none; width: auto; max-height: 88vh; border-radius: calc(18 * var(--u) * var(--rk)) calc(18 * var(--u) * var(--rk)) 0 0; padding-bottom: env(safe-area-inset-bottom); }
 	.legal-mh { padding: calc(14 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); } .legal-mb { padding: calc(2 * var(--u)) calc(16 * var(--u)) calc(18 * var(--u)); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .legal-m { top: auto; bottom: 0; left: 0; right: 0; transform: none; width: auto; max-height: 88vh; border-radius: calc(18 * var(--u) * var(--rk)) calc(18 * var(--u) * var(--rk)) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+	:where(html[data-narrow]) .legal-mh { padding: calc(14 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); } :where(html[data-narrow]) .legal-mb { padding: calc(2 * var(--u)) calc(16 * var(--u)) calc(18 * var(--u)); }
+
 .legal-doc ul { list-style: disc; } .legal-doc ol { list-style: decimal; } .legal-doc li { margin: 0 0 calc(4 * var(--u)); } .legal-doc h1, .legal-doc h2, .legal-doc h3 { font-weight: 700; }
 /* Owner, 26 Dec (as the booking form): the brand with "by {provider}" under it, nothing cut; option-1 step dots; the
    language button (globe + code, no box) in place of "Secure". */
@@ -540,6 +596,13 @@ html[data-bg=grey] { --page: #f3f4f6; }
   .top-steps { display: flex; justify-content: center; padding: calc(8 * var(--u)) calc(14.5 * var(--u)) calc(10 * var(--u)); border-top: 1px solid var(--line); }
   .top-steps .s1 { justify-content: center; } .s1-ln { width: calc(22 * var(--u)); margin: 0 calc(6 * var(--u)); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .top-in { min-height: calc(58 * var(--u)); padding: calc(7 * var(--u)) calc(14.5 * var(--u)); }
+  :where(html[data-narrow]) .tf .brand small.lk-by { display: block; } :where(html[data-narrow]) .brand { flex: 1; } :where(html[data-narrow]) .lk-n { max-width: none; }
+  :where(html[data-narrow]) .lang-b { height: calc(36 * var(--u)); } :where(html[data-narrow]) .lang-c { display: none; }
+  :where(html[data-narrow]) .top-steps { display: flex; justify-content: center; padding: calc(8 * var(--u)) calc(14.5 * var(--u)) calc(10 * var(--u)); border-top: 1px solid var(--line); }
+  :where(html[data-narrow]) .top-steps .s1 { justify-content: center; } :where(html[data-narrow]) .s1-ln { width: calc(22 * var(--u)); margin: 0 calc(6 * var(--u)); }
+
 
 /* Owner, 26 Dec: Arabic, right to left. Rows and grids mirror on their own; these are the pieces placed from one side:
    the swap button, field icons, pop-ups, tags, the dashed route line, the country code, arrows, and the brand's own
@@ -575,6 +638,13 @@ html[dir=rtl] #tf-phone, html[dir=rtl] #tf-email, html[dir=rtl] .flight input { 
 	html[dir=rtl] .date-pop, html[dir=rtl] .time-pop { left: 0; right: 0; }
 	html[dir=rtl] .ccl { left: 0; right: 0; }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+html:where([data-narrow])[dir=rtl] .carc > .radio { right: auto; left: calc(11 * var(--u)); }
+	html:where([data-narrow])[dir=rtl] .car-t { padding-right: 0; padding-left: calc(25 * var(--u)); }
+	html:where([data-narrow])[dir=rtl] .pop-anchor.r .time-pop { left: 0; right: 0; }
+	html:where([data-narrow])[dir=rtl] .date-pop, html:where([data-narrow])[dir=rtl] .time-pop { left: 0; right: 0; }
+	html:where([data-narrow])[dir=rtl] .ccl { left: 0; right: 0; }
+
 html[dir=rtl] :is(.car-t b, .car-t small, .ex b, .pl b, .pl small, .sr b, .sr small, .pp-r b, .pp-r small, .hero h1) { text-align: right; } /* plaintext would put English names on the left */
 /* Owner, 26 Dec: a flag before each language; the menu keeps its width (a long name is cut with …). */
 .lang-l { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); min-width: 0; }
@@ -614,6 +684,9 @@ html[dir=rtl] :is(.car-t b, .car-t small, .ex b, .pl b, .pl small, .sr b, .sr sm
 @media (hover: hover) { .lk:has(.lk-seal:hover) .lk-tip { display: block; } }
 .lk:has(.lk-seal:focus-visible) .lk-tip { display: block; }
 @media (max-width: 767px) { .lk-tip { width: calc(252 * var(--u)); left: 0; } .lk .logo { width: calc(34 * var(--u)); height: calc(34 * var(--u)); } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .lk-tip { width: calc(252 * var(--u)); left: 0; } :where(html[data-narrow]) .lk .logo { width: calc(34 * var(--u)); height: calc(34 * var(--u)); }
+
 html[dir=rtl] .lk-seal { right: auto; left: calc(-5.5 * var(--u)); }
 html[dir=rtl] .lk-tip { left: auto; right: calc(5 * var(--u)); } html[dir=rtl] .lk-tip::before { left: auto; right: calc(29 * var(--u)); }
 html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 18%, #dfe2e7 82%, transparent); }
@@ -627,6 +700,9 @@ html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 
    the receipt (it stays still while the page scrolls). */
 .trip-map .map { height: calc(300 * var(--u)); }
 @media (max-width: 767px) { .trip-map .map { height: calc(240 * var(--u)); } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .trip-map .map { height: calc(240 * var(--u)); }
+
 
 /* ---- Owner, 26 Dec: NO card UI (as the booking form). The content sits on the page: booking's section headings,
    spacing and thin separators. Real controls (fields, the From/To group, chips, the payment choice, the map) and the
@@ -679,6 +755,21 @@ html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 
 	.sheet-h .x { border: 0; background: none; color: var(--muted); cursor: pointer; padding: calc(3.5 * var(--u)); display: grid; place-items: center; }
 	.sheet .rshape { margin: 0; }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .col { gap: calc(25 * var(--u)); }
+	:where(html[data-narrow]) .tf .sec-h, :where(html[data-narrow]) .tf .h2r h2, :where(html[data-narrow]) .tf .h3r h3, :where(html[data-narrow]) .tf .tbx-card .lines-h b { font-size: calc(18 * var(--u)); }
+	:where(html[data-narrow]) .tf .carc, :where(html[data-narrow]) .tf .carc.on { padding: calc(12.5 * var(--u)) calc(7 * var(--u)); gap: calc(12.5 * var(--u)); }
+	:where(html[data-narrow]) .tf .carc .car-ph { width: calc(124 * var(--u)); height: calc(83 * var(--u)); }
+	:where(html[data-narrow]) .tf .carc .car-t b { font-size: calc(16 * var(--u)); }
+	:where(html[data-narrow]) .vd { display: inline-flex; align-items: center; gap: calc(3.5 * var(--u)); padding: 0; border: 0; background: none; font: inherit; font-size: calc(12 * var(--u)); font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: calc(2.5 * var(--u)); cursor: pointer; }
+	:where(html[data-narrow]) .scrim { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(15, 15, 20, .45); }
+	:where(html[data-narrow]) .sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 86vh; overflow: auto; overscroll-behavior: contain; padding: calc(7 * var(--u)) calc(14.5 * var(--u)) calc(calc(21.5 * var(--u)) + env(safe-area-inset-bottom)); border-radius: calc(18 * var(--u) * var(--rk)) calc(18 * var(--u) * var(--rk)) 0 0; background: #f6f4f1; }
+	:where(html[data-narrow]) .sheet .grab { display: block; width: calc(36 * var(--u)); height: calc(3.5 * var(--u)); margin: calc(3.5 * var(--u)) auto calc(7 * var(--u)); border-radius: calc(2 * var(--u)); background: #d4d4d8; }
+	:where(html[data-narrow]) .sheet-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: calc(9 * var(--u)); }
+	:where(html[data-narrow]) .sheet-h h3 { margin: calc(5.5 * var(--u)) 0 calc(3.5 * var(--u)); font-size: calc(16 * var(--u)); color: var(--ink); }
+	:where(html[data-narrow]) .sheet-h .x { border: 0; background: none; color: var(--muted); cursor: pointer; padding: calc(3.5 * var(--u)); display: grid; place-items: center; }
+	:where(html[data-narrow]) .sheet .rshape { margin: 0; }
+
 /* The line under a heading, as booking's .sub (not on the heading's right). */
 .tf .h2r { flex-direction: column; align-items: flex-start; gap: calc(5 * var(--u)); }
 .tf .h2r > .muted { font-size: calc(12.5 * var(--u)); }
@@ -687,6 +778,9 @@ html[dir=rtl] .lk-hr { background: linear-gradient(270deg, transparent, #dfe2e7 
 .trip-opt .flight { padding-top: calc(12.5 * var(--u)); border-top: 1px dashed var(--line); }
 .trip-opt .when .flight + .flight { border-top: 0; }
 @media (max-width: 767px) { .trip-opt .ex { flex-wrap: nowrap; } .trip-opt .ex .two { flex-basis: auto; } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .trip-opt .ex { flex-wrap: nowrap; } :where(html[data-narrow]) .trip-opt .ex .two { flex-basis: auto; }
+
 /* Owner, 26 Dec: the back chevron on the step title's line (a 40 px tap area, the icon centred with the title). */
 .tf .h2-row { display: flex; align-items: center; gap: calc(4 * var(--u)); margin-left: calc(-11 * var(--u)); }
 .back-ic { all: unset; box-sizing: border-box; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink); cursor: pointer; }
@@ -720,6 +814,9 @@ html[dir=rtl] .tf .h2-row { margin-left: 0; margin-right: calc(-11 * var(--u)); 
 .pbar > .hold { flex: 0 0 100%; order: -1; margin: calc(-3.5 * var(--u)) 0 1px; font-size: calc(12.5 * var(--u)); }
 .sheet > .hold { margin-top: calc(12.5 * var(--u)); }
 @media (max-width: 767px) { .hold { font-size: calc(12.5 * var(--u)); } .hold-pop { right: calc(-4 * var(--u)); } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .hold { font-size: calc(12.5 * var(--u)); } :where(html[data-narrow]) .hold-pop { right: calc(-4 * var(--u)); }
+
 .pbar .hold b { font-size: inherit; } .pbar .hold b.num { font-size: calc(13.5 * var(--u)); } .pbar .hold-pop-h { color: var(--ink); font-size: calc(13 * var(--u)); }
 .hold-x { display: block; } .hold-x .hold-i { display: inline-grid; vertical-align: calc(-2.5 * var(--u)); margin: 0 calc(4 * var(--u)) 0 0; }
 .hold { --hold-bg: #fdf1f5; --hold-line: #f6d2df; justify-content: center; text-align: center; padding: calc(9 * var(--u)) calc(10.75 * var(--u)); border: 1px solid var(--hold-line); border-radius: calc(11 * var(--u) * var(--rk)); background: var(--hold-bg); }
@@ -778,6 +875,12 @@ label.pr { cursor: pointer; } .pr.on { background: var(--brand-soft); } .pr.on .
 	.pm-t { padding: calc(12.5 * var(--u)) calc(14.5 * var(--u)); } .pm-b { padding: 0 calc(14.5 * var(--u)) calc(14.5 * var(--u)); }
 	.cardf { gap: calc(11 * var(--u)); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .ptg { grid-template-columns: 1fr; } :where(html[data-narrow]) .ptg-o + .ptg-o { border-left: 0; border-top: 1px solid var(--line); }
+	:where(html[data-narrow]) .ptg-o { padding: calc(12.5 * var(--u)) calc(14.5 * var(--u)); } :where(html[data-narrow]) .ptg-a { font-size: calc(18 * var(--u)); }
+	:where(html[data-narrow]) .pm-t { padding: calc(12.5 * var(--u)) calc(14.5 * var(--u)); } :where(html[data-narrow]) .pm-b { padding: 0 calc(14.5 * var(--u)) calc(14.5 * var(--u)); }
+	:where(html[data-narrow]) .cardf { gap: calc(11 * var(--u)); }
+
 /* Batch 14: Stripe test mode (the server's key is pk_test_…): a small badge, so nobody thinks money was taken. */
 .test-b { display: inline-flex; align-items: center; height: calc(20 * var(--u)); margin-left: calc(9 * var(--u)); padding: 0 calc(7 * var(--u)); border-radius: calc(99 * var(--u) * var(--rk)); background: #fff4e5; color: var(--warn); font-size: calc(11 * var(--u)); font-weight: 700; vertical-align: middle; }
 .pm-b.fold { height: 0; padding: 0; overflow: hidden; visibility: hidden; }
@@ -806,6 +909,14 @@ label.pr { cursor: pointer; } .pr.on { background: var(--brand-soft); } .pr.on .
 	.ptg-o.on + .ptg-o, .ptg-o.on + .ptg-o { border-left-color: var(--line); }
 	.ptg-o.on:last-child { border-left-color: var(--brand); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .ptg-o + .ptg-o { border-left: 1px solid var(--line); border-top: 0; }
+	:where(html[data-narrow]) .ptg-o.on + .ptg-o { border-left: 1px solid var(--line); }
+	:where(html[data-narrow]) .ptg-o:first-child { border-radius: var(--r-card) var(--r-card) 0 0; } :where(html[data-narrow]) .ptg-o:last-child { border-radius: 0 0 var(--r-card) var(--r-card); }
+	:where(html[data-narrow]) .ptg-o:has(+ .ptg-o.on) { border-right-color: var(--line); border-bottom-color: var(--brand); }
+	:where(html[data-narrow]) .ptg-o.on + .ptg-o, :where(html[data-narrow]) .ptg-o.on + .ptg-o { border-left-color: var(--line); }
+	:where(html[data-narrow]) .ptg-o.on:last-child { border-left-color: var(--brand); }
+
 .tf-pay .lbl { display: flex; flex-direction: column; } .tf-pay .lbl label { font-size: calc(14.5 * var(--u)); font-weight: 600; color: var(--ink); display: inline-flex; align-items: center; gap: calc(7 * var(--u)); } .tf-pay .lbl small { font-size: calc(11 * var(--u)); font-weight: 400; color: var(--muted); }
 .tf-pay .in { position: relative; height: calc(50.5 * var(--u)); width: 100%; display: flex; align-items: center; gap: calc(9 * var(--u)); padding: 0 calc(12.5 * var(--u)); border: 1px solid var(--field-line); border-radius: var(--r-in); background: #fff; font-size: calc(14.5 * var(--u)); color: var(--ink); min-width: 0; text-align: left; }
 .tf-pay button.in { all: unset; box-sizing: border-box; position: relative; height: calc(50.5 * var(--u)); width: 100%; display: flex; align-items: center; gap: calc(9 * var(--u)); padding: 0 calc(12.5 * var(--u)); border: 1px solid var(--field-line); border-radius: var(--r-in); background: #fff; font-size: calc(14.5 * var(--u)); color: var(--ink); min-width: 0; cursor: pointer; }
@@ -829,6 +940,9 @@ label.pr { cursor: pointer; } .pr.on { background: var(--brand-soft); } .pr.on .
 .sum-img + .sum-top { padding-top: calc(14.5 * var(--u)); }
 html[dir=rtl] :is(.ph1 h1, .sum-n) { unicode-bidi: plaintext; }
 @media (max-width: 767px) { .ph1 h1 { font-size: calc(22 * var(--u)); margin: calc(3.5 * var(--u)) 0 0; } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .ph1 h1 { font-size: calc(22 * var(--u)); margin: calc(3.5 * var(--u)) 0 0; }
+
 /* the column's gap spaces the title from the info line and "Your trip" (no margin of its own below) */
 /* Owner, 30 Dec: the car rows have the option ticket's corners (follow Corners). No line between the rows: a small even
    gap (4 px, as the booking form) so a hovered and a chosen row never touch. */
@@ -851,11 +965,17 @@ html[lang="ar"] { --font-ar: 'Cairo Variable'; }
 .btn-wa { display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 calc(22 * var(--u)); border-radius: calc(11 * var(--u) * var(--rk)); background: #25d366; color: #fff; font-weight: 700; font-size: calc(14.5 * var(--u)); text-decoration: none; box-shadow: 0 calc(4 * var(--u)) calc(12 * var(--u)) calc(-4 * var(--u)) rgb(37 211 102 / .5); }
 .btn-wa:hover { background: #1fbe5b; } .btn-wa:focus-visible { outline: calc(2 * var(--u)) solid #1fbe5b; outline-offset: calc(2 * var(--u)); }
 @media (max-width: 767px) { .form-off { margin-top: calc(48 * var(--u)); } .form-off h1 { font-size: calc(21 * var(--u)); } .btn-wa { width: 100%; } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .form-off { margin-top: calc(48 * var(--u)); } :where(html[data-narrow]) .form-off h1 { font-size: calc(21 * var(--u)); } :where(html[data-narrow]) .btn-wa { width: 100%; }
+
 /* Owner, 30 Dec: the page footer, as the booking form's (© · provider, then every published legal page). On a phone it
    wraps between pages (never inside a name) and stays clear of the bottom bar. */
 .tf-foot { max-width: calc(1080 * var(--u)); margin: 0 auto; padding: calc(7 * var(--u)) calc(21.5 * var(--u)) calc(29 * var(--u)); text-align: center; font-size: calc(11 * var(--u)); color: var(--muted); }
 .tf-foot .legal-l { color: inherit; } .tf-foot .foot-l { white-space: nowrap; }
 @media (max-width: 767px) { .tf:has(.pbar) .tf-foot { padding-bottom: calc(99 * var(--u)); } .tf:has(.pbar .hold) .tf-foot { padding-bottom: calc(150 * var(--u)); } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf:has(.pbar) .tf-foot { padding-bottom: calc(99 * var(--u)); } :where(html[data-narrow]) .tf:has(.pbar .hold) .tf-foot { padding-bottom: calc(150 * var(--u)); }
+
 
 /* ---------------------------------------------------------------------------------------------------------------
    Owner, 30 Dec: "the same look as the booking form": the booking form's own rules, copied as they are
@@ -908,6 +1028,9 @@ html[lang="ar"] { --font-ar: 'Cairo Variable'; }
 .done .ref { flex-wrap: nowrap; justify-content: flex-start; }
 .tf .done small { display: inline; } .tf .done .tot-n { display: block; }
 @media (max-width: 767px) { .desk-only { display: none !important; } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .desk-only { display: none !important; }
+
 /* Owner, 30 Dec: the brand's logo on the tile, round as on the booking form; a quiet tile while it loads (no initials). */
 .lk .logo.lk-logo { border-radius: 50%; overflow: hidden; background: var(--line-2); box-shadow: none; }
 .lk .logo.lk-logo img { width: 100%; height: 100%; display: block; object-fit: cover; opacity: 0; transition: opacity .15s; }
@@ -923,9 +1046,15 @@ html[lang="ar"] { --font-ar: 'Cairo Variable'; }
 .tf .col > .stepnav { margin-top: calc(7 * var(--u) - var(--col-gap)); }
 .stepnav .btn-main { width: auto; padding: 0 calc(20 * var(--u)); }
 @media (max-width: 767px) { .tf .col { --col-gap: calc(25 * var(--u)); } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .col { --col-gap: calc(25 * var(--u)); }
+
 /* The final page's summary box is the booking form's (a thin line, no shadow); the steps stay without cards. */
 .tf .done .d-card { padding: calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); }
 @media (max-width: 767px) { .tf .done { padding-left: calc(14.5 * var(--u)); padding-right: calc(14.5 * var(--u)); } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .done { padding-left: calc(14.5 * var(--u)); padding-right: calc(14.5 * var(--u)); }
+
 /* Owner, 30 Dec: the booking form's "Add a note" (booking.css, copied as it is). */
 /* The optional note. */
 .note-f { margin-top: calc(18 * var(--u)); }
@@ -969,6 +1098,9 @@ html[dir=rtl] .hold .hold-end > .hold-info .hold-pop { right: auto; left: 0; }
 .msg-err .done-ic { margin-bottom: calc(14 * var(--u)); }
 .msg-err .btn-main { width: auto; padding: 0 calc(21.5 * var(--u)); }
 @media (max-width: 767px) { .tf-msg > .msg-page { padding: calc(28 * var(--u)) calc(20 * var(--u)); } .msg-page h1 { font-size: calc(21 * var(--u)); } .msg-err .btn-main { width: 100%; } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf-msg > .msg-page { padding: calc(28 * var(--u)) calc(20 * var(--u)); } :where(html[data-narrow]) .msg-page h1 { font-size: calc(21 * var(--u)); } :where(html[data-narrow]) .msg-err .btn-main { width: 100%; }
+
 /* No empty scrollbar strip on a message page (it put the message off the screen's centre); the last line has no gap. */
 html:has(.tf-msg) { scrollbar-gutter: auto; }
 .tf-msg > .msg-page > :last-child { margin-bottom: 0; }
@@ -987,6 +1119,11 @@ html:has(.tf-msg) { scrollbar-gutter: auto; }
 	.tf .det .in { height: calc(48.5 * var(--u)); } .tf .det .f > label { font-size: calc(13.5 * var(--u)); }
 	.tf .det .f > label small { white-space: normal; }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .det .grid { grid-template-columns: minmax(0, 1fr); gap: calc(16 * var(--u)); }
+	:where(html[data-narrow]) .tf .det .in { height: calc(48.5 * var(--u)); } :where(html[data-narrow]) .tf .det .f > label { font-size: calc(13.5 * var(--u)); }
+	:where(html[data-narrow]) .tf .det .f > label small { white-space: normal; }
+
 /* Owner, 30 Dec: "Confirm email address" (booking form): the input fills the field, a green tick when the two match, the
    amber "Please type it again" after a blocked paste. */
 .tf .in.em2 input { all: unset; flex: 1; min-width: 0; height: 100%; font-size: calc(14.5 * var(--u)); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -994,8 +1131,14 @@ html:has(.tf-msg) { scrollbar-gutter: auto; }
 .tf .in .ok { display: inline-flex; flex: none; color: var(--good); }
 .tf .type-again { display: inline-flex; align-items: center; gap: calc(4.5 * var(--u)); font-size: calc(11.5 * var(--u)); color: #9a5b00; } .tf .type-again svg { flex: none; }
 @media (max-width: 767px) { .tf .in.em2 input { font-size: 16px; } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .in.em2 input { font-size: 16px; }
+
 /* Owner, 30 Dec: on a phone every section title is 18 px, as the booking form (all steps). */
 @media (max-width: 767px) { .tf .sec-b { padding-top: calc(25 * var(--u)); scroll-margin-top: calc(57.5 * var(--u)); } .tf .sec-b h2 { font-size: calc(18 * var(--u)); margin-bottom: calc(11 * var(--u)); } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .sec-b { padding-top: calc(25 * var(--u)); scroll-margin-top: calc(57.5 * var(--u)); } :where(html[data-narrow]) .tf .sec-b h2 { font-size: calc(18 * var(--u)); margin-bottom: calc(11 * var(--u)); }
+
 /* Owner, 30 Dec: with accentText "dark", the centre of a chosen radio (car rows, the ways to pay) is --on-accent, as the
    booking form. "white" keeps today's look exactly (the centre shows the row behind it). */
 html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower than .ptg-o.on .radio.on: the chosen Deposit card keeps its accent centre */
@@ -1018,6 +1161,9 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
    side by side. */
 .dt-row.three { grid-template-columns: 1.3fr 1fr 1fr; }
 @media (max-width: 767px) { .dt-row.three { grid-template-columns: 1fr 1fr; } .dt-row.three .gd-d { grid-column: 1 / -1; } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .dt-row.three { grid-template-columns: 1fr 1fr; } :where(html[data-narrow]) .dt-row.three .gd-d { grid-column: 1 / -1; }
+
 .tp-c:disabled { opacity: .35; cursor: default; }
 /* Owner, 30 Dec (flight on step 1): the flight field under its leg's date and time, opening with a short slide of its
    own height (nothing else moves more); off with reduced motion. */
@@ -1040,10 +1186,15 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 	.tf .pbar b { font-size: calc(18 * var(--u)); }
 	.tf .pbar .btn-main { flex: 0 0 56%; height: calc(47 * var(--u)); padding: 0 calc(20 * var(--u)); font-size: calc(15 * var(--u)); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .pbar { justify-content: space-between; gap: calc(11 * var(--u)); padding: calc(11 * var(--u)) calc(14.5 * var(--u)) calc(calc(12.5 * var(--u)) + env(safe-area-inset-bottom)); box-shadow: 0 calc(-7 * var(--u)) calc(18 * var(--u)) calc(-12.5 * var(--u)) rgba(0, 0, 0, .3); }
+	:where(html[data-narrow]) .tf .pbar b { font-size: calc(18 * var(--u)); }
+	:where(html[data-narrow]) .tf .pbar .btn-main { flex: 0 0 56%; height: calc(47 * var(--u)); padding: 0 calc(20 * var(--u)); font-size: calc(15 * var(--u)); }
+
 
 /* ===== Same identity B — the layout (booking.css .wrap, also its tablet columns). ===== */
 .tf .wrap { gap: calc(43 * var(--u)); }
-@media (max-width: 1080px) and (min-width: 768px) { .tf .wrap { grid-template-columns: minmax(0, 1fr) calc(288 * var(--u)); gap: calc(25 * var(--u)); } }
+@media (max-width: 1080px) and (min-width: 768px) { :where(html:not([data-narrow])) .tf .wrap { grid-template-columns: minmax(0, 1fr) calc(288 * var(--u)); gap: calc(25 * var(--u)); } }
 /* ===== Same identity C — the receipt (booking.css .rshape, .sum-b, .ilines, .lines, .tbx, .tot, .free, .legal). ===== */
 .rshape { filter: drop-shadow(0 0 .6px rgba(0, 0, 0, .55)) drop-shadow(0 calc(5.5 * var(--u)) calc(12.5 * var(--u)) rgba(0, 0, 0, .07)); }
 .tf .sum { border: 0; }
@@ -1065,6 +1216,12 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 	.tf .tf-pay .sec-h { margin-bottom: calc(11 * var(--u)); }
 	.tf .tbx-card { padding: calc(14.5 * var(--u)) calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; font-size: calc(13 * var(--u)); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .hero h1 { font-size: calc(22 * var(--u)); margin-top: calc(3.5 * var(--u)); }
+	:where(html[data-narrow]) .tf .card.trip > .sec-h { margin-bottom: calc(-3.5 * var(--u)); } :where(html[data-narrow]) /* 11 below a section title, :where(html[data-narrow]) as the booking form on a phone */
+	.tf .tf-pay .sec-h { margin-bottom: calc(11 * var(--u)); }
+	:where(html[data-narrow]) .tf .tbx-card { padding: calc(14.5 * var(--u)) calc(16 * var(--u)); border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; font-size: calc(13 * var(--u)); }
+
 
 /* ===== Same identity E/F — the chosen switch's knob (booking .sw.on > span) and the end of step 3 (booking .sec-b.end:
    the legal words aligned to the start; the 29 above the line comes from the column's gap, as measured). ===== */
@@ -1088,6 +1245,10 @@ html[data-accent-text=dark] .radio.on { background: var(--on-accent); } /* lower
 	.tf .col > .sec-b.end { margin-top: calc(4 * var(--u)); padding-top: calc(32.5 * var(--u)); gap: calc(9 * var(--u)); } /* + the column's 25 = 29 */
 	.tf .adds .add { gap: calc(11 * var(--u)); } .tf .adds .add b { font-size: calc(13.5 * var(--u)); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .tf .col > .sec-b.end { margin-top: calc(4 * var(--u)); padding-top: calc(32.5 * var(--u)); gap: calc(9 * var(--u)); } :where(html[data-narrow]) /* + the column's 25 = 29 */
+	.tf .adds .add { gap: calc(11 * var(--u)); } :where(html[data-narrow]) .tf .adds .add b { font-size: calc(13.5 * var(--u)); }
+
 /* Focus (booking.css --ring 35 %, a 2.5 ring on fields). */
 .tf { --ring: color-mix(in oklab, var(--brand) 35%, transparent); }
 .in:focus, .in:focus-within, .fld.in-fld:focus-within { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--ring); }
@@ -1141,6 +1302,17 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
 	.tf .hero, .tf .ph1 { display: none; }
 	.tf .wrap { padding-top: calc(3.5 * var(--u)); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .ph-hero { display: block; position: relative; padding: calc(16 * var(--u)) calc(14.5 * var(--u)) calc(3.5 * var(--u)); }
+	:where(html[data-narrow]) .ph-tint { position: absolute; left: 0; right: 0; top: 0; height: calc(135 * var(--u)); overflow: hidden; background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 75%, white) 0%, var(--accent) 55%, color-mix(in oklab, var(--accent) 60%, black) 100%); }
+	:where(html[data-narrow]) .ph-tint .p-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+	:where(html[data-narrow]) .ph-sumcard { position: relative; margin-top: calc(36 * var(--u)); padding: calc(14.5 * var(--u)); border-radius: calc(14.5 * var(--u) * var(--rk)); background: #fff; box-shadow: 0 calc(5.5 * var(--u)) calc(21.5 * var(--u)) calc(-7 * var(--u)) rgba(0, 0, 0, .25); display: flex; flex-direction: column; gap: calc(11 * var(--u)); }
+	:where(html[data-narrow]) .ph-sumcard > b { font-size: calc(14.5 * var(--u)); color: var(--ink); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+	:where(html[data-narrow]) .ph-sumcard .dtile { width: calc(45 * var(--u)); } :where(html[data-narrow]) .ph-sumcard .ilines { font-size: calc(12 * var(--u)); gap: calc(4.5 * var(--u)); }
+	:where(html[data-narrow]) .ph-sumcard .free, :where(html[data-narrow]) .ph-sumcard .free svg { color: var(--good); }
+	:where(html[data-narrow]) .tf .hero, :where(html[data-narrow]) .tf .ph1 { display: none; }
+	:where(html[data-narrow]) .tf .wrap { padding-top: calc(3.5 * var(--u)); }
+
 
 /* Owner, 31 Dec (real roads): while the road is asked, a light note on the map (the pins show, no line). */
 .map-road { position: absolute; z-index: 500; left: 50%; top: calc(9 * var(--u)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: calc(6 * var(--u)); padding: calc(5.5 * var(--u)) calc(11 * var(--u)); border-radius: 999px; background: rgba(255, 255, 255, .94); box-shadow: 0 1px calc(4 * var(--u)) rgba(0, 0, 0, .15); font-size: calc(12 * var(--u)); color: var(--muted); white-space: nowrap; }
@@ -1151,17 +1323,17 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
    own text size, so it scales with the size setting) the price goes under the name, as on the phone. Before, the name
    column could be 0 px wide and the card spilled under the receipt. The phone keeps its own rules. */
 @media (min-width: 768px) {
-  .tf .carc { container-type: inline-size; }
-  .tf .carc .car-ph { width: min(calc(210 * var(--u)), 36cqi); height: auto; aspect-ratio: 3 / 2; }
+  :where(html:not([data-narrow])) .tf .carc { container-type: inline-size; }
+  :where(html:not([data-narrow])) .tf .carc .car-ph { width: min(calc(210 * var(--u)), 36cqi); height: auto; aspect-ratio: 3 / 2; }
   @container (max-width: 40em) {
-    .tf .car-b { grid-template-columns: minmax(0, 1fr); }
-    .tf .car-p { grid-column: 1; grid-row: auto; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 calc(5.5 * var(--u)); text-align: start; }
+    :where(html:not([data-narrow])) .tf .car-b { grid-template-columns: minmax(0, 1fr); }
+    :where(html:not([data-narrow])) .tf .car-p { grid-column: 1; grid-row: auto; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 calc(5.5 * var(--u)); text-align: start; }
   }
 }
 /* Same check: at big sizes on a mid-size screen the receipt column took most of the page (480 px of 768 at size 150).
    It now takes at most 45 % of the page; at the default size its usual width is smaller, so nothing changes there. */
-@media (min-width: 768px) { .tf .wrap { grid-template-columns: minmax(0, 1fr) min(calc(342 * var(--u)), 45%); } }
-@media (max-width: 1080px) and (min-width: 768px) { .tf .wrap { grid-template-columns: minmax(0, 1fr) min(calc(288 * var(--u)), 45%); } }
+@media (min-width: 768px) { :where(html:not([data-narrow])) .tf .wrap { grid-template-columns: minmax(0, 1fr) min(calc(342 * var(--u)), 45%); } }
+@media (max-width: 1080px) and (min-width: 768px) { :where(html:not([data-narrow])) .tf .wrap { grid-template-columns: minmax(0, 1fr) min(calc(288 * var(--u)), 45%); } }
 
 /* Owner, 31 Dec (round trip switch, no trip types): From / To stays as it was; the swap sits in the middle of the two
    places (.pl-pair), and a "Round trip" row closes the box: icon in the dot column, words at the places' left edge,
@@ -1186,23 +1358,26 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
 .msg-acts .btn-main { width: auto; padding: 0 calc(22 * var(--u)); }
 .btn-wa.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); } .btn-wa.ghost svg { color: #16a34a; } .btn-wa.ghost:hover { background: var(--line-2); }
 @media (max-width: 767px) { .msg-acts { flex-direction: column; width: 100%; } .msg-acts .btn-main { width: 100%; } }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .msg-acts { flex-direction: column; width: 100%; } :where(html[data-narrow]) .msg-acts .btn-main { width: 100%; }
+
 /* Long words (de "Anzahlung", nl "Aanbetaling"): on a tablet the two payment cards are narrow; then the amount goes
    under the words (aligned with them), so a long title never runs into the price. The phone already stacks the cards. */
 @media (min-width: 768px) {
-  .tf .ptg { container-type: inline-size; }
+  :where(html:not([data-narrow])) .tf .ptg { container-type: inline-size; }
   @container (max-width: 34em) {
-    .tf .ptg-o { flex-wrap: wrap; row-gap: calc(4 * var(--u)); }
-    .tf .ptg-o .two { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
-    .tf .ptg-a { flex-basis: 100%; margin-left: 0; padding-inline-start: calc(29 * var(--u)); }
+    :where(html:not([data-narrow])) .tf .ptg-o { flex-wrap: wrap; row-gap: calc(4 * var(--u)); }
+    :where(html:not([data-narrow])) .tf .ptg-o .two { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+    :where(html:not([data-narrow])) .tf .ptg-a { flex-basis: 100%; margin-left: 0; padding-inline-start: calc(29 * var(--u)); }
   }
 }
 /* Arabic (found with the long-words check): the two pay cards side by side are mirrored, so their outer corners are
    round and the shared edge sits between them (it used left / right only). */
 @media (min-width: 768px) {
-  html[dir=rtl] .ptg-o + .ptg-o { border-left: 1px solid var(--line); border-right: 0; }
-  html[dir=rtl] .ptg-o:first-child { border-radius: 0 var(--r-card) var(--r-card) 0; } html[dir=rtl] .ptg-o:last-child { border-radius: var(--r-card) 0 0 var(--r-card); }
-  html[dir=rtl] .ptg-o.on + .ptg-o { border-right: 0; } html[dir=rtl] .ptg-o:has(+ .ptg-o.on) { border-right-color: var(--line); border-left-color: var(--brand); }
-  html[dir=rtl] .ptg-o.on + .ptg-o { border-left-color: var(--line); }
+  html:where(:not([data-narrow]))[dir=rtl] .ptg-o + .ptg-o { border-left: 1px solid var(--line); border-right: 0; }
+  html:where(:not([data-narrow]))[dir=rtl] .ptg-o:first-child { border-radius: 0 var(--r-card) var(--r-card) 0; } html:where(:not([data-narrow]))[dir=rtl] .ptg-o:last-child { border-radius: var(--r-card) 0 0 var(--r-card); }
+  html:where(:not([data-narrow]))[dir=rtl] .ptg-o.on + .ptg-o { border-right: 0; } html:where(:not([data-narrow]))[dir=rtl] .ptg-o:has(+ .ptg-o.on) { border-right-color: var(--line); border-left-color: var(--brand); }
+  html:where(:not([data-narrow]))[dir=rtl] .ptg-o.on + .ptg-o { border-left-color: var(--line); }
 }
 /* Owner, 31 Dec (min passengers): "This trip is for 8 people or more." A calm note, not an error: neutral box, the
    accent icon, the passenger count inside it (the list follows it at once), WhatsApp under it when there is a number. */
@@ -1253,6 +1428,11 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
   .ed-f { border-radius: 0; padding-bottom: calc(12.5 * var(--u) + env(safe-area-inset-bottom)); }
   .ed-b { padding: calc(12.5 * var(--u)) calc(14.5 * var(--u)); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .ed-box { left: 0; right: 0; top: 0; bottom: 0; transform: none; width: auto; max-height: none; border-radius: 0; }
+  :where(html[data-narrow]) .ed-f { border-radius: 0; padding-bottom: calc(12.5 * var(--u) + env(safe-area-inset-bottom)); }
+  :where(html[data-narrow]) .ed-b { padding: calc(12.5 * var(--u)) calc(14.5 * var(--u)); }
+
 /* Owner, 31 Dec (both forms, Forms' CSS): the countdown is ONE row in every state, the same height in all of them (no
    jump on a restart). .hold-x (ran out / full / failed) stays as it was. TransferApp steps the words down, then .tighter. */
 .tf .hold:not(.hold-x) { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; height: calc(40 * var(--u)); padding-top: 0; padding-bottom: 0; white-space: nowrap; }

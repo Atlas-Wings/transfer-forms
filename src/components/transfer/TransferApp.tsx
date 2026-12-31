@@ -98,11 +98,13 @@ function readBack(savedRef: string | null): Back {
 function useIsPhone() {
 	const [phone, setPhone] = useState(false);
 	useEffect(() => {
+		// A phone, or a big size on a tablet (lib/appearance updateNarrow: the width divided by the size setting).
 		const m = window.matchMedia('(max-width: 767px)');
-		const on = () => setPhone(m.matches);
+		const on = () => setPhone(m.matches || document.documentElement.dataset.narrow === '1');
 		on();
 		m.addEventListener('change', on);
-		return () => m.removeEventListener('change', on);
+		window.addEventListener('aw-narrow', on);
+		return () => { m.removeEventListener('change', on); window.removeEventListener('aw-narrow', on); };
 	}, []);
 	return phone;
 }

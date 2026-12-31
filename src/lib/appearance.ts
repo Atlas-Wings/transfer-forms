@@ -100,7 +100,21 @@ export function applyLook(look: Look, brandKey?: string | null): void {
 	h.dataset.accentText = look.accentText; // the CSS fills a chosen radio's centre with --on-accent only when dark
 	// The brand's own key, and "_" = the last look seen (a link without aw_brand).
 	try { const v = JSON.stringify(look); if (brandKey) localStorage.setItem(LOOK_KEY + brandKey, v); localStorage.setItem(LOOK_KEY + '_', v); } catch { /* storage blocked */ }
+	updateNarrow();
 }
+
+/** Pilot, 31 Dec: two columns or one is decided by the room the text really has: the width divided by the size setting.
+ *  A screen of 768 px or more whose width / (size / 90 %) is under 768 gets the phone layout (<html data-narrow>; the
+ *  CSS copies every phone rule for it). At sizes 80 and 90 it can never be set, so nothing changes there. */
+export function updateNarrow(): void {
+	if (typeof window === 'undefined') return;
+	const h = document.documentElement, s = parseFloat(h.style.getPropertyValue('--s')) || 0.9, w = window.innerWidth;
+	const narrow = w >= 768 && (w * 0.9) / s < 768;
+	if (narrow === (h.dataset.narrow === '1')) return;
+	if (narrow) h.dataset.narrow = '1'; else delete h.dataset.narrow;
+	window.dispatchEvent(new Event('aw-narrow'));
+}
+if (typeof window !== 'undefined') window.addEventListener('resize', updateNarrow);
 
 /** The look on <html> now (the Stripe fields can't read our CSS: they get it as values). */
 export function currentLook(): Look {

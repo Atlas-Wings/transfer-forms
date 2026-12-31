@@ -29,3 +29,8 @@ html[dir=rtl] .mk-c { border-radius: calc(10 * var(--u) * var(--rk, 1)) 0 0 calc
   .mk-w { max-width: calc(132 * var(--u)); padding: 0 calc(9 * var(--u)); } .mk-w small { display: none; } .mk-w b { font-size: calc(12 * var(--u)); }
   .mk-c { padding: 0 calc(8 * var(--u)); font-size: calc(12 * var(--u)); }
 }
+/* the same for a big size on a tablet (html[data-narrow]) */
+:where(html[data-narrow]) .mk-lb { height: calc(32 * var(--u)); }
+  :where(html[data-narrow]) .mk-w { max-width: calc(132 * var(--u)); padding: 0 calc(9 * var(--u)); } :where(html[data-narrow]) .mk-w small { display: none; } :where(html[data-narrow]) .mk-w b { font-size: calc(12 * var(--u)); }
+  :where(html[data-narrow]) .mk-c { padding: 0 calc(8 * var(--u)); font-size: calc(12 * var(--u)); }
+

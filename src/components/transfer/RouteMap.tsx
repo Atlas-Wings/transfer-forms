@@ -75,7 +75,7 @@ export function RouteMap({ a, b, labels = {}, info, road = null, roadWait = fals
 		box0.appendChild(probe);
 		const u = probe.offsetWidth / 100 || 1;
 		probe.remove();
-		const phone = window.innerWidth < 768;
+		const phone = window.innerWidth < 768 || document.documentElement.dataset.narrow === '1'; // the phone labels (also a big size on a tablet)
 		// Labels mostly sit above or below a pin; the top also holds the pin itself (44u). Pilot, 31 Dec (live Google, a map
 		// of 617 x 240): on a LOW map that room left ~60 px for the road. So the room follows the map's height: the top keeps
 		// at least the pin, at most a quarter of the height; the bottom at least Google's logo line (24 px), at most 12 %
