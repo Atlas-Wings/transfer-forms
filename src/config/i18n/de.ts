@@ -364,6 +364,8 @@ export const DE: Copy = {
 	promoHave: 'Haben Sie einen Gutscheincode?',
 	promoCode: 'Gutscheincode',
 	cancel: 'Abbrechen',
+	save: 'Speichern',
+	editCarGone: 'Ihr Fahrzeug passt nicht mehr zu dieser Fahrt. Wählen Sie ein Fahrzeug.',
 	promoPh: 'z. B. SUMMER10',
 	apply: 'Einlösen',
 	pNotStarted: (from) => ['Der Code ', from ? ` gilt ab ${from}.` : ' ist noch nicht aktiv.'],

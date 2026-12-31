@@ -444,6 +444,14 @@ export default function TransferApp() {
 	const startedAt = useRef(new Date().toISOString());
 	// Owner, 26 Dec (as the booking form): the phone's "View details" sheet with the whole receipt.
 	const [sheet, setSheet] = useState(false);
+	// Owner, 31 Dec (as the booking form's EditSheet): "Edit" on step 3 opens the trip or the car in a dialog ON THE SPOT.
+	// It works on the live form, from a snapshot: Cancel / X / Esc put the snapshot back; Save checks, waits for the fresh
+	// quote, goes on to the cars when the chosen one no longer fits, then closes. The hold and the saved draft stay as they
+	// were while it is open (no new hold, nothing saved half-way).
+	type EditSnap = { trip: Trip; carId: string | null; extras: Record<string, number>; tried: boolean; clean: Partial<Record<keyof Trip, true>>; carTried: boolean; flightSrv: { flight?: string; returnFlight?: string } };
+	const [edit, setEdit] = useState<{ kind: 'trip' | 'car'; snap: EditSnap; saving: boolean; carGone: boolean } | null>(null);
+	const editBack = useRef<HTMLElement | null>(null);
+	const editBox = useRef<HTMLDivElement>(null);
 	// The final page's Copy button, as the booking form's.
 	const [copied, setCopied] = useState(false);
 	useEffect(() => {
@@ -754,11 +762,17 @@ export default function TransferApp() {
 	// Owner, 26 Dec (design/transfer-hold-pay/contract.md): the booking form's hold on the last step, when the client
 	// pays online: the car, the price, the trip and the promo are held; any change of them makes a new hold.
 	const holdMinutes = rule?.holdMinutes ?? 15;
-	const holdOn = step === 3 && pay && !!car && !!body;
+	const holdOnLive = step === 3 && pay && !!car && !!body;
+	const frozenOn = useRef(holdOnLive);
+	if (!edit) frozenOn.current = holdOnLive;
+	const holdOn = edit ? frozenOn.current : holdOnLive; // edit dialog open: the hold stays as it was
 	// Owner, 30 Dec (form off): the hold is for the trip and the car only, never the promo code. The server keeps the
 	// price without the promo and checks the code again with the request, so a code applied while the hold runs needs
 	// no new hold (a new hold is refused once the form is off; the client with an active hold must be able to finish).
-	const holdBody = useMemo(() => (holdOn && body && car ? { ...body, vehicleClassId: car.vehicleClassId } : null), [holdOn, body, car?.vehicleClassId]); // eslint-disable-line react-hooks/exhaustive-deps
+	const holdBodyLive = useMemo(() => (holdOn && body && car ? { ...body, vehicleClassId: car.vehicleClassId } : null), [holdOn, body, car?.vehicleClassId]); // eslint-disable-line react-hooks/exhaustive-deps
+	const frozenBody = useRef(holdBodyLive);
+	if (!edit) frozenBody.current = holdBodyLive;
+	const holdBody = edit ? frozenBody.current : holdBodyLive;
 	const hold = useHold({ on: holdOn, brandId: arrival.current.brand ?? '', body: holdBody, minutes: holdMinutes, resume: holdResume, keepOnLeave: () => draftHasHold.current });
 	// A flight reason from the server (hold or request): back to step 1, the error on the field (pilot, 31 Dec).
 	const flightBack = (r: Record<string, string | undefined>) => {
@@ -793,7 +807,7 @@ export default function TransferApp() {
 	const heldPay = useRef<HeldPay | null>(null);
 	// Reload keeps the step: the trip saved as the client goes (this tab, this brand + product); removed once sent.
 	useEffect(() => {
-		if (!draftOn.current || load.status !== 'ok') return;
+		if (!draftOn.current || load.status !== 'ok' || edit) return; // the edit dialog saves nothing until Save
 		const k = draftKey(arrival.current.brand, (new URLSearchParams(location.search).get('p') ?? '').trim().slice(0, 120));
 		if (step === 'done') { draftHasHold.current = false; try { sessionStorage.removeItem(k); } catch { /* ignore */ } setUrlStep(null, false); return; }
 		const pending = holdResume && (hold.state.s === 'off' || hold.state.s === 'holding') ? holdResume : null; // not resumed yet: keep it
@@ -801,7 +815,7 @@ export default function TransferApp() {
 		if (hold.token) lastHold.current = h;
 		const d: Draft = { v: 2, trip, carId, extras, who: { name: who.name, country: who.country, number: who.number, email: who.email, email2: who.email2, note: who.note, noteOn: who.noteOn }, choice, method, promo, step, hold: h, heldPay: heldPay.current };
 		try { sessionStorage.setItem(k, JSON.stringify(d)); draftHasHold.current = !!h; } catch { draftHasHold.current = false; }
-	}, [load.status, step, trip, carId, extras, who, choice, method, promo, hold.token, hold.state, cardError, holdResume]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [load.status, step, trip, carId, extras, who, choice, method, promo, hold.token, hold.state, cardError, holdResume, edit]); // eslint-disable-line react-hooks/exhaustive-deps
 	const payInfo: PayInfo | null = onPage && payNow && pay
 		? { deposit: payNow.deposit!, full: payNow.full, fullOk, choice: payChoice, now: amountNow ?? payNow.deposit!, minutes: hold.state.s === 'active' ? hold.state.minutes : holdMinutes, currency: 'EUR', before: promo && car ? car.price.total : null }
 		: null;
@@ -1044,6 +1058,34 @@ export default function TransferApp() {
 	// An element, not a component made in the render: a new component type on every render (typing, the countdown)
 	// unmounted the footer, so its legal links went back to empty for a moment and a legal window opened from it closed.
 	const foot = <footer className="tf-foot muted">{T.footer(new Date().getFullYear(), provider?.name ?? (s?.brand.name ?? 'Atlas Wings'))}<FooterLegal brandId={arrival.current.brand} /></footer>;
+	// Save waits for the fresh quote: then the cars (the chosen one no longer fits) or close.
+	useEffect(() => {
+		if (!edit?.saving) return;
+		if (quoteFailed || Object.keys(reasons).length) { setEdit({ ...edit, saving: false }); return; }
+		if (!qFresh) return;
+		if (!car) { setEdit({ ...edit, kind: 'car', saving: false, carGone: edit.kind === 'trip' }); setCarTried(false); return; }
+		closeEdit(false);
+	}, [edit, qFresh, car, quoteFailed, reasons]); // eslint-disable-line react-hooks/exhaustive-deps
+	// Esc, the focus kept inside, no page scroll behind.
+	useEffect(() => {
+		if (!edit) return;
+		const box = editBox.current;
+		box?.focus({ preventScroll: true });
+		const k = (e: KeyboardEvent) => {
+			if (e.key === 'Escape' && !pop) { e.preventDefault(); closeEdit(true); return; }
+			if (e.key !== 'Tab' || !box) return;
+			const f = [...box.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent && !x.closest('[inert]'));
+			if (!f.length) return;
+			const first = f[0], last = f[f.length - 1];
+			if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus(); }
+			else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+		};
+		document.addEventListener('keydown', k);
+		const html = document.documentElement, gap = window.innerWidth - html.clientWidth;
+		const old = { o: html.style.overflow, p: html.style.paddingRight };
+		html.style.overflow = 'hidden'; if (gap > 0) html.style.paddingRight = `${gap}px`;
+		return () => { document.removeEventListener('keydown', k); html.style.overflow = old.o; html.style.paddingRight = old.p; };
+	}, [!!edit, pop]); // eslint-disable-line react-hooks/exhaustive-deps
 	// ---------------- screens ----------------
 	const brand = s?.brand.name ?? 'Atlas Wings';
 	// Owner, 26 Dec: while the form loads, only a small spinner in the accent, in the middle of the page (no header or
@@ -1640,13 +1682,13 @@ export default function TransferApp() {
 					</ul>
 					{/* Owner, 31 Dec (same identity): "Edit" on step 3, as the booking form's receipt: the trip → step 1. The hold
 					    stays if nothing changes, and is renewed with the new choices if something does (as the booking form). */}
-					{step === 3 && <button type="button" className="sum-edit" onClick={() => { setSheet(false); go(1); }} aria-label={T.editTrip}><Ic n="Edit2" size={12.5} />{T.edit}</button>}
+					{step === 3 && <button type="button" className="sum-edit" onClick={(e) => { setSheet(false); openEdit('trip', e.currentTarget); }} aria-label={T.editTrip}><Ic n="Edit2" size={12.5} />{T.edit}</button>}
 					</div>
 					{step !== 3 && counters()}
 					{step !== 1 && car ? (
 						<>
 							<div className="lines">
-								{step === 3 && <div className="lines-h"><b>{T.stepCar}</b><button type="button" className="sum-edit" onClick={() => { setSheet(false); go(2); }} aria-label={T.editCar}><Ic n="Edit2" size={12.5} />{T.edit}</button></div>}
+								{step === 3 && <div className="lines-h"><b>{T.stepCar}</b><button type="button" className="sum-edit" onClick={(e) => { setSheet(false); openEdit('car', e.currentTarget); }} aria-label={T.editCar}><Ic n="Edit2" size={12.5} />{T.edit}</button></div>}
 								<div className="ln">{golfPrice != null ? <span>{T.golfTrip}</span> : <span><bdi>{car.name}</bdi> · {T.km(legKm ?? 0)}{trip.round && <small> × 2</small>}</span>}<span className="num">{eur(legsTotal)}</span></div>
 								{zoneSum > 0 && <div className="ln"><span>{zoneLine}{zoneLegs > 1 && <small> × {zoneLegs}</small>}</span><span className="num">{eur(zoneSum)}</span></div>}
 								{extraLines.map((x) => <div key={x.id} className="ln"><span><bdi>{x.name}</bdi>{(extras[x.id] ?? 0) > 1 || x.maxQuantity > 1 ? <small> × {extras[x.id]}</small> : null}</span><span className={`num${x.price ? '' : ' good'}`}>{x.price ? eur(x.price * (extras[x.id] ?? 0)) : T.free}</span></div>)}
@@ -1757,6 +1799,44 @@ export default function TransferApp() {
 	}
 
 	const stepBody = step === 1 ? tripStep : step === 2 ? carStep : detailsStep;
+	// ---- the edit dialog (step 3) ----
+	function openEdit(kind: 'trip' | 'car', from?: HTMLElement) {
+		editBack.current = from ?? (document.activeElement as HTMLElement | null);
+		setEdit({ kind, snap: { trip, carId, extras, tried, clean, carTried, flightSrv }, saving: false, carGone: false });
+		setTried(false); setClean({}); setCarTried(false);
+	}
+	function closeEdit(restore: boolean) {
+		if (!edit) return;
+		if (restore) { const x = edit.snap; setTrip(x.trip); setCarId(x.carId); setExtras(x.extras); setTried(x.tried); setClean(x.clean); setCarTried(x.carTried); setFlightSrv(x.flightSrv); }
+		else { setTried(false); setClean({}); setCarTried(false); }
+		setEdit(null);
+		// Focus back on the Edit button; from the phone's receipt sheet (closed by now): on its "View details".
+		requestAnimationFrame(() => { const el = editBack.current; (el?.isConnected ? el : document.querySelector<HTMLElement>('.pbar .vd, .sum .sum-edit'))?.focus?.({ preventScroll: true }); });
+	}
+	function saveEdit() {
+		if (!edit) return;
+		if (edit.kind === 'trip') { setTried(true); setClean({}); if (Object.keys(errs1).length || anyOutside || Object.keys(reasons).length) { requestAnimationFrame(() => editBox.current?.querySelector('.bad, .err')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; } }
+		else if (!car) { setCarTried(true); return; }
+		setEdit({ ...edit, saving: true });
+	}
+	const editDialog = edit && (
+		<>
+			<div className="ed-scrim" onClick={() => closeEdit(true)} />
+			<div className="ed-box" role="dialog" aria-modal="true" aria-label={edit.kind === 'trip' ? T.editTrip : T.editCar} ref={editBox} tabIndex={-1}>
+				<span className="grab" aria-hidden />
+				<div className="ed-h"><h3>{edit.kind === 'trip' ? T.editTrip : T.editCar}</h3><button type="button" className="x" onClick={() => closeEdit(true)} aria-label={T.close}><Ic n="CloseCircle" size={20} /></button></div>
+				<div className={`ed-b ${edit.kind}`}>
+					{edit.carGone && <p className="alert" role="status"><Ic n="InfoCircle" size={16} /><span>{T.editCarGone}</span></p>}
+					{edit.kind === 'trip' ? <>{tripStep}{!phone && <div className="ed-people">{counters(true)}</div>}</> : carStep}
+				</div>
+				<div className="ed-f">
+					<span className="two"><small>{T.total}</small><b className="num">{total != null ? eur(total) : '—'}</b></span>
+					<button type="button" className="btn-ghost2" onClick={() => closeEdit(true)}>{T.cancel}</button>
+					<button type="button" className="btn-main" onClick={saveEdit} aria-busy={edit.saving || undefined}>{T.save}{edit.saving && <span className="spin sm" aria-hidden />}</button>
+				</div>
+			</div>
+		</>
+	);
 	return (
 		<div className="tf">
 			<Top brandId={arrival.current.brand} step={step} phone={phone} brand={brand} waLink={waLink} onGo={go} onBack={step === 2 || step === 3 ? () => go(step === 3 ? 2 : 1) : undefined} provider={provider} lang={{ value: uiLang, options: langOptions, onChange: (c) => { if (isUiLang(c)) changeLang(c); } }} />
@@ -1815,6 +1895,7 @@ export default function TransferApp() {
 				</>
 			)}
 			{pop && <div className="pop-bd" onClick={() => setPop('')} />}
+			{editDialog}
 			{foot}
 		</div>
 	);

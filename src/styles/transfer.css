@@ -1228,3 +1228,28 @@ html[dir=rtl] .sum-edit { margin-left: 0; margin-right: auto; }
 .tf .alert svg { color: var(--bad); flex: none; } .tf .alert b { color: var(--bad); }
 /* Owner rule, 31 Dec: a main button is ONE line (TransferApp steps the font down when the words are too long). */
 .tf .btn-main { white-space: nowrap; } .tf .btn-main > * { white-space: nowrap; flex-shrink: 0; } .tf .btn-main > span:not(.spin) { flex-shrink: 1; min-width: 0; }
+/* Owner, 31 Dec (as the booking form's EditSheet): "Edit" on step 3 opens the trip or the car on the spot. Desktop: a
+   centred dialog; phone: a full-height sheet. The body scrolls, the footer (total, Cancel, Save) stays. */
+.ed-scrim { position: fixed; inset: 0; z-index: 80; background: rgba(15, 15, 20, .45); }
+.ed-box { position: fixed; z-index: 81; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(640 * var(--u)), calc(100vw - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: var(--page, #fff); border-radius: var(--r-card); box-shadow: 0 calc(20 * var(--u)) calc(60 * var(--u)) rgb(0 0 0 / .25); outline: none; }
+.ed-box .grab { display: none; }
+.ed-h { display: flex; align-items: center; justify-content: space-between; gap: calc(11 * var(--u)); padding: calc(16 * var(--u)) calc(20 * var(--u)) calc(11 * var(--u)); border-bottom: 1px solid var(--line); }
+.ed-h h3 { margin: 0; font-size: calc(17 * var(--u)); font-weight: 700; color: var(--ink); }
+.ed-h .x { all: unset; cursor: pointer; display: grid; place-items: center; width: calc(32 * var(--u)); height: calc(32 * var(--u)); border-radius: 50%; color: var(--muted); }
+.ed-h .x:hover { background: var(--line-2); } .ed-h .x:focus-visible { outline: calc(2 * var(--u)) solid var(--brand); }
+.ed-b { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: calc(16 * var(--u)) calc(20 * var(--u)); }
+.ed-f { display: flex; align-items: center; gap: calc(9 * var(--u)); padding: calc(12.5 * var(--u)) calc(20 * var(--u)); border-top: 1px solid var(--line); background: #fff; border-radius: 0 0 var(--r-card) var(--r-card); }
+.ed-f .two { flex: 1; min-width: 0; display: flex; flex-direction: column; } .ed-f .two small { font-size: calc(11.5 * var(--u)); color: var(--muted); } .ed-f .two b { font-size: calc(18 * var(--u)); color: var(--ink); }
+.ed-f .btn-main { width: auto; padding: 0 calc(22 * var(--u)); }
+.ed-f .btn-ghost2 { height: calc(48.5 * var(--u)); }
+/* Inside the dialog: only the fields (no page title, info line, Next buttons or the page's own warning bar). */
+.ed-b .ph1, .ed-b .hero, .ed-b .info-box, .ed-b .stepnav, .ed-b > .alert[role=alert], .ed-b .card.trip ~ .alert[role=alert], .ed-b .alert[role=alert] { display: none !important; }
+.ed-b > .alert[role=status] { display: flex !important; background: color-mix(in oklab, var(--brand-soft) 60%, #fff); } .ed-b > .alert[role=status] svg { color: var(--brand); }
+.ed-b .card.trip { box-shadow: none; }
+.ed-b .trip-map { margin-top: calc(11 * var(--u)); }
+.ed-people { margin-top: calc(14.5 * var(--u)); }
+@media (max-width: 767px) {
+  .ed-box { left: 0; right: 0; top: 0; bottom: 0; transform: none; width: auto; max-height: none; border-radius: 0; }
+  .ed-f { border-radius: 0; padding-bottom: calc(12.5 * var(--u) + env(safe-area-inset-bottom)); }
+  .ed-b { padding: calc(12.5 * var(--u)) calc(14.5 * var(--u)); }
+}

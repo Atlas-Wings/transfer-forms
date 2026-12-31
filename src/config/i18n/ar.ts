@@ -374,6 +374,8 @@ export const AR: Copy = {
 	promoHave: 'لديك رمز خصم؟',
 	promoCode: 'رمز الخصم',
 	cancel: 'إلغاء',
+	save: 'حفظ',
+	editCarGone: 'سيارتك لم تعد تناسب هذه الرحلة. اختر سيارة.',
 	promoPh: 'مثال: SUMMER10',
 	apply: 'تطبيق',
 	pNotStarted: (from) => ['الرمز ', from ? ` يبدأ في ${from}.` : ' غير مفعّل بعد.'],

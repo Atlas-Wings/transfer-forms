@@ -395,6 +395,8 @@ export const EN = {
 	promoHave: 'Have a promo code?',
 	promoCode: 'Promo code',
 	cancel: 'Cancel',
+	save: 'Save',
+	editCarGone: "Your car doesn't fit this trip any more. Choose a car.",
 	promoPh: 'e.g. SUMMER10',
 	apply: 'Apply',
 	/** The error under the field: [before, after] the code (shown in bold). */

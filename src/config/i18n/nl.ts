@@ -364,6 +364,8 @@ export const NL: Copy = {
 	promoHave: 'Heeft u een kortingscode?',
 	promoCode: 'Kortingscode',
 	cancel: 'Annuleren',
+	save: 'Opslaan',
+	editCarGone: 'Uw auto past niet meer bij deze rit. Kies een auto.',
 	promoPh: 'bijv. SUMMER10',
 	apply: 'Toepassen',
 	pNotStarted: (from) => ['De code ', from ? ` begint op ${from}.` : ' is nog niet actief.'],

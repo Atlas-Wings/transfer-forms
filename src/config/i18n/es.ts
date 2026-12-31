@@ -364,6 +364,8 @@ export const ES: Copy = {
 	promoHave: '¿Tienes un código promocional?',
 	promoCode: 'Código promocional',
 	cancel: 'Cancelar',
+	save: 'Guardar',
+	editCarGone: 'Tu vehículo ya no sirve para este trayecto. Elige otro.',
 	promoPh: 'p. ej. SUMMER10',
 	apply: 'Aplicar',
 	pNotStarted: (from) => ['El código ', from ? ` empieza el ${from}.` : ' todavía no está activo.'],
