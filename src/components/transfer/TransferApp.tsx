@@ -1556,7 +1556,7 @@ export default function TransferApp() {
 						<ul className="ilines">
 							<li><Ic n="Calendar" size={14.5} />{trip.date && dayText(trip.date)} · {trip.time}{outFlightOn && trip.flight.trim() ? ` · ${trip.flight.trim()}` : ''}</li>
 							{trip.round && retDateOf && <li><Ic n="ArrowSwapHorizontal" size={14.5} />{golfDay ? <>{T.ret} {trip.retTime}</> : <>{T.ret} {dayText(retDateOf)} · {trip.retTime}{retFlightOn && trip.retFlight.trim() ? ` · ${trip.retFlight.trim()}` : ''}</>}</li>}
-							<li><Ic n="Car" size={14.5} /><span><bdi>{car?.name}</bdi> · {peopleText}</span></li>
+							<li><Ic n="Car" size={14.5} /><span>{car && <><bdi>{car.name}</bdi> · </>}{peopleText}</span></li>
 						</ul>
 						{total != null && <div className="tot"><span>{T.total}</span><b className="num">{eur(total)}</b></div>}
 						{booked && paidAmount != null ? <small className="tot-n paid"><Ic n="TickCircle" v="Bold" size={12.5} />{T.paid(eur(paidAmount))}</small> : null}
